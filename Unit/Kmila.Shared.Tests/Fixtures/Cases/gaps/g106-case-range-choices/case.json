@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "id": "gaps-g106-case-range-choices",
+  "title": "G106: case choices that are ranges (1 to 3, 8 downto 6) and lists",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/g106_case_rango",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "A range choice selects every value between its bounds (inclusive), resolved once when the case is read. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "code",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "sel",
+      "dir": "out",
+      "width": 32
+    }
+  ],
+  "durationNs": 15,
+  "tickResNs": 1
+}

@@ -1,0 +1,63 @@
+$date
+  Sat Nov 28 17:38:53 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module g106 $end
+$var integer 32 ! code $end
+$var integer 32 " sel $end
+$var integer 32 # s $end
+$upscope $end
+$enddefinitions $end
+#0
+b0 !
+b0 "
+b0 #
+#1000000
+b1 !
+b1 "
+b1 #
+#2000000
+b10 "
+b10 #
+#3000000
+b11 "
+b11 #
+#4000000
+b10 !
+b100 "
+b100 #
+#5000000
+b101 "
+b101 #
+#6000000
+b11 !
+b110 "
+b110 #
+#7000000
+b111 "
+b111 #
+#8000000
+b1000 "
+b1000 #
+#9000000
+b100 !
+b1001 "
+b1001 #
+#10000000
+b1010 "
+b1010 #
+#11000000
+b1001 !
+b1011 "
+b1011 #
