@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "id": "gaps-g113-for-variable-bounds",
+  "title": "G113: for-loop bounds over a variable that changes between outer iterations",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/g113_for_variable",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "The range of a for loop is evaluated each time the loop is entered (LRM), so bounds over a variable take its current value instead of the value when parsed. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "sum",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "cnt",
+      "dir": "out",
+      "width": 32
+    }
+  ],
+  "durationNs": 5,
+  "tickResNs": 1
+}

@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "id": "gaps-g114-case-expression-selector",
+  "title": "G114: case selector that is an expression with operators (mod, +)",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/g114_selector_expresion",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "A case selector such as 'to_integer(n) mod 4' or 'to_integer(n) + 1' is an expression, compiled once and evaluated each time the statement runs. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "m",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "k",
+      "dir": "out",
+      "width": 32
+    }
+  ],
+  "durationNs": 10,
+  "tickResNs": 1
+}
