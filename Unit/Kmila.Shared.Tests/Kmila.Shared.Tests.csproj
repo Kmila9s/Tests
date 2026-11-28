@@ -72,6 +72,10 @@
     <Content Include="Fixtures/Cases/**/*.*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- v3.2.2 compile-once guard designs. Loaded by NoCompileDuringSimulationTests. -->
+    <Content Include="Fixtures/CompileOnce/*.vhdl">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="Fixtures/Stress/*.vhd">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
