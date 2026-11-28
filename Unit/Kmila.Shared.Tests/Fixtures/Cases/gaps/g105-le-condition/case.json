@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "id": "gaps-g105-le-condition",
+  "title": "G105: '<=' as the relational operator in if/elsif, while and exit-when conditions",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/g105_condicion_menor_igual",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "A condition such as 'if a <= b' compiles as an expression (relational operator), never as an assignment to a, also when a is a declared object. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "q",
+      "dir": "out",
+      "width": 1
+    },
+    {
+      "name": "r",
+      "dir": "out",
+      "width": 1
+    },
+    {
+      "name": "n",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "b_o",
+      "dir": "out",
+      "width": 4
+    }
+  ],
+  "durationNs": 10,
+  "tickResNs": 1
+}
