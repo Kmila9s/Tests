@@ -1,0 +1,29 @@
+$date
+  Sat Nov 28 17:58:40 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module recfun $end
+$var integer 32 ! f5 $end
+$var integer 32 " fib10 $end
+$var integer 32 # sumd $end
+$upscope $end
+$enddefinitions $end
+#0
+b10000000000000000000000000000000 !
+b10000000000000000000000000000000 "
+b10000000000000000000000000000000 #
+#1000000
+b1111000 !
+b110111 "
+b10100 #

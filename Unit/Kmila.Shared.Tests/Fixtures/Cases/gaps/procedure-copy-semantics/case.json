@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "id": "gaps-procedure-copy-semantics",
+  "title": "LRM copy-in/copy-out of variable formals: p(v, v, w) and an out formal associated with a part x(2)",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/proc_copia_lrm",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "Scalar variable formals are copies (b reads v as it was at the call) and out formals are copied back, also to a part of a vector. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "vo",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "wo",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "xo",
+      "dir": "out",
+      "width": 4
+    }
+  ],
+  "durationNs": 3,
+  "tickResNs": 1
+}

@@ -73,38 +73,10 @@ public static class IEEELoweringEndToEndTests
         var op = new Operation(input.Name, new HashSet<Variable> { input, resultVar });
         // Bypass parsing — push the items directly. This is what the
         // expression parser would produce after my v3.1 change.
-        SetItems(op, items);
+        OperationItems.Replace(op, items);
 
         ConcurrentAssignSynthesizer.SynthesizeInto(op, outNet, ctx);
         return ctx.Build();
-    }
-
-    private static void SetItems(Operation op, IReadOnlyList<object> items)
-    {
-        // Operation.Items is a public IReadOnlyList<object> — but the
-        // backing field is set during Synthesize. Use reflection to
-        // inject our hand-crafted list for end-to-end testing.
-        var t = typeof(Operation);
-        var field = t.GetField("_items", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                ?? t.GetProperty("Items")?.GetSetMethod(true)?.DeclaringType
-                       ?.GetField($"<{nameof(Operation.Items)}>k__BackingField",
-                                  System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        if (field == null)
-        {
-            // Property has no setter — work around via the property's
-            // backing field name pattern produced by the C# compiler.
-            field = t.GetField($"<{nameof(Operation.Items)}>k__BackingField",
-                               System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        }
-        if (field != null)
-        {
-            // Operation.Items is typed object[] not List<object>; convert.
-            field.SetValue(op, items.ToArray());
-        }
-        else
-        {
-            throw new InvalidOperationException("Could not inject test items into Operation");
-        }
     }
 
     private static Variable MkPort(string name, int width = 8)

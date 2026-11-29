@@ -161,7 +161,7 @@ public static class NestedIEEECallTests
         var outNet = ctx.GetOrCreateNet("idx", NetKind.Bus, 32, NetOrigin.Signal);
         // Carrier text references only declared names; items are injected below.
         var op = new Operation(addr.Name, new HashSet<Variable> { addr, idx });
-        InjectItems(op, new object[] { outer });
+        OperationItems.Replace(op, new object[] { outer });
         ConcurrentAssignSynthesizer.SynthesizeInto(op, outNet, ctx);
         var nl = ctx.Build();
 
@@ -201,7 +201,7 @@ public static class NestedIEEECallTests
         ctx.AddPort(addr);
         var outNet = ctx.GetOrCreateNet("widen", NetKind.Bus, 16, NetOrigin.Signal);
         var op = new Operation(addr.Name, new HashSet<Variable> { addr });
-        InjectItems(op, new object[] { outer });
+        OperationItems.Replace(op, new object[] { outer });
         ConcurrentAssignSynthesizer.SynthesizeInto(op, outNet, ctx);
         var nl = ctx.Build();
 
@@ -221,17 +221,5 @@ public static class NestedIEEECallTests
             && DeferredFunction.ShouldDefer("signed")
             && DeferredFunction.ShouldDefer("std_logic_vector")
             && DeferredFunction.ShouldDefer("conv_std_logic_vector");
-    }
-
-    // ---- Reflection helper for injecting items -------------------------
-
-    private static void InjectItems(Operation op, object[] items)
-    {
-        var t = typeof(Operation);
-        var field = t.GetField($"<{nameof(Operation.Items)}>k__BackingField",
-                               System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        if (field is null)
-            throw new InvalidOperationException("Couldn't find Items backing field");
-        field.SetValue(op, items);
     }
 }

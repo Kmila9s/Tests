@@ -1,0 +1,74 @@
+$date
+  Sat Nov 28 17:58:38 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module g108 $end
+$var reg 4 ! q1[3:0] $end
+$var reg 4 " q2[3:0] $end
+$var reg 4 # d_o[3:0] $end
+$var reg 4 $ d[3:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b0010 !
+b0010 "
+b0000 #
+b0000 $
+#1000000
+b0011 !
+b0011 "
+b0001 #
+b0001 $
+#2000000
+b0100 !
+b0100 "
+b0010 #
+b0010 $
+#3000000
+b0101 !
+b0101 "
+b0011 #
+b0011 $
+#4000000
+b0110 !
+b0110 "
+b0100 #
+b0100 $
+#5000000
+b0111 !
+b0111 "
+b0101 #
+b0101 $
+#6000000
+b0011 !
+b0011 "
+b0110 #
+b0110 $
+#7000000
+b0100 !
+b0100 "
+b0111 #
+b0111 $
+#8000000
+b0101 !
+b0101 "
+b1000 #
+b1000 $
+#9000000
+b0110 !
+b0110 "
+b1001 #
+b1001 $

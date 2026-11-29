@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "recproc.vhdl"
+  ],
+  "top": "recproc",
+  "entity": "recproc"
+}

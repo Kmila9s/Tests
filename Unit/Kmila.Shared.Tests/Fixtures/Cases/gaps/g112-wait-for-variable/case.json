@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "gaps-g112-wait-for-variable",
+  "title": "G112: wait for a variable delay that changes between waits",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/g112_wait_variable",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "The delay of 'wait for d' is a time expression compiled once and evaluated each time the wait runs, so a variable delay takes its current value. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "q",
+      "dir": "out",
+      "width": 1
+    }
+  ],
+  "durationNs": 20,
+  "tickResNs": 1
+}

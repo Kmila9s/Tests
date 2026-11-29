@@ -212,8 +212,7 @@ public static class SynthesisTests
             var innerIf = new IfStructure(scope, default!);
             var thenBr = new IfBranch
             {
-                Condition = new Operation("_c <= reset = '1'",
-                    new HashSet<Variable>(scope) { new Variable("_c", "false", DATATYPES.BOOLEAN) { PortType = PortType.OUT } }),
+                Condition = ExpressionCompiler.Compile("reset = '1'", scope),
             };
             thenBr.Tasks.Add(new Operation("q <= '0'", scope));
             var elseBr = new IfBranch { IsElse = true };
@@ -251,14 +250,12 @@ public static class SynthesisTests
             var innerIf = new IfStructure(scope, default!);
             var br1 = new IfBranch
             {
-                Condition = new Operation("_c1 <= a = '1'",
-                    new HashSet<Variable>(scope) { new Variable("_c1", "false", DATATYPES.BOOLEAN) { PortType = PortType.OUT } }),
+                Condition = ExpressionCompiler.Compile("a = '1'", scope),
             };
             br1.Tasks.Add(new Operation("q <= b", scope));
             var br2 = new IfBranch
             {
-                Condition = new Operation("_c2 <= c = '1'",
-                    new HashSet<Variable>(scope) { new Variable("_c2", "false", DATATYPES.BOOLEAN) { PortType = PortType.OUT } }),
+                Condition = ExpressionCompiler.Compile("c = '1'", scope),
             };
             br2.Tasks.Add(new Operation("q <= d", scope));
             var brEl = new IfBranch { IsElse = true };
@@ -295,8 +292,7 @@ public static class SynthesisTests
         var ifs = new IfStructure(scope, default!);
         var thenBr = new IfBranch
         {
-            Condition = new Operation("_c <= sel = '1'",
-                new HashSet<Variable>(scope) { new Variable("_c", "false", DATATYPES.BOOLEAN) { PortType = PortType.OUT } }),
+            Condition = ExpressionCompiler.Compile("sel = '1'", scope),
         };
         thenBr.Tasks.Add(new Operation("x <= a", scope));
         var elseBr = new IfBranch { IsElse = true };
@@ -675,14 +671,12 @@ public static class SynthesisTests
         var ifs = new IfStructure(scope, default!);
         var resetBr = new IfBranch
         {
-            Condition = new Operation("_c <= reset = '1'",
-                new HashSet<Variable>(scope) { new Variable("_c", "false", DATATYPES.BOOLEAN) { PortType = PortType.OUT } }),
+            Condition = ExpressionCompiler.Compile("reset = '1'", scope),
         };
         resetBr.Tasks.Add(new Operation("q <= '0'", scope));
         var clkBr = new IfBranch
         {
-            Condition = new Operation("_c <= rising_edge(clk)",
-                new HashSet<Variable>(scope) { new Variable("_c", "false", DATATYPES.BOOLEAN) { PortType = PortType.OUT } }),
+            Condition = ExpressionCompiler.Compile("rising_edge(clk)", scope),
         };
         clkBr.Tasks.Add(new Operation("q <= d", scope));
         ifs.Branches.Add(resetBr);
@@ -822,8 +816,7 @@ public static class SynthesisTests
 
         var ifs = new IfStructure(scope, default!);
         var br = new IfBranch();
-        br.Condition = new Operation($"_cond <= rising_edge({clkName})",
-            new HashSet<Variable>(scope) { new Variable("_cond", "false", DATATYPES.BOOLEAN) { PortType = PortType.OUT } });
+        br.Condition = ExpressionCompiler.Compile($"rising_edge({clkName})", scope);
         ifs.Branches.Add(br);
         innerBody(ifs);
         p.Tasks.Add(ifs);

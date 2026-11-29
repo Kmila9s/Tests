@@ -1,0 +1,32 @@
+$date
+  Sat Nov 28 17:34:32 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module g112 $end
+$var reg 1 ! q $end
+$var reg 1 " s $end
+$upscope $end
+$enddefinitions $end
+#0
+1!
+1"
+#2000000
+0!
+0"
+#5000000
+1!
+1"
+#9000000
+0!
+0"

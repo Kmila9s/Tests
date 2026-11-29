@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "id": "gaps-recursive-functions",
+  "title": "Recursive functions: factorial, Fibonacci and a recursion inside a for loop",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/rec_funciones",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "Every call of a function runs in its own activation (formals, locals and loop parameters per level), so recursion works. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "f5",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "fib10",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "sumd",
+      "dir": "out",
+      "width": 32
+    }
+  ],
+  "durationNs": 3,
+  "tickResNs": 1
+}

@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "id": "gaps-g107-case-in-subprogram",
+  "title": "G107: case inside a function and a procedure with constant and hex-literal choices",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/g107_case_en_subprograma",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "Choices of a case in a subprogram body are resolved like any other case (constants, x\"F\"), by the single compiled matcher. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "f",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "p",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "op_o",
+      "dir": "out",
+      "width": 4
+    }
+  ],
+  "durationNs": 6,
+  "tickResNs": 1
+}

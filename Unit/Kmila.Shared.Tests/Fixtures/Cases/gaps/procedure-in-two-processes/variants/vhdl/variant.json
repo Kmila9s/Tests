@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "dosproc.vhdl"
+  ],
+  "top": "dosproc",
+  "entity": "dosproc"
+}
