@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "id": "gaps-g116-wait-zero-next-delta",
+  "title": "G116: wait for a zero delay (run-time or static) resumes in the next delta cycle",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v323/g116_wait_cero",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "A 'wait for' of 0 ns — a variable that holds 0 ns or the literal — resumes the process in the next delta cycle of the same instant (LRM), not one tick later, and a static 'wait for 0 ns' does not end the process. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "a",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "b",
+      "dir": "out",
+      "width": 32
+    }
+  ],
+  "durationNs": 20
+}

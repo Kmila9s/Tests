@@ -54,7 +54,7 @@ public class LongRunMemoryStressTests
         long totalNs = (long)clockEdges * 20L;
 
         var config = StimulusBuilder.BuildConfigNs(design, portMoments: null,
-            totalNs: totalNs, tickResNs: tickResNs, systemClockMhz: clockMhz);
+            totalNs: totalNs, systemClockMhz: clockMhz);
 
         var replay = new ReplayState(new SignalCursorBus());
         if (attachReplay) replay.LiveReplayDuringRun = true;
@@ -64,7 +64,7 @@ public class LongRunMemoryStressTests
         // that here — merge periodically DURING the run (not once at the end),
         // which is what makes WaveformData.Transitions accumulate cumulatively
         // in the live path.
-        var wf = WaveformData.CreateEmpty(tickResNs * Interpreter.Models.PhysicalTime.FsPerNs);
+        var wf = WaveformData.CreateEmpty();
         int frameCounter = 0;
 
         var runner = new SimulationRunner();
@@ -188,7 +188,7 @@ public class LongRunMemoryStressTests
 
         const int tickResNs = 10;
         var config = StimulusBuilder.BuildConfigNs(design, portMoments: null,
-            totalNs: (long)EdgesLarge * 20L, tickResNs: tickResNs, systemClockMhz: 50);
+            totalNs: (long)EdgesLarge * 20L, systemClockMhz: 50);
 
         var replay = new ReplayState(new SignalCursorBus()) { LiveReplayDuringRun = true };
         var running = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

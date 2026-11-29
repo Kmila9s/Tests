@@ -1,3 +1,4 @@
+using Interpreter.Models;
 using Interpreter.Services;
 using Parser.Models;
 using static Parser.Models.Constants;
@@ -246,20 +247,20 @@ public class DeltaCycleEngineTests
         Console.WriteLine($"History for 'a': {historyA.Count} entries");
         foreach (var entry in historyA)
         {
-            Console.WriteLine($"  t={entry.Item1}: {entry.Item2}");
+            Console.WriteLine($"  t={entry.Time}: {entry.Value}");
         }
 
         Console.WriteLine($"History for 'b': {historyB.Count} entries");
         foreach (var entry in historyB)
         {
-            Console.WriteLine($"  t={entry.Item1}: {entry.Item2}");
+            Console.WriteLine($"  t={entry.Time}: {entry.Value}");
         }
 
         // Verify history was recorded
-        bool hasInitialA = historyA.Any(h => h.Item1 == 0 && h.Item2?.ToString() == "0");
-        bool hasFinalA = historyA.Any(h => h.Item2?.ToString() == "1");
-        bool hasInitialB = historyB.Any(h => h.Item1 == 0 && h.Item2?.ToString() == "1");
-        bool bUnchanged = historyB.All(h => h.Item2?.ToString() == "1");
+        bool hasInitialA = historyA.Any(h => h.Time == default && h.Value?.ToString() == "0");
+        bool hasFinalA = historyA.Any(h => h.Value?.ToString() == "1");
+        bool hasInitialB = historyB.Any(h => h.Time == default && h.Value?.ToString() == "1");
+        bool bUnchanged = historyB.All(h => h.Value?.ToString() == "1");
 
         if (hasInitialA && hasFinalA && hasInitialB && bUnchanged)
         {
@@ -296,20 +297,20 @@ public class DeltaCycleEngineTests
 
         // We'll manually record values to simulate multiple time steps
         SignalHistory history = new();
-        history.RegisterSignals(signals, initialTime: 0);
+        history.RegisterSignals(signals);
 
         // Simulate multiple time steps
         counter.Value = "00";
-        history.RecordChange(counter, 0, counter.Value);
+        history.RecordChange(counter, At(0), counter.Value);
 
         counter.Value = "01";
-        history.RecordChange(counter, 1000, counter.Value);  // t=1
+        history.RecordChange(counter, At(1), counter.Value);  // t=1
 
         counter.Value = "10";
-        history.RecordChange(counter, 2000, counter.Value);  // t=2
+        history.RecordChange(counter, At(2), counter.Value);  // t=2
 
         counter.Value = "11";
-        history.RecordChange(counter, 3000, counter.Value);  // t=3
+        history.RecordChange(counter, At(3), counter.Value);  // t=3
 
         Console.WriteLine($"Total samples: {history.TotalSamples}");
         Console.WriteLine($"Time range: {history.GetTimeRange()}");
@@ -318,14 +319,14 @@ public class DeltaCycleEngineTests
         Console.WriteLine($"Counter history: {counterHistory.Count} entries");
         foreach (var entry in counterHistory)
         {
-            Console.WriteLine($"  t={entry.Item1}: {entry.Item2}");
+            Console.WriteLine($"  t={entry.Time}: {entry.Value}");
         }
 
         // Test value at specific time
-        var valueAt1500 = history.GetValueAtTime(counter, 1500);
+        var valueAt1500 = history.GetValueAtTime(counter, new SimTime(At(1).Fs, 500));
         Console.WriteLine($"Value at t=1500: {valueAt1500} (expected: 01)");
 
-        var valueAt2500 = history.GetValueAtTime(counter, 2500);
+        var valueAt2500 = history.GetValueAtTime(counter, new SimTime(At(2).Fs, 500));
         Console.WriteLine($"Value at t=2500: {valueAt2500} (expected: 10)");
 
         // Verify
@@ -350,6 +351,9 @@ public class DeltaCycleEngineTests
         }
     }
 
+    /// <summary>The instant <paramref name="ns"/> nanoseconds, delta 0.</summary>
+    private static SimTime At(int ns) => new((ulong)ns * (ulong)Interpreter.Models.PhysicalTime.FsPerNs, 0);
+
     /// <summary>
     /// Tests VCD export format for GTKWave compatibility.
     /// </summary>
@@ -366,34 +370,34 @@ public class DeltaCycleEngineTests
 
         // Create history and register signals
         SignalHistory history = new();
-        history.RegisterSignals(signals, initialTime: 0);
+        history.RegisterSignals(signals);
 
         // Simulate a simple clock and counter pattern
         // Time 0: clk=0, counter=0000, enable=1
-        history.RecordChange(clk, 0, "0");
-        history.RecordChange(counter, 0, "0000");
-        history.RecordChange(enable, 0, "1");
+        history.RecordChange(clk, At(0), "0");
+        history.RecordChange(counter, At(0), "0000");
+        history.RecordChange(enable, At(0), "1");
 
         // Time 1000: clk rises
-        history.RecordChange(clk, 1000, "1");
-        history.RecordChange(counter, 1000, "0001");
+        history.RecordChange(clk, At(1), "1");
+        history.RecordChange(counter, At(1), "0001");
 
         // Time 2000: clk falls
-        history.RecordChange(clk, 2000, "0");
+        history.RecordChange(clk, At(2), "0");
 
         // Time 3000: clk rises
-        history.RecordChange(clk, 3000, "1");
-        history.RecordChange(counter, 3000, "0010");
+        history.RecordChange(clk, At(3), "1");
+        history.RecordChange(counter, At(3), "0010");
 
         // Time 4000: clk falls
-        history.RecordChange(clk, 4000, "0");
+        history.RecordChange(clk, At(4), "0");
 
         // Time 5000: clk rises
-        history.RecordChange(clk, 5000, "1");
-        history.RecordChange(counter, 5000, "0011");
+        history.RecordChange(clk, At(5), "1");
+        history.RecordChange(counter, At(5), "0011");
 
         // Export to VCD
-        string vcd = history.ExportToVcd("TestModule", Interpreter.Models.PhysicalTime.FsPerNs);
+        string vcd = history.ExportToVcd("TestModule");
 
         Console.WriteLine("--- VCD Output ---");
         Console.WriteLine(vcd);
@@ -402,8 +406,7 @@ public class DeltaCycleEngineTests
         // Verify VCD format
         bool hasDate = vcd.Contains("$date");
         bool hasVersion = vcd.Contains("$version");
-        // Body times are tick*1000+delta, i.e. picoseconds, so the header is
-        // always 1ps (SignalHistory.ExportToVcd; bench Phase D fix).
+        // Every instant is a whole picosecond, so the header is 1ps (SignalHistory.ExportToVcd).
         bool hasTimescale = vcd.Contains("$timescale") && vcd.Contains("1ps");
         bool hasVariables = vcd.Contains("$var") && vcd.Contains("clk") && vcd.Contains("counter");
         bool hasDumpvars = vcd.Contains("$dumpvars");

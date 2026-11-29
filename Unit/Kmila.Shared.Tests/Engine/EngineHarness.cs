@@ -53,7 +53,6 @@ internal static class EngineHarness
                 EntryIsExplicit = entryIsExplicit,
                 Files = order,
                 TotalNs = totalNs,
-                TickResNs = 1,
                 SystemClockMhz = 50,
                 PortMoments = [.. moments],
                 Stimulus = stimulus,
@@ -66,7 +65,7 @@ internal static class EngineHarness
     public static async Task<WaveformData> SimulateAsync(string vhdl, string entry, params PortMomentConfiguration[] moments)
     {
         var run = await RunAsync(vhdl, entry, 100, moments);
-        return WaveformData.FromSignalHistory(run.History, run.TickFs);
+        return WaveformData.FromSignalHistory(run.History);
     }
 
     /// <summary>
@@ -100,13 +99,13 @@ internal static class EngineHarness
 
     /// <summary>
     /// The value <paramref name="signal"/> holds at <paramref name="ns"/> after its deltas settled, as
-    /// written (metavalues kept, upper case): <c>U</c>, <c>0X10</c>, <c>-4</c>… (1 ns ticks).
+    /// written (metavalues kept, upper case): <c>U</c>, <c>0X10</c>, <c>-4</c>….
     /// </summary>
     public static string? RawAt(HeadlessRunResult run, string signal, long ns)
     {
         var v = run.History.GetTrackedSignals().Single(s => s.Name.Equals(signal, StringComparison.OrdinalIgnoreCase));
-        long tick = (long)WaveformData.TickAt(ns, run.TickFs);
-        return run.History.GetValueAtTime(v, Interpreter.Services.SignalHistory.SettledMoment(tick))?.ToString()?.ToUpperInvariant();
+        var settled = Interpreter.Models.SimTime.Settled(WaveformData.FsAt(ns));
+        return run.History.GetValueAtTime(v, settled)?.ToString()?.ToUpperInvariant();
     }
 
     /// <summary>Value of <paramref name="signal"/> at <paramref name="ns"/> (bits as a number).</summary>

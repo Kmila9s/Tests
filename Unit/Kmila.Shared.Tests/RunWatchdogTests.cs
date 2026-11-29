@@ -20,9 +20,6 @@ namespace Kmila.Shared.Tests;
 // ─────────────────────────────────────────────────────────────────────────────
 public class RunWatchdogTests
 {
-    private const int TickResNs = 10;
-    private const long TickFs = TickResNs * Interpreter.Models.PhysicalTime.FsPerNs;
-
     // ── Policy ───────────────────────────────────────────────────────────────
 
     [Fact]
@@ -82,7 +79,7 @@ public class RunWatchdogTests
     {
         var design = TestDesigns.SelfRetriggeringClock();
         return StimulusBuilder.BuildConfigNs(design, portMoments: null,
-            totalNs: (long)clockEdges * 20L, tickResNs: TickResNs, systemClockMhz: 50);
+            totalNs: (long)clockEdges * 20L, systemClockMhz: 50);
     }
 
     [Fact]
@@ -98,7 +95,7 @@ public class RunWatchdogTests
         try
         {
             var config = BuildConfig(edges);
-            trace = storage.StartSession(TickFs);
+            trace = storage.StartSession();
             var runner = new SimulationRunner();
             bool? completed = null;
             RunStopReason reason = RunStopReason.None;
@@ -120,7 +117,7 @@ public class RunWatchdogTests
             Assert.True(await trace.CompleteAsync());
             Assert.False(trace.IsTruncated);
             Assert.Equal(0, trace.PendingSamples);
-            var capped = WaveformData.FromSignalHistory(history, TickFs);
+            var capped = WaveformData.FromSignalHistory(history);
             trace.AttachArchives(capped);
             long stopNs = capped.TotalNs;
             runner.Dispose();
@@ -130,7 +127,7 @@ public class RunWatchdogTests
             var full = new SimulationRunner();
             full.OnEngineReady += eng => { eng.History.MaxSamplesPerSignal = 0; };
             await full.RunAsync(fullConfig);
-            var reference = WaveformData.FromSignalHistory(full.Engine!.History, TickFs);
+            var reference = WaveformData.FromSignalHistory(full.Engine!.History);
             full.Dispose();
 
             foreach (var sig in capped.Signals)
@@ -176,7 +173,7 @@ public class RunWatchdogTests
             var sw = System.Diagnostics.Stopwatch.StartNew();
             // 1 s of simulated time = 100M ticks: would take far longer than the test.
             await builder.RunTestbenchAsync(project, "counter.vhd", 1_000_000_000,
-                tickResNs: TickResNs, fastRun: false);
+                fastRun: false);
             sw.Stop();
 
             Assert.Equal(RunStopReason.MemoryPressure, raised);

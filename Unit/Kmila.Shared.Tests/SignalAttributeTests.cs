@@ -12,6 +12,10 @@ namespace Kmila.Shared.Tests;
 // `'stable[(T)]` without lighting up here first.
 public class SignalAttributeTests
 {
+    /// <summary>The moment <paramref name="ns"/> nanoseconds, delta <paramref name="delta"/>.</summary>
+    private static Interpreter.Models.SimTime T(long ns, int delta = 0) =>
+        new((ulong)ns * (ulong)Interpreter.Models.PhysicalTime.FsPerNs, delta);
+
     private static Variable MakeSignal(string name, string initial = "0",
         DATATYPES type = DATATYPES.STD_LOGIC)
     {
@@ -115,7 +119,7 @@ public class SignalAttributeTests
         // Simulate a scheduler-driven commit: value already changed, and the
         // engine calls OnDeltaCommit with the pre-change oldValue map.
         sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 5000);
+        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, time: T(5));
 
         Assert.Equal("0", h.GetLastValue(sig));
     }
@@ -148,16 +152,16 @@ public class SignalAttributeTests
         var sig = MakeSignal("data", "0");
         h.RegisterSignal(sig);
 
-        // Signal transitions at timeMoment=1000 (1 ns in raw units).
+        // Signal transitions at 1 ns.
         sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 1000);
+        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, time: T(1));
 
-        // Advance to timeMoment=21000 (21 raw units later) with no changes.
-        h.OnDeltaCommit(new Dictionary<Variable, object?>(), timeMoment: 21000);
+        // Advance to 21 ns with no changes.
+        h.OnDeltaCommit(new Dictionary<Variable, object?>(), time: T(21));
 
-        // stable(20 ns) at tickRes=1 → 20_000 raw units — elapsed 20_000 → True.
+        // stable(20 ns): quiet for 20 ns → True.
         Assert.True(h.GetStable(sig, 20 * Interpreter.Models.PhysicalTime.FsPerNs));
-        // stable(30 ns) → 30_000 raw units — elapsed 20_000 → False.
+        // stable(30 ns): only 20 ns → False.
         Assert.False(h.GetStable(sig, 30 * Interpreter.Models.PhysicalTime.FsPerNs));
     }
 
@@ -169,9 +173,9 @@ public class SignalAttributeTests
         h.RegisterSignal(sig);
 
         sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 5000);
+        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, time: T(5));
 
-        // Same timeMoment as the commit — elapsed=0 — stable(1) must be False.
+        // Same moment as the commit — elapsed 0 — stable(1 ns) must be False.
         Assert.False(h.GetStable(sig, 1 * Interpreter.Models.PhysicalTime.FsPerNs));
     }
 
@@ -225,15 +229,15 @@ public class SignalAttributeTests
         h.RegisterSignal(sig);
 
         sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 1000);
-        h.OnDeltaCommit(new Dictionary<Variable, object?>(), timeMoment: 21000);
+        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, time: T(1));
+        h.OnDeltaCommit(new Dictionary<Variable, object?>(), time: T(21));
 
         var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 20 * Interpreter.Models.PhysicalTime.FsPerNs);
         Assert.Equal(true, da.Evaluate().Value);
 
         // Advance less than threshold — should now report unstable relative
         // to a longer T.
-        h.OnDeltaCommit(new Dictionary<Variable, object?>(), timeMoment: 22000);
+        h.OnDeltaCommit(new Dictionary<Variable, object?>(), time: T(22));
         var daShort = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Models.PhysicalTime.FsPerNs);
         Assert.Equal(false, daShort.Evaluate().Value);
     }
@@ -261,31 +265,39 @@ public class SignalAttributeTests
     // --- Tier 4.1 close-out fences ---------------------------------------
 
     [Fact]
-    public void StableT_ScalesByTick_TenNsDefault()
+    public void StableT_MeasuresExactFemtoseconds()
     {
-        // At tickResolutionNs=10 (bench default), a 10 ns threshold should
-        // fire after one tick of quiescence — not ten. Pre-close-out, callers
-        // pre-scaled ns*1000 assuming 1 ns/tick, comparing against a 10× off
-        // window that silently never fired.
+        // Time is exact in fs (v3.2.3): a change at 10 ns, read at 20 ns, has been
+        // quiet for exactly 10 ns — stable(10 ns) holds, stable(100 ns) does not.
         var h = FreshHandler();
-        h.TickFs = 10 * Interpreter.Models.PhysicalTime.FsPerNs;
         var sig = MakeSignal("data", "0");
         h.RegisterSignal(sig);
 
-        // Transition at t = 1 tick (tick*1000+delta = 1000). At t=2000 (~20 ns
-        // wall) the signal has been quiet for exactly 1000 raw units, which
-        // under tickRes=10 corresponds to 10 ns — the threshold should meet.
         sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 1000);
-        h.OnDeltaCommit(new Dictionary<Variable, object?>(), timeMoment: 2000);
+        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, time: T(10));
+        h.OnDeltaCommit(new Dictionary<Variable, object?>(), time: T(20));
 
         var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 10 * Interpreter.Models.PhysicalTime.FsPerNs);
         Assert.Equal(true, da.Evaluate().Value);
 
-        // Same window vs. a 100 ns threshold: 100 ns @ tickRes=10 needs 10_000
-        // raw units of quiet, but only 1000 have elapsed — should read unstable.
         var daLong = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Models.PhysicalTime.FsPerNs);
         Assert.Equal(false, daLong.Evaluate().Value);
+    }
+
+    [Fact]
+    public void StableT_ReadAtAnInstantEnteredWithoutCommit_UsesThatInstant()
+    {
+        // G117: a process woken by `wait for` reads s'stable(T) before anything is
+        // committed at that instant — the elapsed time runs to the instant entered.
+        var h = FreshHandler();
+        var sig = MakeSignal("s", "0");
+        h.RegisterSignal(sig);
+
+        sig.Value = "1";
+        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, time: T(0, 1));
+        h.EnterTime(T(5).Fs);
+        Assert.True(h.GetStable(sig, 3 * Interpreter.Models.PhysicalTime.FsPerNs));
+        Assert.False(h.GetStable(sig, 8 * Interpreter.Models.PhysicalTime.FsPerNs));
     }
 
     [Fact]
@@ -303,14 +315,14 @@ public class SignalAttributeTests
         // Delta 1 — 0→1
         h.BeginDelta();
         sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 1000);
+        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, time: T(1));
         Assert.True(h.HadEventThisDelta(sig));
 
         // Delta 2 — 1→0 (same tick, different delta)
         h.BeginDelta();
         Assert.False(h.HadEventThisDelta(sig)); // counter cleared at delta top
         sig.Value = "0";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "1" }, timeMoment: 1001);
+        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "1" }, time: T(1, 1));
         Assert.True(h.HadEventThisDelta(sig));
 
         // Default tick-scoped predicate still reads true for the tick as a whole.

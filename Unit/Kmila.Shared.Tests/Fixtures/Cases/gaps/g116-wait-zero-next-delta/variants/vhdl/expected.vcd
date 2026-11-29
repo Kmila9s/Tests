@@ -1,0 +1,25 @@
+$date
+  Sat Nov 28 21:23:39 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module g116 $end
+$var integer 32 ! a $end
+$var integer 32 " b $end
+$upscope $end
+$enddefinitions $end
+#0
+b1 !
+b10 "
+#3000000
+b101 !
+b101 "
+#5000000
+b111 !
+b1101011 "

@@ -21,22 +21,19 @@ namespace Kmila.Shared.Tests;
 // ─────────────────────────────────────────────────────────────────────────────
 public class LongRunTraceStoreTests
 {
-    private const int TickResNs = 10;
-    private const long TickFs = TickResNs * Interpreter.Models.PhysicalTime.FsPerNs;
-
     private sealed record RunResult(SignalHistory History, WaveformData Waveform, TraceSession? Trace);
 
     // Runs the stress fixture for `clockEdges` rising edges with the given history
     // cap (0 = unbounded) and, optionally, a trace session attached the way
     // ProgramBuilder does it. Returns the (post-run) history + waveform.
     private static async Task<RunResult> RunAsync(int clockEdges, int historyCap, TraceStorage? storage,
-        Action<Variable, IReadOnlyList<(long, object, int)>>? extraSpill = null)
+        Action<Variable, IReadOnlyList<(Interpreter.Models.SimTime, object, int)>>? extraSpill = null)
     {
         var design = TestDesigns.SelfRetriggeringClock();
         var config = StimulusBuilder.BuildConfigNs(design, portMoments: null,
-            totalNs: (long)clockEdges * 20L, tickResNs: TickResNs, systemClockMhz: 50);
+            totalNs: (long)clockEdges * 20L, systemClockMhz: 50);
 
-        var trace = storage?.StartSession(TickFs);
+        var trace = storage?.StartSession();
         var runner = new SimulationRunner();
         try
         {
@@ -53,7 +50,7 @@ public class LongRunTraceStoreTests
             await runner.RunAsync(config);
             var history = runner.Engine!.History;
             if (trace != null) await trace.CompleteAsync();
-            var wf = WaveformData.FromSignalHistory(history, TickFs);
+            var wf = WaveformData.FromSignalHistory(history);
             trace?.AttachArchives(wf);
             return new RunResult(history, wf, trace);
         }
@@ -73,7 +70,7 @@ public class LongRunTraceStoreTests
     [Fact]
     public async Task OnEvicting_SpillPlusRetained_EqualsUncappedHistory()
     {
-        var spilled = new Dictionary<string, List<(long T, string V)>>();
+        var spilled = new Dictionary<string, List<(Interpreter.Models.SimTime T, string V)>>();
         var capped = await RunAsync(12000, historyCap: 5000, storage: null, extraSpill: (v, batch) =>
         {
             if (!spilled.TryGetValue(v.Name, out var l)) spilled[v.Name] = l = new();
@@ -85,11 +82,11 @@ public class LongRunTraceStoreTests
         foreach (var sig in full.History.GetTrackedSignals())
         {
             var expected = full.History.GetSignalHistoryDetailed(sig)
-                .Select(e => (e.TimeMoment, e.Value?.ToString() ?? "")).ToList();
+                .Select(e => (e.Time, e.Value?.ToString() ?? "")).ToList();
             var cappedSig = capped.History.GetTrackedSignals().Single(s => s.Name == sig.Name);
             var actual = (spilled.TryGetValue(sig.Name, out var s) ? s : new())
                 .Concat(capped.History.GetSignalHistoryDetailed(cappedSig)
-                    .Select(e => (e.TimeMoment, e.Value?.ToString() ?? ""))).ToList();
+                    .Select(e => (e.Time, e.Value?.ToString() ?? ""))).ToList();
             Assert.Equal(expected, actual);
         }
     }

@@ -19,7 +19,7 @@ public class SimulationSnapshotRetentionTests
         try
         {
             var store = new SimulationSnapshotStore(db);
-            var wf = WaveformData.CreateEmpty(Interpreter.Models.PhysicalTime.DefaultTickFs);
+            var wf = WaveformData.CreateEmpty();
             const int project = 1, other = 2;
 
             // 3 old runs, pinned.
