@@ -411,6 +411,75 @@ public class DeltaCycleEngineTests
     }
 
     /// <summary>
+    /// A Visual Run keeps its engine readable after the run ends (the widgets show the
+    /// last values) and disposes it again when the coordinator goes: disposing twice
+    /// must be safe, and reading after the first dispose still answers (v3.2.3).
+    /// </summary>
+    public static async Task<bool> TestDisposeTwiceAndReadAfter()
+    {
+        Console.WriteLine("\n=== Test: Dispose twice, read after ===");
+
+        var (engine, _, signal) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity hold is end entity;
+            architecture a of hold is
+              signal s : std_logic := '1';
+            begin
+            end architecture;
+            """);
+        await engine.RunTimeStepAsync();
+        engine.Dispose();
+        var after = engine.Read(signal("s"))?.ToString();
+        engine.Dispose();
+
+        bool ok = after == "1";
+        Console.WriteLine(ok ? "PASS: disposed twice, value still readable" : $"FAIL: read {after} after dispose");
+        return ok;
+    }
+
+    /// <summary>
+    /// A breakpoint pauses the engine from its frame event. In a design whose only process
+    /// suspends on its own <c>wait</c> statements the pause must still hold the run (it
+    /// used to end the instant's delta loop and let the run finish), and Resume goes on
+    /// with the instant's remaining deltas (v3.2.3).
+    /// </summary>
+    public static async Task<bool> TestPauseHoldsWaitDrivenDesign()
+    {
+        Console.WriteLine("\n=== Test: Pause holds a wait-driven design ===");
+
+        var (engine, cells, _) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity hold is end entity;
+            architecture a of hold is
+              signal a, b : std_logic := '0';
+            begin
+              process
+              begin
+                a <= '1';
+                wait for 0 ns;
+                b <= '1';
+                wait;
+              end process;
+            end architecture;
+            """);
+        engine.OnFrameEmitted += args =>
+        {
+            if (args.ChangedSignals.Any(s => s.Name == "a")) engine.Pause();
+        };
+
+        var step = engine.RunTimeStepAsync();
+        await Task.Delay(200);
+        bool held = !step.IsCompleted && cells("b").Value?.ToString() == "0";
+        engine.Resume();
+        bool finished = await Task.WhenAny(step, Task.Delay(5000)) == step;
+        bool ok = held && finished && cells("b").Value?.ToString() == "1";
+        Console.WriteLine(ok ? "PASS: paused after a's frame, b followed on Resume"
+            : $"FAIL: held={held} finished={finished} b={cells("b").Value}");
+        engine.Dispose();
+        return ok;
+    }
+
+    /// <summary>
     /// Runs all tests and reports results.
     /// </summary>
     public static async Task<int> RunAllTests()
@@ -451,6 +520,12 @@ public class DeltaCycleEngineTests
 
         // Test 7: VCD Export
         if (await RunSync(TestVcdExport)) passed++; else failed++;
+
+        // Test 8: Dispose is idempotent; values stay readable
+        if (await Run(TestDisposeTwiceAndReadAfter)) passed++; else failed++;
+
+        // Test 9: A breakpoint pause holds a wait-driven design
+        if (await Run(TestPauseHoldsWaitDrivenDesign)) passed++; else failed++;
 
         // The GHDL comparisons (counter, delta swap, combinational, shift register)
         // are fixture cases in Kmila.Shared.Tests (Fixtures/Cases/delta), simulated by Kmila.

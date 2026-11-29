@@ -30,7 +30,7 @@ public class LongRunTraceStoreTests
         Action<Interpreter.Ir.IrSignal, IReadOnlyList<(Interpreter.Models.SimTime, object, int)>>? extraSpill = null)
     {
         var design = TestDesigns.SelfRetriggeringClock();
-        var config = StimulusBuilder.BuildConfigNs(design, portMoments: null,
+        var config = StimulusBuilder.BuildConfig(design, portMoments: null,
             totalNs: (long)clockEdges * 20L, systemClockMhz: 50);
 
         var trace = storage?.StartSession();

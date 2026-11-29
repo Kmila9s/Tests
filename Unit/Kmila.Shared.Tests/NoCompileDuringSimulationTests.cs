@@ -36,7 +36,7 @@ public class NoCompileDuringSimulationTests
     private static async Task<long> CompilesDuringRunAsync(string name, long totalNs)
     {
         var design = TestDesigns.LoadTop(TestDesigns.Fixture("CompileOnce", name + ".vhdl"), name);
-        var config = StimulusBuilder.BuildConfigNs(design, portMoments: null, totalNs: totalNs, systemClockMhz: 50);
+        var config = StimulusBuilder.BuildConfig(design, portMoments: null, totalNs: totalNs, systemClockMhz: 50);
         long atReady = -1;
         using var runner = new SimulationRunner();
         runner.OnEngineReady += _ => atReady = Parser.Services.ParseProfile.CompileCount;

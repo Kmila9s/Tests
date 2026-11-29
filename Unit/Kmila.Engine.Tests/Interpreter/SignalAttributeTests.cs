@@ -96,7 +96,7 @@ public class SignalAttributeTests
         rig.Write(sig, "1");
         Assert.True(h.GetEvent(sig));
 
-        h.ClearActiveFlagsAtTickBoundary();
+        h.ClearEventsAtInstantEnd();
 
         Assert.False(h.GetEvent(sig));
     }
@@ -167,7 +167,7 @@ public class SignalAttributeTests
         Assert.False(h.GetStable(sig));
 
         // After tick-boundary clear — stable again.
-        h.ClearActiveFlagsAtTickBoundary();
+        h.ClearEventsAtInstantEnd();
         Assert.True(h.GetStable(sig));
     }
 
@@ -221,7 +221,7 @@ public class SignalAttributeTests
         Assert.Equal(true, r2.Value);
 
         // After tick-boundary clear: event = false again.
-        h.ClearActiveFlagsAtTickBoundary();
+        h.ClearEventsAtInstantEnd();
         var r3 = da.Evaluate();
         Assert.Equal(false, r3.Value);
     }

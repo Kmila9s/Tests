@@ -49,11 +49,10 @@ public class LongRunMemoryStressTests
         var source = TestDesigns.Fixture("Stress", "self_retriggering_clock.vhd");
         var design = TestDesigns.LoadTop(source);
 
-        const int tickResNs = 10;
         const int clockMhz = 50;                 // 20 ns period → rising edge every 20 ns
         long totalNs = (long)clockEdges * 20L;
 
-        var config = StimulusBuilder.BuildConfigNs(design, portMoments: null,
+        var config = StimulusBuilder.BuildConfig(design, portMoments: null,
             totalNs: totalNs, systemClockMhz: clockMhz);
 
         var replay = new ReplayState(new SignalCursorBus());
@@ -186,8 +185,7 @@ public class LongRunMemoryStressTests
         var source = TestDesigns.Fixture("Stress", "self_retriggering_clock.vhd");
         var design = TestDesigns.LoadTop(source);
 
-        const int tickResNs = 10;
-        var config = StimulusBuilder.BuildConfigNs(design, portMoments: null,
+        var config = StimulusBuilder.BuildConfig(design, portMoments: null,
             totalNs: (long)EdgesLarge * 20L, systemClockMhz: 50);
 
         var replay = new ReplayState(new SignalCursorBus()) { LiveReplayDuringRun = true };

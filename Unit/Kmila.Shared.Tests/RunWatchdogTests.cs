@@ -78,7 +78,7 @@ public class RunWatchdogTests
     private static SimulationConfig BuildConfig(int clockEdges)
     {
         var design = TestDesigns.SelfRetriggeringClock();
-        return StimulusBuilder.BuildConfigNs(design, portMoments: null,
+        return StimulusBuilder.BuildConfig(design, portMoments: null,
             totalNs: (long)clockEdges * 20L, systemClockMhz: 50);
     }
 

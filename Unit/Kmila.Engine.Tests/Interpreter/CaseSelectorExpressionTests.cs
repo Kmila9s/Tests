@@ -170,7 +170,7 @@ end architecture behavioral;";
                      ?? throw new InvalidOperationException("No entity with architecture parsed");
 
         var design = VhdlDesignAdapter.From(entity);
-        InitialValueSeeder.Apply(InitialValuePolicy.Didactic, InitialValueSeeder.ObjectsOf(design), new HashSet<Variable>());
+        InitialValueSeeder.Seed(design, InitialValuePolicy.Didactic, [], []);
         // run=1, reset=0 so the counter free-runs.
         foreach (var p in entity.Ports)
         {
