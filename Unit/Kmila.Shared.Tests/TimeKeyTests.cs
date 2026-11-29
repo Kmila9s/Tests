@@ -1,3 +1,4 @@
+using Interpreter.Ir;
 using Interpreter.Models;
 using Interpreter.Services;
 using Kmila.Shared.Models;
@@ -29,9 +30,9 @@ public class TimeKeyTests
     [Fact]
     public void A_commit_at_delta_1000_stays_in_its_instant()
     {
-        var s = new Variable("s", "0", DATATYPES.STD_LOGIC);
+        var s = new IrSignal { Name = "s", Kind = IrObjectKind.Signal, Type = IrTypeKind.Logic, Width = 1 };
         var history = new SignalHistory();
-        history.RegisterSignal(s);
+        history.RegisterSignal(s, "0");
         history.RecordChange(s, new SimTime(10 * Ns, 1000), "1");
         history.RecordChange(s, new SimTime(11 * Ns, 0), "0");
 
@@ -44,9 +45,9 @@ public class TimeKeyTests
     {
         // tick*1000+delta in a long overflowed past ~9.2 s of femtoseconds.
         ulong twentySeconds = 20_000_000UL * 1_000_000_000UL;
-        var s = new Variable("s", "0", DATATYPES.STD_LOGIC);
+        var s = new IrSignal { Name = "s", Kind = IrObjectKind.Signal, Type = IrTypeKind.Logic, Width = 1 };
         var history = new SignalHistory();
-        history.RegisterSignal(s);
+        history.RegisterSignal(s, "0");
         history.RecordChange(s, new SimTime(twentySeconds + 1, 0), "1");
 
         Assert.Equal("0", history.GetValueAtTime(s, SimTime.Settled(twentySeconds)));

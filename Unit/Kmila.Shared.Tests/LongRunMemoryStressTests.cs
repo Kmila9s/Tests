@@ -205,7 +205,7 @@ public class LongRunMemoryStressTests
                 {
                     foreach (var s in args.ChangedSignals)
                         if (!string.IsNullOrEmpty(s.Name))
-                            running[s.Name] = s.Value?.ToString() ?? "U";
+                            running[s.Name] = args.Values.GetValueOrDefault(s)?.ToString() ?? "U";
                     frameNo++;
                     if (frameNo % 37 == 0)
                         expected[frameNo] = new Dictionary<string, string>(running, StringComparer.OrdinalIgnoreCase);

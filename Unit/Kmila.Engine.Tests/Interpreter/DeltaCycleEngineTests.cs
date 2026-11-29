@@ -16,15 +16,20 @@ public class DeltaCycleEngineTests
     /// An engine initialised with the design <paramref name="vhdl"/> (through the front-end and
     /// its IR), and a lookup of the objects that hold its signals' values.
     /// </summary>
-    private static (DeltaCycleEngine Engine, Func<string, Variable> Cell) Engine(string vhdl)
+    private static (DeltaCycleEngine Engine, Func<string, Variable> Cell, Func<string, Interpreter.Ir.IrSignal> Signal) Engine(string vhdl)
     {
         var unit = EngineFixture.AnalyzeSource(vhdl);
         unit.ThrowIfFailed();
         var ir = unit.IrOf(unit.Entities.Single(e => e.Architecture != null));
         var engine = new DeltaCycleEngine();
         engine.Initialize(ir);
-        return (engine, name => ir.Store.Cell(ir.Objects.Single(o => o.Name == name)));
+        Interpreter.Ir.IrSignal Signal(string name) => ir.Objects.Single(o => o.Name == name);
+        return (engine, name => ir.Store.Cell(Signal(name)), Signal);
     }
+
+    /// <summary>A signal of the IR for a hand-built history.</summary>
+    private static Interpreter.Ir.IrSignal Sig(string name, int width) =>
+        new() { Name = name, Kind = Interpreter.Ir.IrObjectKind.Signal, Type = width > 1 ? Interpreter.Ir.IrTypeKind.LogicVector : Interpreter.Ir.IrTypeKind.Logic, Width = width };
 
     /// <summary>
     /// Concurrent <c>a &lt;= b; b &lt;= a;</c> is a combinational loop: each
@@ -39,7 +44,7 @@ public class DeltaCycleEngineTests
     {
         Console.WriteLine("=== Test: Concurrent swap is a combinational loop ===");
 
-        var (engine, cells) = Engine("""
+        var (engine, cells, irOf) = Engine("""
             library ieee; use ieee.std_logic_1164.all;
             entity swap is end entity;
             architecture a of swap is
@@ -75,7 +80,7 @@ public class DeltaCycleEngineTests
     {
         Console.WriteLine("\n=== Test: Concurrent rotation is a combinational loop ===");
 
-        var (engine, cells) = Engine("""
+        var (engine, cells, irOf) = Engine("""
             library ieee; use ieee.std_logic_1164.all;
             entity rotate is end entity;
             architecture a of rotate is
@@ -201,7 +206,7 @@ public class DeltaCycleEngineTests
 
         // One settling assignment (a concurrent swap would be a combinational
         // loop that never settles — see TestDeltaSwapBehavior).
-        var (engine, cells) = Engine("""
+        var (engine, cells, irOf) = Engine("""
             library ieee; use ieee.std_logic_1164.all;
             entity follow is end entity;
             architecture a of follow is
@@ -223,8 +228,8 @@ public class DeltaCycleEngineTests
         Console.WriteLine($"Total samples recorded: {engine.History.TotalSamples}");
 
         // Get history for signal a
-        var historyA = engine.History.GetSignalHistory(signalA);
-        var historyB = engine.History.GetSignalHistory(signalB);
+        var historyA = engine.History.GetSignalHistory(irOf("a"));
+        var historyB = engine.History.GetSignalHistory(irOf("b"));
 
         Console.WriteLine($"History for 'a': {historyA.Count} entries");
         foreach (var entry in historyA)
@@ -272,27 +277,19 @@ public class DeltaCycleEngineTests
         Console.WriteLine("\n=== Test: Signal History Multiple Steps ===");
 
         // Create a counter-like signal
-        Variable counter = new("counter", "00", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 2 };
-        Variable enable = new("enable", "1", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-
-        HashSet<Variable> signals = [counter, enable];
+        var counter = Sig("counter", 2);
+        var enable = Sig("enable", 1);
 
         // We'll manually record values to simulate multiple time steps
         SignalHistory history = new();
-        history.RegisterSignals(signals);
+        history.RegisterSignal(counter, "00");
+        history.RegisterSignal(enable, "1");
 
         // Simulate multiple time steps
-        counter.Value = "00";
-        history.RecordChange(counter, At(0), counter.Value);
-
-        counter.Value = "01";
-        history.RecordChange(counter, At(1), counter.Value);  // t=1
-
-        counter.Value = "10";
-        history.RecordChange(counter, At(2), counter.Value);  // t=2
-
-        counter.Value = "11";
-        history.RecordChange(counter, At(3), counter.Value);  // t=3
+        history.RecordChange(counter, At(0), "00");
+        history.RecordChange(counter, At(1), "01");  // t=1
+        history.RecordChange(counter, At(2), "10");  // t=2
+        history.RecordChange(counter, At(3), "11");  // t=3
 
         Console.WriteLine($"Total samples: {history.TotalSamples}");
         Console.WriteLine($"Time range: {history.GetTimeRange()}");
@@ -344,15 +341,15 @@ public class DeltaCycleEngineTests
         Console.WriteLine("\n=== Test: VCD Export ===");
 
         // Create signals
-        Variable clk = new("clk", "0", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-        Variable counter = new("counter", "0000", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.OUT, Size = 4 };
-        Variable enable = new("enable", "1", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-
-        HashSet<Variable> signals = [clk, counter, enable];
+        var clk = Sig("clk", 1);
+        var counter = Sig("counter", 4);
+        var enable = Sig("enable", 1);
 
         // Create history and register signals
         SignalHistory history = new();
-        history.RegisterSignals(signals);
+        history.RegisterSignal(clk, "0");
+        history.RegisterSignal(counter, "0000");
+        history.RegisterSignal(enable, "1");
 
         // Simulate a simple clock and counter pattern
         // Time 0: clk=0, counter=0000, enable=1
