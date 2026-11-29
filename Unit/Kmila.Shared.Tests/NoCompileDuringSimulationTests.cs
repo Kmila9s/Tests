@@ -14,7 +14,7 @@ namespace Kmila.Shared.Tests;
 // ─────────────────────────────────────────────────────────────────────────────
 public class NoCompileDuringSimulationTests
 {
-    private static readonly HashSet<string> Pending = ["subprograms"];
+    private static readonly HashSet<string> Pending = [];
 
     public static TheoryData<string> Designs() =>
         [.. Directory.GetFiles(TestDesigns.FixturePath("CompileOnce"), "*.vhdl")

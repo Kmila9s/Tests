@@ -7,13 +7,11 @@ using static Parser.Models.Constants;
 
 namespace Kmila.Shared.Tests;
 
-// Phase 3 (Session 26, 2026-07-22) — parse-side + shape pins for the
-// procedure-body-wait rewrite. Full engine-level behaviour is covered
-// by SimulatorBench cases 144-procedure-wait + 145-procedure-if-branch
-// (timed transitions match GHDL byte-for-byte). These xUnit tests lock
-// the AST-surface contract so a regression in the synth path or the
-// frame model can't silently degrade to the pre-Phase-3 silent-drop
-// behaviour.
+// Subprogram calls (v3.2.2): a procedure's body is compiled once (SubprogramBody) and every
+// call runs it in its own Activation — signal formals forward to the actual signal, variable
+// formals are copies (copied back for out/inout), and leaving a call restores the caller's
+// cells (recursion). Engine-level behaviour against GHDL is covered by the bench (144–146,
+// 153, 156) and the gap fixtures (g107–g109, recursion, two processes, LRM copy).
 public class ProcedureFrameTests
 {
     private static TokenStream StreamFrom(string source)
@@ -24,224 +22,154 @@ public class ProcedureFrameTests
         return new TokenStream(tokenizer.GetDictionaryType());
     }
 
-    // ProcedureFrame is a sealed IProcessFrame with init-only Tasks /
-    // CallRef / BoundScope and a mutable InnerPc. Locks the
-    // wiring the delta-engine drain switch relies on.
-    [Fact]
-    public void ProcedureFrame_ExposesTasksInnerPcBoundScope()
+    private static ProcedureCallStatement Call(string text, HashSet<Variable> scope)
     {
-        var tasks = new List<object>();
-        var vars = new HashSet<Variable>();
-        var call = new ProcedureCallStatement(vars, "noop", new List<string>());
-        var frame = new ProcedureFrame
+        var call = new ProcedureCallStatement(scope, StreamFrom(text));
+        call.Syntetize();
+        return call;
+    }
+
+    private static FunctionDefinition Procedure(string name, string body, params ParameterDefinition[] formals)
+    {
+        var def = new FunctionDefinition { Name = name, IsPure = false, BodyRaw = body, Parameters = [.. formals] };
+        FunctionRegistry.Instance.Register(def);
+        return def;
+    }
+
+    // ProcedureFrame carries the call's activation and the resume point the engine's drain relies on.
+    [Fact]
+    public void ProcedureFrame_HoldsActivationAndResumePoint()
+    {
+        try
         {
-            Tasks = tasks,
-            InnerPc = 5,
-            CallRef = call,
-            BoundScope = vars,
-        };
-
-        Assert.Same(tasks, frame.Tasks);
-        Assert.Equal(5, frame.InnerPc);
-        Assert.Same(call, frame.CallRef);
-        Assert.Same(vars, frame.BoundScope);
-        Assert.IsAssignableFrom<IProcessFrame>(frame);
-
-        frame.InnerPc = 7;
-        Assert.Equal(7, frame.InnerPc);
+            Procedure("noop", "null ;");
+            var call = Call("noop ;", []);
+            var activation = call.Activate();
+            Assert.NotNull(activation);
+            var frame = new ProcedureFrame { Activation = activation!, CallRef = call, InnerPc = 0 };
+            Assert.IsAssignableFrom<IProcessFrame>(frame);
+            frame.InnerPc = 2;
+            Assert.Equal(2, frame.InnerPc);
+            Assert.Same(call, frame.CallRef);
+            Assert.Single(frame.Activation.Body.Tasks);
+        }
+        finally { FunctionRegistry.Instance.Clear(); }
     }
 
-    // FunctionExecutor.ParseFunctionBodyStatic MUST capture a bare
-    // `wait for N ns;` as a WaitForStatement task. Pre-Phase-3 the
-    // default arm in the KEYWORDS switch swallowed `wait`, so every
-    // procedure-body wait vanished silently. This is the load-bearing
-    // parse-side pin for Phase 3.
+    // A wait at the top of a subprogram body is a statement of its own (not swallowed).
     [Fact]
-    public void ParseFunctionBodyStatic_CapturesTopLevelWait()
+    public void ParseStatements_CapturesTopLevelWait()
     {
-        var stream = StreamFrom("wait for 15 ns ; report \"done\" ;");
-        var tasks = FunctionExecutor.ParseFunctionBodyStatic(stream, new HashSet<Variable>());
+        var tasks = SubprogramBody.ParseStatements(StreamFrom("wait for 15 ns ; report \"done\" ;"), []);
 
-        Assert.Contains(tasks, t => t is WaitForStatement);
-        var wait = tasks.OfType<WaitForStatement>().First();
+        var wait = Assert.Single(tasks.OfType<WaitForStatement>());
         Assert.True(wait.IsTimed);
-        Assert.Equal(15 * Interpreter.Models.PhysicalTime.FsPerNs, wait.DelayFs);
+        Assert.Equal(15 * PhysicalTime.FsPerNs, wait.DelayFs);
     }
 
-    // A wait nested inside an if branch in the procedure body must also
-    // survive the parse — this is what Phase 3 case 145 exercises at
-    // engine level. Parse-side pin: the branch's Tasks contain the wait.
+    // A wait inside an if branch of the body survives the parse.
     [Fact]
-    public void ParseFunctionBodyStatic_CapturesWaitInsideIfBranch()
+    public void ParseStatements_CapturesWaitInsideIfBranch()
     {
         var s = new Variable("s", "0", DATATYPES.STD_LOGIC);
-        var vars = new HashSet<Variable> { s };
-        var stream = StreamFrom(
-            "if s = '0' then wait for 20 ns ; s <= '1' ; else wait for 10 ns ; s <= '0' ; end if ;");
-        var tasks = FunctionExecutor.ParseFunctionBodyStatic(stream, vars);
+        var tasks = SubprogramBody.ParseStatements(StreamFrom(
+            "if s = '0' then wait for 20 ns ; s <= '1' ; else wait for 10 ns ; s <= '0' ; end if ;"), [s]);
 
-        var ifs = tasks.OfType<IfStructure>().FirstOrDefault();
-        Assert.NotNull(ifs);
+        var ifs = Assert.Single(tasks.OfType<IfStructure>());
         Assert.Contains(ifs.Branches, b => b.Tasks.OfType<WaitForStatement>().Any());
     }
 
-    // report / assert dispatch pin: both must show up as their own
-    // ISControl instances after the Phase 3 dispatch repair.
+    // report / assert are statements of their own.
     [Fact]
-    public void ParseFunctionBodyStatic_DispatchesReportAndAssert()
+    public void ParseStatements_DispatchesReportAndAssert()
     {
-        var stream = StreamFrom("report \"hi\" ; assert true report \"ok\" severity note ;");
-        var tasks = FunctionExecutor.ParseFunctionBodyStatic(stream, new HashSet<Variable>());
+        var tasks = SubprogramBody.ParseStatements(StreamFrom("report \"hi\" ; assert true report \"ok\" severity note ;"), []);
 
         Assert.Contains(tasks, t => t is ReportStatement);
         Assert.Contains(tasks, t => t is AssertStatement);
     }
 
-    // ResolveBoundBody performs formal→actual textual substitution and
-    // parses the result against a caller-facing scope. When formal `s`
-    // is bound to caller-side signal `state`, the resulting Operation's
-    // assignment target Variable identity must be `state` (not a fresh
-    // shadow bound under name `s`). This is Option C's core correctness
-    // argument.
+    // A signal formal is its actual signal while the call runs: the compiled body writes the
+    // formal's slot, which forwards to the caller's signal; leaving the call unbinds it.
     [Fact]
-    public void ResolveBoundBody_RenamesFormalToActualIdentity()
+    public void SignalFormal_ForwardsToTheActualSignal()
     {
-        var state = new Variable("state", "0", DATATYPES.STD_LOGIC);
-        var callerScope = new HashSet<Variable> { state };
-
-        // Register a minimal procedure in FunctionRegistry.
-        var def = new FunctionDefinition
-        {
-            Name = "toggle",
-            IsPure = false,
-            BodyRaw = "s <= '1' ;",
-            Parameters = new List<ParameterDefinition>
-            {
-                new ParameterDefinition
-                {
-                    Name = "s",
-                    Type = DATATYPES.STD_LOGIC,
-                    Mode = ParameterMode.InOut,
-                    IsSignal = true,
-                },
-            },
-        };
-        FunctionRegistry.Instance.Register(def);
-
         try
         {
-            var call = new ProcedureCallStatement(
-                callerScope, "toggle", new List<string> { "state" });
+            Procedure("toggle", "s <= '1' ;",
+                new ParameterDefinition { Name = "s", Type = DATATYPES.STD_LOGIC, Mode = ParameterMode.InOut, IsSignal = true });
+            var state = new Variable("state", "0", DATATYPES.STD_LOGIC);
+            var activation = Call("toggle ( state ) ;", [state])!.Activate()!;
+            var slot = Assert.Single(activation.Body.Tasks.OfType<Operation>()).Result;
 
-            var tasks = call.ResolveBoundBody(
-                scheduler: null, out var boundScope);
-
-            Assert.NotEmpty(tasks);
-            var op = tasks.OfType<Operation>().FirstOrDefault();
-            Assert.NotNull(op);
-            // The rebuilt Operation's assignment target must be the
-            // caller-side `state` Variable, not a shadow bound under `s`.
-            Assert.Equal("state", op.Result?.Name, ignoreCase: true);
-            Assert.Same(state, op.Result);
+            activation.Enter();
+            Assert.Same(state, slot.Cell);
+            slot.Value = "1";
+            Assert.Equal("1", state.Value);
+            activation.Leave(0);
+            Assert.Null(slot.BoundCell);
         }
-        finally
-        {
-            // Don't leak the test-only registration into other tests.
-            FunctionRegistry.Instance.Clear();
-        }
+        finally { FunctionRegistry.Instance.Clear(); }
     }
 
-    // ResolveBoundBody's cache MUST return the same List<object>
-    // instance on repeated resolution with the same actual signature,
-    // so per-call parse cost is amortized to one for testbench-shape
-    // procedures called many times.
+    // Each call has its own copy of a variable formal; leaving an inner call (a recursion)
+    // points the slot back at the outer call's cell.
     [Fact]
-    public void ResolveBoundBody_CachesByActualNameSignature()
+    public void Leave_RestoresTheCallersCells()
     {
-        var state = new Variable("state", "0", DATATYPES.STD_LOGIC);
-        var callerScope = new HashSet<Variable> { state };
-
-        var def = new FunctionDefinition
-        {
-            Name = "toggle_cached",
-            IsPure = false,
-            BodyRaw = "s <= '1' ;",
-            Parameters = new List<ParameterDefinition>
-            {
-                new ParameterDefinition
-                {
-                    Name = "s",
-                    Type = DATATYPES.STD_LOGIC,
-                    Mode = ParameterMode.InOut,
-                    IsSignal = true,
-                },
-            },
-        };
-        FunctionRegistry.Instance.Register(def);
-
         try
         {
-            var call1 = new ProcedureCallStatement(
-                callerScope, "toggle_cached", new List<string> { "state" });
-            var call2 = new ProcedureCallStatement(
-                callerScope, "toggle_cached", new List<string> { "state" });
+            Procedure("p", "null ;", new ParameterDefinition { Name = "n", Type = DATATYPES.INTEGER, Mode = ParameterMode.In });
+            var v = new Variable("v", 1, DATATYPES.INTEGER);
+            var call = Call("p ( v ) ;", [v]);
+            var outer = call.Activate()!;
+            v.Value = 2;
+            var inner = call.Activate()!;
+            var slot = outer.Body.Formals[0];
 
-            var tasks1 = call1.ResolveBoundBody(null, out _);
-            var tasks2 = call2.ResolveBoundBody(null, out _);
-
-            Assert.Same(tasks1, tasks2);
+            outer.Enter();
+            Assert.Equal("1", slot.Value.ToString());
+            inner.Enter();
+            Assert.Equal("2", slot.Value.ToString());
+            inner.Leave(0);
+            Assert.Equal("1", slot.Value.ToString());
+            outer.Leave(0);
         }
-        finally
-        {
-            FunctionRegistry.Instance.Clear();
-        }
+        finally { FunctionRegistry.Instance.Clear(); }
     }
 
-    // Session 29 (2026-07-23) — literal actual (no caller-scope Variable
-    // match) must not NRE when the `!= null` overload trap on Variable
-    // returns TRUE for a null reference. Prior to the fix, calling
-    // `step(1)` on `procedure step(constant N : in integer)` NRE'd in
-    // ResolveBoundBody because `actualVar != null` for a null actualVar
-    // hit the overloaded operator (Names comparison), branched into the
-    // if arm, and NRE'd on `actualVar.Name`. Fix: use `is not null`.
-    // Load-bearing for SimulatorBench case 146-procedure-time-formal.
+    // An out variable formal is copied back to its actual when the call ends — also to a part (x(2)).
     [Fact]
-    public void ResolveBoundBody_LiteralActual_NoNullOverloadNRE()
+    public void OutVariableFormal_IsCopiedBackToAPartActual()
     {
-        var callerScope = new HashSet<Variable>(); // no caller variable named "1"
-
-        var def = new FunctionDefinition
-        {
-            Name = "step_lit",
-            IsPure = false,
-            BodyRaw = "wait for 20 ns ;",
-            Parameters = new List<ParameterDefinition>
-            {
-                new ParameterDefinition
-                {
-                    Name = "N",
-                    Type = DATATYPES.INTEGER,
-                    Mode = ParameterMode.In,
-                },
-            },
-        };
-        FunctionRegistry.Instance.Register(def);
-
         try
         {
-            var call = new ProcedureCallStatement(
-                callerScope, "step_lit", new List<string> { "1" });
+            Procedure("setbit", "b := '1' ;", new ParameterDefinition { Name = "b", Type = DATATYPES.STD_LOGIC, Mode = ParameterMode.Out });
+            var x = new Variable("x", "0000", DATATYPES.STD_LOGIC_VECTOR, 4) { PortType = PortType.OUT };
+            x.SetDeclaredRange(3, 0, isDownto: true);
+            var call = Call("setbit ( x ( 2 ) ) ;", [x]);
 
-            // Must not NRE. Prior to the fix this threw
-            // NullReferenceException at actualVar.Name.
-            var tasks = call.ResolveBoundBody(
-                scheduler: null, out var boundScope);
+            call.ExecuteAsync().GetAwaiter().GetResult();
 
-            Assert.NotEmpty(tasks);
+            Assert.Equal("0100", x.Value);
         }
-        finally
-        {
-            FunctionRegistry.Instance.Clear();
-        }
+        finally { FunctionRegistry.Instance.Clear(); }
+    }
+
+    // Named association in any order and default values (G109).
+    [Fact]
+    public void Association_NamedInAnyOrderAndDefaults()
+    {
+        ParameterDefinition[] formals =
+        [
+            new() { Name = "a", Type = DATATYPES.INTEGER },
+            new() { Name = "k", Type = DATATYPES.INTEGER, DefaultValue = "3" },
+            new() { Name = "r", Type = DATATYPES.INTEGER, Mode = ParameterMode.Out, IsSignal = true },
+        ];
+
+        Assert.Equal(["10", "3", "q"], ParameterAssociation.Bind(formals, ["r => q", "a => 10"], "scaled", 0));
+        Assert.Equal(["5", "3", "q"], ParameterAssociation.Bind(formals, ["5", "r => q"], "scaled", 0));
+        Assert.Equal(["5", "7", null], ParameterAssociation.Bind(formals, ["5", "7", "open"], "scaled", 0));
+        Assert.Throws<ParserException>(() => ParameterAssociation.Bind(formals, ["z => 1"], "scaled", 0));
     }
 }

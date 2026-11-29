@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "id": "gaps-procedure-in-two-processes",
+  "title": "Two processes inside the same procedure with interleaved waits",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/proc_dos_procesos",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "Each call has its own local variable and formal while both processes are suspended inside the same procedure. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "q1",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "q2",
+      "dir": "out",
+      "width": 32
+    }
+  ],
+  "durationNs": 8,
+  "tickResNs": 1
+}

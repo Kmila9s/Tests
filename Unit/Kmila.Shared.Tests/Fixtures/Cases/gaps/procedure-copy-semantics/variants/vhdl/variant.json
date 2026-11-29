@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "copia.vhdl"
+  ],
+  "top": "copia",
+  "entity": "copia"
+}

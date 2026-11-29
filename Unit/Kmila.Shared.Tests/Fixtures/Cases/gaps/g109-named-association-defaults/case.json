@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "id": "gaps-g109-named-association-defaults",
+  "title": "G109: named association out of order and default parameter values, in procedures and functions",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/g109_asociacion_nombrada",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "Actuals bind to formals by name in any order and a formal left out takes its default value (one binder for procedures and functions). Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "r1",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "r2",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "r3",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "r4",
+      "dir": "out",
+      "width": 32
+    }
+  ],
+  "durationNs": 3,
+  "tickResNs": 1
+}

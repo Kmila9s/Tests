@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "id": "gaps-recursive-procedure-with-wait",
+  "title": "Recursive procedure with wait statements: each level keeps its formal across suspensions",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/rec_proc_wait",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "A procedure call suspended on a wait keeps its own activation; the engine reinstates it on resume. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "s",
+      "dir": "out",
+      "width": 1
+    },
+    {
+      "name": "depth",
+      "dir": "out",
+      "width": 32
+    }
+  ],
+  "durationNs": 12,
+  "tickResNs": 1
+}

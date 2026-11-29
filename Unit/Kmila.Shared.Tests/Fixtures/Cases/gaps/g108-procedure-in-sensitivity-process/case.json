@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "id": "gaps-g108-procedure-in-sensitivity-process",
+  "title": "G108: procedure with variables, if and a loop called from a sensitivity-list process and as a concurrent call",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v322/g108_proc_sensibilidad",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "The procedure's whole compiled body runs in a fresh activation when called from a process with a sensitivity list or concurrently (variables, if, loops), not only its reports and signal assignments. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "q1",
+      "dir": "out",
+      "width": 4
+    },
+    {
+      "name": "q2",
+      "dir": "out",
+      "width": 4
+    },
+    {
+      "name": "d_o",
+      "dir": "out",
+      "width": 4
+    }
+  ],
+  "durationNs": 12,
+  "tickResNs": 1
+}
