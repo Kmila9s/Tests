@@ -87,20 +87,6 @@ public class WaitStatementTests
         Assert.False(def.IsSignal);
     }
 
-    // F-G-13c — the LoopFrame is the resumable-loop state carrier. This
-    // pin catches a regression that would break the field wiring
-    // between Process.Frames.Push and the resumable executor.
-    [Fact]
-    public void LoopFrame_ExposesLoopRefAndCounters()
-    {
-        var loopRef = new object();
-        var frame = new LoopFrame { LoopRef = loopRef, IterationVal = 3, InnerPc = 7 };
-
-        Assert.Same(loopRef, frame.LoopRef);
-        Assert.Equal(3, frame.IterationVal);
-        Assert.Equal(7, frame.InnerPc);
-    }
-
     // F-G-13c — after enabling wait-capture in for/while/simple loops,
     // a wait inside a for-loop body must appear as a WaitForStatement
     // in the loop's Tasks list (previously dropped by SkipWaitStatement).

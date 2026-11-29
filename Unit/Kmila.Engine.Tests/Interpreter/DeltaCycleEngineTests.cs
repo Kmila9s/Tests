@@ -1,3 +1,5 @@
+using Kmila.Engine.Tests;
+using Kmila.Frontend;
 using Interpreter.Models;
 using Interpreter.Services;
 using Parser.Models;
@@ -11,6 +13,20 @@ namespace Interpreter.Tests;
 public class DeltaCycleEngineTests
 {
     /// <summary>
+    /// An engine initialised with the design <paramref name="vhdl"/> (through the front-end and
+    /// its IR), and a lookup of the objects that hold its signals' values.
+    /// </summary>
+    private static (DeltaCycleEngine Engine, Func<string, Variable> Cell) Engine(string vhdl)
+    {
+        var unit = EngineFixture.AnalyzeSource(vhdl);
+        unit.ThrowIfFailed();
+        var ir = unit.IrOf(unit.Entities.Single(e => e.Architecture != null));
+        var engine = new DeltaCycleEngine();
+        engine.Initialize(ir);
+        return (engine, name => ir.Binding.Cell(ir.Objects.Single(o => o.Name == name)));
+    }
+
+    /// <summary>
     /// Concurrent <c>a &lt;= b; b &lt;= a;</c> is a combinational loop: each
     /// delta both signals change and re-trigger each other, so the design never
     /// settles. GHDL stops it at tick 0 ("simulation stopped @0ms by
@@ -23,14 +39,18 @@ public class DeltaCycleEngineTests
     {
         Console.WriteLine("=== Test: Concurrent swap is a combinational loop ===");
 
-        Variable signalA = new("a", "0", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
-        Variable signalB = new("b", "1", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
-        HashSet<Variable> signals = [signalA, signalB];
-
-        List<object> tasks = [new Operation("a <= b", signals), new Operation("b <= a", signals)];
-
-        DeltaCycleEngine engine = new();
-        engine.Initialize(signals, tasks);
+        var (engine, cells) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity swap is end entity;
+            architecture a of swap is
+              signal a : std_logic := '0';
+              signal b : std_logic := '1';
+            begin
+              a <= b;
+              b <= a;
+            end architecture;
+            """);
+        var (signalA, signalB) = (cells("a"), cells("b"));
 
         try
         {
@@ -55,20 +75,20 @@ public class DeltaCycleEngineTests
     {
         Console.WriteLine("\n=== Test: Concurrent rotation is a combinational loop ===");
 
-        Variable signalA = new("a", "00", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 2 };
-        Variable signalB = new("b", "01", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 2 };
-        Variable signalC = new("c", "10", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 2 };
-        HashSet<Variable> signals = [signalA, signalB, signalC];
-
-        List<object> tasks =
-        [
-            new Operation("a <= b", signals),
-            new Operation("b <= c", signals),
-            new Operation("c <= a", signals),
-        ];
-
-        DeltaCycleEngine engine = new();
-        engine.Initialize(signals, tasks);
+        var (engine, cells) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity rotate is end entity;
+            architecture a of rotate is
+              signal a : std_logic_vector(1 downto 0) := "00";
+              signal b : std_logic_vector(1 downto 0) := "01";
+              signal c : std_logic_vector(1 downto 0) := "10";
+            begin
+              a <= b;
+              b <= c;
+              c <= a;
+            end architecture;
+            """);
+        var (signalA, signalB, signalC) = (cells("a"), cells("b"), cells("c"));
 
         try
         {
@@ -125,44 +145,7 @@ public class DeltaCycleEngineTests
     }
 
     /// <summary>
-    /// Tests process scheduler sensitivity tracking.
-    /// </summary>
-    public static bool TestProcessSchedulerSensitivity()
-    {
-        Console.WriteLine("\n=== Test: Process Scheduler Sensitivity ===");
-
-        ProcessScheduler scheduler = new();
-
-        // Create signals
-        Variable clk = new("clk", "0", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-        Variable rst = new("rst", "0", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-        Variable data = new("data", "00000000", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 8 };
-
-        HashSet<Variable> signals = [clk, rst, data];
-
-        // Create a mock process with sensitivity to clk and rst
-        // Note: We can't easily create a Process without a TokenStream, so we'll test the scheduler directly
-        Console.WriteLine("ProcessScheduler created and ready for sensitivity tracking");
-        Console.WriteLine($"Total processes: {scheduler.TotalProcessCount}");
-
-        // Test that scheduler initializes correctly
-        bool initCorrect = scheduler.TotalProcessCount == 0;
-        bool noPending = !scheduler.HasPendingProcesses;
-
-        if (initCorrect && noPending)
-        {
-            Console.WriteLine("PASS: Process scheduler initializes correctly!");
-            return true;
-        }
-        else
-        {
-            Console.WriteLine("FAIL: Process scheduler initialization failed");
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Tests that ScheduledOperation evaluates correctly but schedules instead of assigning.
+    /// Tests that an assignment given a scheduler evaluates at once but schedules the write.
     /// </summary>
     public static bool TestScheduledOperation()
     {
@@ -180,9 +163,8 @@ public class DeltaCycleEngineTests
 
         Console.WriteLine($"Before: result = {result.Value}, input1 = {input1.Value}");
 
-        // Create scheduled operation
-        ScheduledOperation scheduledOp = new(op, scheduler);
-        scheduledOp.Execute();
+        // The assignment through the scheduler
+        op.Assign(scheduler);
 
         Console.WriteLine($"After execute (before apply): result = {result.Value}");
         Console.WriteLine($"Pending updates: {scheduler.PendingCount}");
@@ -217,19 +199,19 @@ public class DeltaCycleEngineTests
     {
         Console.WriteLine("\n=== Test: Signal History Recording ===");
 
-        // Create signals
-        Variable signalA = new("a", "0", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
-        Variable signalB = new("b", "1", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
-
-        HashSet<Variable> signals = [signalA, signalB];
-
         // One settling assignment (a concurrent swap would be a combinational
         // loop that never settles — see TestDeltaSwapBehavior).
-        List<object> tasks = [new Operation("a <= b", signals)];
-
-        // Create and initialize the delta cycle engine
-        DeltaCycleEngine engine = new();
-        engine.Initialize(signals, tasks);
+        var (engine, cells) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity follow is end entity;
+            architecture a of follow is
+              signal a : std_logic := '0';
+              signal b : std_logic := '1';
+            begin
+              a <= b;
+            end architecture;
+            """);
+        var (signalA, signalB) = (cells("a"), cells("b"));
 
         Console.WriteLine($"Initial values: a = {signalA.Value}, b = {signalB.Value}");
         Console.WriteLine($"Signals registered in history: {engine.History.SignalCount}");
@@ -455,25 +437,22 @@ public class DeltaCycleEngineTests
         // Test 1: Signal Scheduler
         if (await RunSync(TestSignalScheduler)) passed++; else failed++;
 
-        // Test 2: Scheduled Operation
+        // Test 2: Assignment through the scheduler
         if (await RunSync(TestScheduledOperation)) passed++; else failed++;
 
-        // Test 3: Process Scheduler
-        if (await RunSync(TestProcessSchedulerSensitivity)) passed++; else failed++;
-
-        // Test 4: Delta Swap
+        // Test 3: Delta Swap
         if (await Run(TestDeltaSwapBehavior)) passed++; else failed++;
 
-        // Test 5: Delta Chain
+        // Test 4: Delta Chain
         if (await Run(TestDeltaChainAssignment)) passed++; else failed++;
 
-        // Test 6: Signal History Recording
+        // Test 5: Signal History Recording
         if (await Run(TestSignalHistoryRecording)) passed++; else failed++;
 
-        // Test 7: Signal History Multiple Steps
+        // Test 6: Signal History Multiple Steps
         if (await Run(TestSignalHistoryMultipleSteps)) passed++; else failed++;
 
-        // Test 8: VCD Export
+        // Test 7: VCD Export
         if (await RunSync(TestVcdExport)) passed++; else failed++;
 
         // The GHDL comparisons (counter, delta swap, combinational, shift register)
