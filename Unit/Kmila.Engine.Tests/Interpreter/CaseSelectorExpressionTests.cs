@@ -170,7 +170,7 @@ end architecture behavioral;";
                      ?? throw new InvalidOperationException("No entity with architecture parsed");
 
         var design = VhdlDesignAdapter.From(entity);
-        InitialValueSeeder.Apply(InitialValuePolicy.Didactic, InitialValueSeeder.ObjectsOf(design), new HashSet<Variable>());
+        InitialValueSeeder.Seed(design, InitialValuePolicy.Didactic, [], []);
         // run=1, reset=0 so the counter free-runs.
         foreach (var p in entity.Ports)
         {
@@ -178,7 +178,7 @@ end architecture behavioral;";
             if (p.Name.Equals("reset", StringComparison.OrdinalIgnoreCase)) p.Value = "0";
         }
 
-        var clk = entity.Ports.FirstOrDefault(p => p.Name.Equals("clk", StringComparison.OrdinalIgnoreCase));
+        var clk = design.Ports.FirstOrDefault(p => p.Name.Equals("clk", StringComparison.OrdinalIgnoreCase));
         var segments = entity.Ports.FirstOrDefault(p => p.Name.Equals("segments", StringComparison.OrdinalIgnoreCase))
                        ?? throw new InvalidOperationException("no segments port");
 
@@ -198,8 +198,8 @@ end architecture behavioral;";
         {
             if (clk is not null)
             {
-                clk.Value = "1"; engine.AdvanceTime((ulong)(cycle * 2 + 1)); await engine.RunTimeStepAsync();
-                clk.Value = "0"; engine.AdvanceTime((ulong)(cycle * 2 + 2)); await engine.RunTimeStepAsync();
+                engine.AdvanceTime((ulong)(cycle * 2 + 1)); engine.Deposit(clk, "1"); await engine.RunTimeStepAsync();
+                engine.AdvanceTime((ulong)(cycle * 2 + 2)); engine.Deposit(clk, "0"); await engine.RunTimeStepAsync();
             }
             else { engine.AdvanceTime((ulong)(cycle + 1)); await engine.RunTimeStepAsync(); }
             var v = segments.Value?.ToString();

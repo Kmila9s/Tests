@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "retardo_dinamico.vhdl"
+  ],
+  "top": "retardo_dinamico",
+  "entity": "retardo_dinamico"
+}

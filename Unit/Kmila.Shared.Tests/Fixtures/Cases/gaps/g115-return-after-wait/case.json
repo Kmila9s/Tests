@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "id": "gaps-g115-return-after-wait",
+  "title": "G115: return inside an if/loop of a procedure, after resuming from a wait in it",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v323/g115_return_tras_wait",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "A return executed inside an if within a for loop of a procedure, after the procedure resumed from a wait in that if, ends the call and the caller goes on (one executor with an explicit frame stack). Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "s",
+      "dir": "out",
+      "width": 32
+    },
+    {
+      "name": "done",
+      "dir": "out",
+      "width": 1
+    }
+  ],
+  "durationNs": 20
+}

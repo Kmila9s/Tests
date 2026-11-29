@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "id": "gaps-dynamic-delays-exact-fs",
+  "title": "Run-time delays that are not a whole number of nanoseconds",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v323/retardo_dinamico_sub_tick",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "'wait for d' and 'after d' with d a variable of 2.5 ns, 4 ns, 5.5 ns… run at the exact femtosecond (v3.2.3: no tick to round to). Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "s",
+      "dir": "out",
+      "width": 1
+    },
+    {
+      "name": "t",
+      "dir": "out",
+      "width": 1
+    }
+  ],
+  "durationNs": 20
+}

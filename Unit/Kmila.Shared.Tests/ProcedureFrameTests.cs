@@ -36,26 +36,6 @@ public class ProcedureFrameTests
         return def;
     }
 
-    // ProcedureFrame carries the call's activation and the resume point the engine's drain relies on.
-    [Fact]
-    public void ProcedureFrame_HoldsActivationAndResumePoint()
-    {
-        try
-        {
-            Procedure("noop", "null ;");
-            var call = Call("noop ;", []);
-            var activation = call.Activate();
-            Assert.NotNull(activation);
-            var frame = new ProcedureFrame { Activation = activation!, CallRef = call, InnerPc = 0 };
-            Assert.IsAssignableFrom<IProcessFrame>(frame);
-            frame.InnerPc = 2;
-            Assert.Equal(2, frame.InnerPc);
-            Assert.Same(call, frame.CallRef);
-            Assert.Single(frame.Activation.Body.Tasks);
-        }
-        finally { FunctionRegistry.Instance.Clear(); }
-    }
-
     // A wait at the top of a subprogram body is a statement of its own (not swallowed).
     [Fact]
     public void ParseStatements_CapturesTopLevelWait()
@@ -147,9 +127,11 @@ public class ProcedureFrameTests
             Procedure("setbit", "b := '1' ;", new ParameterDefinition { Name = "b", Type = DATATYPES.STD_LOGIC, Mode = ParameterMode.Out });
             var x = new Variable("x", "0000", DATATYPES.STD_LOGIC_VECTOR, 4) { PortType = PortType.OUT };
             x.SetDeclaredRange(3, 0, isDownto: true);
-            var call = Call("setbit ( x ( 2 ) ) ;", [x]);
+            var activation = Call("setbit ( x ( 2 ) ) ;", [x])!.Activate()!;
 
-            call.ExecuteAsync().GetAwaiter().GetResult();
+            activation.Enter();
+            activation.Body.Formals[0].Value = "1";   // the body's `b := '1'`
+            activation.Leave(0);
 
             Assert.Equal("0100", x.Value);
         }

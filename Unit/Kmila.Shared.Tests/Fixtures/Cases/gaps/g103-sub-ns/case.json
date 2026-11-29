@@ -12,6 +12,5 @@
     { "name": "q", "dir": "out", "width": 1 },
     { "name": "d", "dir": "out", "width": 1 }
   ],
-  "durationNs": 30,
-  "tickResNs": 10
+  "durationNs": 30
 }

@@ -49,12 +49,11 @@ public class LongRunMemoryStressTests
         var source = TestDesigns.Fixture("Stress", "self_retriggering_clock.vhd");
         var design = TestDesigns.LoadTop(source);
 
-        const int tickResNs = 10;
         const int clockMhz = 50;                 // 20 ns period → rising edge every 20 ns
         long totalNs = (long)clockEdges * 20L;
 
-        var config = StimulusBuilder.BuildConfigNs(design, portMoments: null,
-            totalNs: totalNs, tickResNs: tickResNs, systemClockMhz: clockMhz);
+        var config = StimulusBuilder.BuildConfig(design, portMoments: null,
+            totalNs: totalNs, systemClockMhz: clockMhz);
 
         var replay = new ReplayState(new SignalCursorBus());
         if (attachReplay) replay.LiveReplayDuringRun = true;
@@ -64,7 +63,7 @@ public class LongRunMemoryStressTests
         // that here — merge periodically DURING the run (not once at the end),
         // which is what makes WaveformData.Transitions accumulate cumulatively
         // in the live path.
-        var wf = WaveformData.CreateEmpty(tickResNs * Interpreter.Models.PhysicalTime.FsPerNs);
+        var wf = WaveformData.CreateEmpty();
         int frameCounter = 0;
 
         var runner = new SimulationRunner();
@@ -186,9 +185,8 @@ public class LongRunMemoryStressTests
         var source = TestDesigns.Fixture("Stress", "self_retriggering_clock.vhd");
         var design = TestDesigns.LoadTop(source);
 
-        const int tickResNs = 10;
-        var config = StimulusBuilder.BuildConfigNs(design, portMoments: null,
-            totalNs: (long)EdgesLarge * 20L, tickResNs: tickResNs, systemClockMhz: 50);
+        var config = StimulusBuilder.BuildConfig(design, portMoments: null,
+            totalNs: (long)EdgesLarge * 20L, systemClockMhz: 50);
 
         var replay = new ReplayState(new SignalCursorBus()) { LiveReplayDuringRun = true };
         var running = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -205,7 +203,7 @@ public class LongRunMemoryStressTests
                 {
                     foreach (var s in args.ChangedSignals)
                         if (!string.IsNullOrEmpty(s.Name))
-                            running[s.Name] = s.Value?.ToString() ?? "U";
+                            running[s.Name] = args.Values.GetValueOrDefault(s)?.ToString() ?? "U";
                     frameNo++;
                     if (frameNo % 37 == 0)
                         expected[frameNo] = new Dictionary<string, string>(running, StringComparer.OrdinalIgnoreCase);

@@ -1,9 +1,10 @@
+using Interpreter.Ir;
 using Interpreter.Models;
 using Interpreter.Services;
 using Parser.Models;
 using static Parser.Models.Constants;
 
-namespace Kmila.Shared.Tests;
+namespace Kmila.Engine.Tests;
 
 // Tier 4.1 (2026-07-28) regression fence for SignalAttributeHandler +
 // DeferredAttribute. Bench case 148-signal-event-in-wait exercises the
@@ -12,6 +13,10 @@ namespace Kmila.Shared.Tests;
 // `'stable[(T)]` without lighting up here first.
 public class SignalAttributeTests
 {
+    /// <summary>The moment <paramref name="ns"/> nanoseconds, delta <paramref name="delta"/>.</summary>
+    private static Interpreter.Models.SimTime T(long ns, int delta = 0) =>
+        new((ulong)ns * (ulong)Interpreter.Models.PhysicalTime.FsPerNs, delta);
+
     private static Variable MakeSignal(string name, string initial = "0",
         DATATYPES type = DATATYPES.STD_LOGIC)
     {
@@ -20,11 +25,45 @@ public class SignalAttributeTests
         return v;
     }
 
-    private static SignalAttributeHandler FreshHandler()
+    /// <summary>
+    /// The handler attached to a store of <paramref name="signals"/>, and the writes the engine
+    /// reports to it: a write from outside the design (<see cref="Write"/>), a delta's commit
+    /// (<see cref="Commit"/>) or a commit that changes nothing (<see cref="Advance"/>).
+    /// </summary>
+    private sealed class Rig
     {
-        var h = SignalAttributeHandler.Instance;
-        h.Reset();
-        return h;
+        private readonly Dictionary<Variable, IrSignal> _signals = new(ReferenceEqualityComparer.Instance);
+        private readonly SignalAttributeHandler _h = SignalAttributeHandler.Instance;
+
+        public static (SignalAttributeHandler, Rig) Of(params Variable[] signals)
+        {
+            var rig = new Rig();
+            var cells = new Dictionary<IrSignal, Variable>();
+            foreach (var v in signals)
+            {
+                var ir = new IrSignal { Name = v.Name, Kind = IrObjectKind.Signal, Type = IrTypeKind.Logic, Width = Math.Max(1, v.Size) };
+                cells[ir] = v;
+                rig._signals[v] = ir;
+            }
+            rig._h.Attach(new SignalStore(cells, [], cells.Keys));
+            return (rig._h, rig);
+        }
+
+        public void Write(Variable v, string value)
+        {
+            var old = v.Value;
+            v.Value = value;
+            if (!Equals(old, v.Value)) _h.OnDeposit(_signals[v], old, default);
+        }
+
+        public void Commit(Variable v, string value, SimTime at)
+        {
+            var old = v.Value;
+            v.Value = value;
+            _h.OnDeltaCommit(new Dictionary<IrSignal, object?> { [_signals[v]] = old }, at);
+        }
+
+        public void Advance(SimTime at) => _h.OnDeltaCommit(new Dictionary<IrSignal, object?>(), at);
     }
 
     // --- 'event -----------------------------------------------------------
@@ -32,9 +71,8 @@ public class SignalAttributeTests
     [Fact]
     public void Event_False_ForFreshlyRegisteredSignal()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("clk");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
         Assert.False(h.GetEvent(sig));
     }
@@ -42,11 +80,10 @@ public class SignalAttributeTests
     [Fact]
     public void Event_True_AfterValueChange()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("clk", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
-        sig.Value = "1";
+        rig.Write(sig, "1");
 
         Assert.True(h.GetEvent(sig));
     }
@@ -54,13 +91,12 @@ public class SignalAttributeTests
     [Fact]
     public void Event_False_AfterTickBoundaryClear()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("clk", "0");
-        h.RegisterSignal(sig);
-        sig.Value = "1";
+        var (h, rig) = Rig.Of(sig);
+        rig.Write(sig, "1");
         Assert.True(h.GetEvent(sig));
 
-        h.ClearActiveFlagsAtTickBoundary(new HashSet<Variable> { sig });
+        h.ClearEventsAtInstantEnd();
 
         Assert.False(h.GetEvent(sig));
     }
@@ -70,9 +106,8 @@ public class SignalAttributeTests
     [Fact]
     public void LastValue_ReturnsInitialUntilFirstTransition()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("data", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
         Assert.Equal("0", h.GetLastValue(sig));
     }
@@ -80,42 +115,38 @@ public class SignalAttributeTests
     [Fact]
     public void LastValue_ReturnsPriorValue_ForStimulusWrite()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("data", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
-        sig.Value = "1";   // stimulus-style direct write
+        rig.Write(sig, "1");   // stimulus-style direct write
 
-        // OnValueChange rotated shadow ("0") into _previousValues.
+        // The write's old value ("0") is the last value.
         Assert.Equal("0", h.GetLastValue(sig));
     }
 
     [Fact]
     public void LastValue_TracksThroughMultipleTransitions()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("data", "0000", DATATYPES.STD_LOGIC_VECTOR);
         sig.Size = 4;
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
-        sig.Value = "0011";
+        rig.Write(sig, "0011");
         Assert.Equal("0000", h.GetLastValue(sig));
-        sig.Value = "1010";
+        rig.Write(sig, "1010");
         Assert.Equal("0011", h.GetLastValue(sig));
-        sig.Value = "1111";
+        rig.Write(sig, "1111");
         Assert.Equal("1010", h.GetLastValue(sig));
     }
 
     [Fact]
     public void LastValue_ViaOnDeltaCommit_UpdatesFromSchedulerPath()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("q", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
         // Simulate a scheduler-driven commit: value already changed, and the
         // engine calls OnDeltaCommit with the pre-change oldValue map.
-        sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 5000);
+        rig.Commit(sig, "1", T(5));
 
         Assert.Equal("0", h.GetLastValue(sig));
     }
@@ -125,53 +156,48 @@ public class SignalAttributeTests
     [Fact]
     public void Stable_NoArg_IsInverseOfEventThisDelta()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("data", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
         // Fresh — no event, so stable.
         Assert.True(h.GetStable(sig));
 
         // After a change in this tick — not stable.
-        sig.Value = "1";
+        rig.Write(sig, "1");
         Assert.False(h.GetStable(sig));
 
         // After tick-boundary clear — stable again.
-        h.ClearActiveFlagsAtTickBoundary(new HashSet<Variable> { sig });
+        h.ClearEventsAtInstantEnd();
         Assert.True(h.GetStable(sig));
     }
 
     [Fact]
     public void StableT_True_WhenElapsedMeetsThreshold()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("data", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
-        // Signal transitions at timeMoment=1000 (1 ns in raw units).
-        sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 1000);
+        // Signal transitions at 1 ns.
+        rig.Commit(sig, "1", T(1));
 
-        // Advance to timeMoment=21000 (21 raw units later) with no changes.
-        h.OnDeltaCommit(new Dictionary<Variable, object?>(), timeMoment: 21000);
+        // Advance to 21 ns with no changes.
+        rig.Advance(T(21));
 
-        // stable(20 ns) at tickRes=1 → 20_000 raw units — elapsed 20_000 → True.
+        // stable(20 ns): quiet for 20 ns → True.
         Assert.True(h.GetStable(sig, 20 * Interpreter.Models.PhysicalTime.FsPerNs));
-        // stable(30 ns) → 30_000 raw units — elapsed 20_000 → False.
+        // stable(30 ns): only 20 ns → False.
         Assert.False(h.GetStable(sig, 30 * Interpreter.Models.PhysicalTime.FsPerNs));
     }
 
     [Fact]
     public void StableT_False_ImmediatelyAfterTransition()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("data", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
-        sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 5000);
+        rig.Commit(sig, "1", T(5));
 
-        // Same timeMoment as the commit — elapsed=0 — stable(1) must be False.
+        // Same moment as the commit — elapsed 0 — stable(1 ns) must be False.
         Assert.False(h.GetStable(sig, 1 * Interpreter.Models.PhysicalTime.FsPerNs));
     }
 
@@ -180,9 +206,8 @@ public class SignalAttributeTests
     [Fact]
     public void DeferredAttribute_Event_ReEvaluatesEachCall()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("clk", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
         var da = new DeferredAttribute(sig, "event", DATATYPES.BOOLEAN);
 
@@ -191,12 +216,12 @@ public class SignalAttributeTests
         Assert.Equal(false, r1.Value);
 
         // After a transition: event = true.
-        sig.Value = "1";
+        rig.Write(sig, "1");
         var r2 = da.Evaluate();
         Assert.Equal(true, r2.Value);
 
         // After tick-boundary clear: event = false again.
-        h.ClearActiveFlagsAtTickBoundary(new HashSet<Variable> { sig });
+        h.ClearEventsAtInstantEnd();
         var r3 = da.Evaluate();
         Assert.Equal(false, r3.Value);
     }
@@ -204,36 +229,33 @@ public class SignalAttributeTests
     [Fact]
     public void DeferredAttribute_LastValue_ReflectsCurrentPreviousValue()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("data", "0000", DATATYPES.STD_LOGIC_VECTOR);
         sig.Size = 4;
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
         var da = new DeferredAttribute(sig, "last_value", DATATYPES.STD_LOGIC_VECTOR);
 
-        sig.Value = "0011";
+        rig.Write(sig, "0011");
         Assert.Equal("0000", da.Evaluate().Value);
-        sig.Value = "1010";
+        rig.Write(sig, "1010");
         Assert.Equal("0011", da.Evaluate().Value);
     }
 
     [Fact]
     public void DeferredAttribute_StableT_UsesLiveLastChangeTime()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("data", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
-        sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 1000);
-        h.OnDeltaCommit(new Dictionary<Variable, object?>(), timeMoment: 21000);
+        rig.Commit(sig, "1", T(1));
+        rig.Advance(T(21));
 
         var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 20 * Interpreter.Models.PhysicalTime.FsPerNs);
         Assert.Equal(true, da.Evaluate().Value);
 
         // Advance less than threshold — should now report unstable relative
         // to a longer T.
-        h.OnDeltaCommit(new Dictionary<Variable, object?>(), timeMoment: 22000);
+        rig.Advance(T(22));
         var daShort = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Models.PhysicalTime.FsPerNs);
         Assert.Equal(false, daShort.Evaluate().Value);
     }
@@ -243,10 +265,9 @@ public class SignalAttributeTests
     [Fact]
     public void Reset_ClearsAllPerSignalState()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("clk", "0");
-        h.RegisterSignal(sig);
-        sig.Value = "1";
+        var (h, rig) = Rig.Of(sig);
+        rig.Write(sig, "1");
 
         Assert.True(h.GetEvent(sig));
 
@@ -261,31 +282,35 @@ public class SignalAttributeTests
     // --- Tier 4.1 close-out fences ---------------------------------------
 
     [Fact]
-    public void StableT_ScalesByTick_TenNsDefault()
+    public void StableT_MeasuresExactFemtoseconds()
     {
-        // At tickResolutionNs=10 (bench default), a 10 ns threshold should
-        // fire after one tick of quiescence — not ten. Pre-close-out, callers
-        // pre-scaled ns*1000 assuming 1 ns/tick, comparing against a 10× off
-        // window that silently never fired.
-        var h = FreshHandler();
-        h.TickFs = 10 * Interpreter.Models.PhysicalTime.FsPerNs;
+        // Time is exact in fs (v3.2.3): a change at 10 ns, read at 20 ns, has been
+        // quiet for exactly 10 ns — stable(10 ns) holds, stable(100 ns) does not.
         var sig = MakeSignal("data", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
-        // Transition at t = 1 tick (tick*1000+delta = 1000). At t=2000 (~20 ns
-        // wall) the signal has been quiet for exactly 1000 raw units, which
-        // under tickRes=10 corresponds to 10 ns — the threshold should meet.
-        sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 1000);
-        h.OnDeltaCommit(new Dictionary<Variable, object?>(), timeMoment: 2000);
+        rig.Commit(sig, "1", T(10));
+        rig.Advance(T(20));
 
         var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 10 * Interpreter.Models.PhysicalTime.FsPerNs);
         Assert.Equal(true, da.Evaluate().Value);
 
-        // Same window vs. a 100 ns threshold: 100 ns @ tickRes=10 needs 10_000
-        // raw units of quiet, but only 1000 have elapsed — should read unstable.
         var daLong = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Models.PhysicalTime.FsPerNs);
         Assert.Equal(false, daLong.Evaluate().Value);
+    }
+
+    [Fact]
+    public void StableT_ReadAtAnInstantEnteredWithoutCommit_UsesThatInstant()
+    {
+        // G117: a process woken by `wait for` reads s'stable(T) before anything is
+        // committed at that instant — the elapsed time runs to the instant entered.
+        var sig = MakeSignal("s", "0");
+        var (h, rig) = Rig.Of(sig);
+
+        rig.Commit(sig, "1", T(0, 1));
+        h.EnterTime(T(5).Fs);
+        Assert.True(h.GetStable(sig, 3 * Interpreter.Models.PhysicalTime.FsPerNs));
+        Assert.False(h.GetStable(sig, 8 * Interpreter.Models.PhysicalTime.FsPerNs));
     }
 
     [Fact]
@@ -296,21 +321,18 @@ public class SignalAttributeTests
         // back to its initial value. `GetEvent` still reports true (event
         // happened), but a delta-scoped consumer should see BOTH deltas —
         // Tier 4.1 close-out adds `HadEventThisDelta` for exactly this.
-        var h = FreshHandler();
         var sig = MakeSignal("s", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
         // Delta 1 — 0→1
         h.BeginDelta();
-        sig.Value = "1";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "0" }, timeMoment: 1000);
+        rig.Commit(sig, "1", T(1));
         Assert.True(h.HadEventThisDelta(sig));
 
         // Delta 2 — 1→0 (same tick, different delta)
         h.BeginDelta();
         Assert.False(h.HadEventThisDelta(sig)); // counter cleared at delta top
-        sig.Value = "0";
-        h.OnDeltaCommit(new Dictionary<Variable, object?> { [sig] = "1" }, timeMoment: 1001);
+        rig.Commit(sig, "0", T(1, 1));
         Assert.True(h.HadEventThisDelta(sig));
 
         // Default tick-scoped predicate still reads true for the tick as a whole.
@@ -320,9 +342,8 @@ public class SignalAttributeTests
     [Fact]
     public void HadEventThisDelta_ZeroAfterQuietDelta()
     {
-        var h = FreshHandler();
         var sig = MakeSignal("s", "0");
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
         h.BeginDelta();
         // No commit — counter must stay zero.
@@ -337,9 +358,8 @@ public class SignalAttributeTests
         // the literal "false" — that would write garbage into a
         // std_logic_vector target. Confirm a Signal.Size-4 vector yields
         // "UUUU" of matching width.
-        var h = FreshHandler();
         var sig = new Variable("v", null, DATATYPES.STD_LOGIC_VECTOR) { Size = 4, PortType = PortType.OUT };
-        h.RegisterSignal(sig);
+        var (h, rig) = Rig.Of(sig);
 
         var da = new DeferredAttribute(sig, "last_value", DATATYPES.STD_LOGIC_VECTOR);
         var result = da.Evaluate();

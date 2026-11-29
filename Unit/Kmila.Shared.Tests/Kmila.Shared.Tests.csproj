@@ -76,6 +76,10 @@
     <Content Include="Fixtures/CompileOnce/*.vhdl">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <!-- v3.2.3 one-executor designs. Loaded by ExecutorTests. -->
+    <Content Include="Fixtures/Executor/*.vhdl">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="Fixtures/Stress/*.vhd">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>

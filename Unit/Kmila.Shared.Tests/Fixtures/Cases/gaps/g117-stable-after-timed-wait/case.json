@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "id": "gaps-g117-stable-after-timed-wait",
+  "title": "G117: s'stable(T) read right after a timed wait",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v323/g117_stable_tras_wait",
+  "license": "project",
+  "fetchedAt": "2026-11-28",
+  "problemDescription": "A process woken by 'wait for' that reads s'stable(T) before anything is committed at that instant measures the time since the last change up to that instant, not up to the last commit. Must match GHDL 6.0.0.",
+  "ports": [
+    {
+      "name": "s",
+      "dir": "out",
+      "width": 1
+    },
+    {
+      "name": "r1",
+      "dir": "out",
+      "width": 1
+    },
+    {
+      "name": "r2",
+      "dir": "out",
+      "width": 1
+    }
+  ],
+  "durationNs": 20
+}

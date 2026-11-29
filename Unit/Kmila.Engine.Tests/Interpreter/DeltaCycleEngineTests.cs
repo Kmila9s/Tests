@@ -1,3 +1,6 @@
+using Kmila.Engine.Tests;
+using Kmila.Frontend;
+using Interpreter.Models;
 using Interpreter.Services;
 using Parser.Models;
 using static Parser.Models.Constants;
@@ -9,6 +12,25 @@ namespace Interpreter.Tests;
 /// </summary>
 public class DeltaCycleEngineTests
 {
+    /// <summary>
+    /// An engine initialised with the design <paramref name="vhdl"/> (through the front-end and
+    /// its IR), and a lookup of the objects that hold its signals' values.
+    /// </summary>
+    private static (DeltaCycleEngine Engine, Func<string, Variable> Cell, Func<string, Interpreter.Ir.IrSignal> Signal) Engine(string vhdl)
+    {
+        var unit = EngineFixture.AnalyzeSource(vhdl);
+        unit.ThrowIfFailed();
+        var ir = unit.IrOf(unit.Entities.Single(e => e.Architecture != null));
+        var engine = new DeltaCycleEngine();
+        engine.Initialize(ir);
+        Interpreter.Ir.IrSignal Signal(string name) => ir.Objects.Single(o => o.Name == name);
+        return (engine, name => ir.Store.Cell(Signal(name)), Signal);
+    }
+
+    /// <summary>A signal of the IR for a hand-built history.</summary>
+    private static Interpreter.Ir.IrSignal Sig(string name, int width) =>
+        new() { Name = name, Kind = Interpreter.Ir.IrObjectKind.Signal, Type = width > 1 ? Interpreter.Ir.IrTypeKind.LogicVector : Interpreter.Ir.IrTypeKind.Logic, Width = width };
+
     /// <summary>
     /// Concurrent <c>a &lt;= b; b &lt;= a;</c> is a combinational loop: each
     /// delta both signals change and re-trigger each other, so the design never
@@ -22,14 +44,18 @@ public class DeltaCycleEngineTests
     {
         Console.WriteLine("=== Test: Concurrent swap is a combinational loop ===");
 
-        Variable signalA = new("a", "0", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
-        Variable signalB = new("b", "1", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
-        HashSet<Variable> signals = [signalA, signalB];
-
-        List<object> tasks = [new Operation("a <= b", signals), new Operation("b <= a", signals)];
-
-        DeltaCycleEngine engine = new();
-        engine.Initialize(signals, tasks);
+        var (engine, cells, irOf) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity swap is end entity;
+            architecture a of swap is
+              signal a : std_logic := '0';
+              signal b : std_logic := '1';
+            begin
+              a <= b;
+              b <= a;
+            end architecture;
+            """);
+        var (signalA, signalB) = (cells("a"), cells("b"));
 
         try
         {
@@ -54,20 +80,20 @@ public class DeltaCycleEngineTests
     {
         Console.WriteLine("\n=== Test: Concurrent rotation is a combinational loop ===");
 
-        Variable signalA = new("a", "00", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 2 };
-        Variable signalB = new("b", "01", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 2 };
-        Variable signalC = new("c", "10", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 2 };
-        HashSet<Variable> signals = [signalA, signalB, signalC];
-
-        List<object> tasks =
-        [
-            new Operation("a <= b", signals),
-            new Operation("b <= c", signals),
-            new Operation("c <= a", signals),
-        ];
-
-        DeltaCycleEngine engine = new();
-        engine.Initialize(signals, tasks);
+        var (engine, cells, irOf) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity rotate is end entity;
+            architecture a of rotate is
+              signal a : std_logic_vector(1 downto 0) := "00";
+              signal b : std_logic_vector(1 downto 0) := "01";
+              signal c : std_logic_vector(1 downto 0) := "10";
+            begin
+              a <= b;
+              b <= c;
+              c <= a;
+            end architecture;
+            """);
+        var (signalA, signalB, signalC) = (cells("a"), cells("b"), cells("c"));
 
         try
         {
@@ -124,44 +150,7 @@ public class DeltaCycleEngineTests
     }
 
     /// <summary>
-    /// Tests process scheduler sensitivity tracking.
-    /// </summary>
-    public static bool TestProcessSchedulerSensitivity()
-    {
-        Console.WriteLine("\n=== Test: Process Scheduler Sensitivity ===");
-
-        ProcessScheduler scheduler = new();
-
-        // Create signals
-        Variable clk = new("clk", "0", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-        Variable rst = new("rst", "0", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-        Variable data = new("data", "00000000", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 8 };
-
-        HashSet<Variable> signals = [clk, rst, data];
-
-        // Create a mock process with sensitivity to clk and rst
-        // Note: We can't easily create a Process without a TokenStream, so we'll test the scheduler directly
-        Console.WriteLine("ProcessScheduler created and ready for sensitivity tracking");
-        Console.WriteLine($"Total processes: {scheduler.TotalProcessCount}");
-
-        // Test that scheduler initializes correctly
-        bool initCorrect = scheduler.TotalProcessCount == 0;
-        bool noPending = !scheduler.HasPendingProcesses;
-
-        if (initCorrect && noPending)
-        {
-            Console.WriteLine("PASS: Process scheduler initializes correctly!");
-            return true;
-        }
-        else
-        {
-            Console.WriteLine("FAIL: Process scheduler initialization failed");
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Tests that ScheduledOperation evaluates correctly but schedules instead of assigning.
+    /// Tests that an assignment given a scheduler evaluates at once but schedules the write.
     /// </summary>
     public static bool TestScheduledOperation()
     {
@@ -179,9 +168,8 @@ public class DeltaCycleEngineTests
 
         Console.WriteLine($"Before: result = {result.Value}, input1 = {input1.Value}");
 
-        // Create scheduled operation
-        ScheduledOperation scheduledOp = new(op, scheduler);
-        scheduledOp.Execute();
+        // The assignment through the scheduler
+        op.Assign(scheduler);
 
         Console.WriteLine($"After execute (before apply): result = {result.Value}");
         Console.WriteLine($"Pending updates: {scheduler.PendingCount}");
@@ -216,19 +204,19 @@ public class DeltaCycleEngineTests
     {
         Console.WriteLine("\n=== Test: Signal History Recording ===");
 
-        // Create signals
-        Variable signalA = new("a", "0", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
-        Variable signalB = new("b", "1", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
-
-        HashSet<Variable> signals = [signalA, signalB];
-
         // One settling assignment (a concurrent swap would be a combinational
         // loop that never settles — see TestDeltaSwapBehavior).
-        List<object> tasks = [new Operation("a <= b", signals)];
-
-        // Create and initialize the delta cycle engine
-        DeltaCycleEngine engine = new();
-        engine.Initialize(signals, tasks);
+        var (engine, cells, irOf) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity follow is end entity;
+            architecture a of follow is
+              signal a : std_logic := '0';
+              signal b : std_logic := '1';
+            begin
+              a <= b;
+            end architecture;
+            """);
+        var (signalA, signalB) = (cells("a"), cells("b"));
 
         Console.WriteLine($"Initial values: a = {signalA.Value}, b = {signalB.Value}");
         Console.WriteLine($"Signals registered in history: {engine.History.SignalCount}");
@@ -240,26 +228,26 @@ public class DeltaCycleEngineTests
         Console.WriteLine($"Total samples recorded: {engine.History.TotalSamples}");
 
         // Get history for signal a
-        var historyA = engine.History.GetSignalHistory(signalA);
-        var historyB = engine.History.GetSignalHistory(signalB);
+        var historyA = engine.History.GetSignalHistory(irOf("a"));
+        var historyB = engine.History.GetSignalHistory(irOf("b"));
 
         Console.WriteLine($"History for 'a': {historyA.Count} entries");
         foreach (var entry in historyA)
         {
-            Console.WriteLine($"  t={entry.Item1}: {entry.Item2}");
+            Console.WriteLine($"  t={entry.Time}: {entry.Value}");
         }
 
         Console.WriteLine($"History for 'b': {historyB.Count} entries");
         foreach (var entry in historyB)
         {
-            Console.WriteLine($"  t={entry.Item1}: {entry.Item2}");
+            Console.WriteLine($"  t={entry.Time}: {entry.Value}");
         }
 
         // Verify history was recorded
-        bool hasInitialA = historyA.Any(h => h.Item1 == 0 && h.Item2?.ToString() == "0");
-        bool hasFinalA = historyA.Any(h => h.Item2?.ToString() == "1");
-        bool hasInitialB = historyB.Any(h => h.Item1 == 0 && h.Item2?.ToString() == "1");
-        bool bUnchanged = historyB.All(h => h.Item2?.ToString() == "1");
+        bool hasInitialA = historyA.Any(h => h.Time == default && h.Value?.ToString() == "0");
+        bool hasFinalA = historyA.Any(h => h.Value?.ToString() == "1");
+        bool hasInitialB = historyB.Any(h => h.Time == default && h.Value?.ToString() == "1");
+        bool bUnchanged = historyB.All(h => h.Value?.ToString() == "1");
 
         if (hasInitialA && hasFinalA && hasInitialB && bUnchanged)
         {
@@ -289,27 +277,19 @@ public class DeltaCycleEngineTests
         Console.WriteLine("\n=== Test: Signal History Multiple Steps ===");
 
         // Create a counter-like signal
-        Variable counter = new("counter", "00", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.INOUT, Size = 2 };
-        Variable enable = new("enable", "1", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-
-        HashSet<Variable> signals = [counter, enable];
+        var counter = Sig("counter", 2);
+        var enable = Sig("enable", 1);
 
         // We'll manually record values to simulate multiple time steps
         SignalHistory history = new();
-        history.RegisterSignals(signals, initialTime: 0);
+        history.RegisterSignal(counter, "00");
+        history.RegisterSignal(enable, "1");
 
         // Simulate multiple time steps
-        counter.Value = "00";
-        history.RecordChange(counter, 0, counter.Value);
-
-        counter.Value = "01";
-        history.RecordChange(counter, 1000, counter.Value);  // t=1
-
-        counter.Value = "10";
-        history.RecordChange(counter, 2000, counter.Value);  // t=2
-
-        counter.Value = "11";
-        history.RecordChange(counter, 3000, counter.Value);  // t=3
+        history.RecordChange(counter, At(0), "00");
+        history.RecordChange(counter, At(1), "01");  // t=1
+        history.RecordChange(counter, At(2), "10");  // t=2
+        history.RecordChange(counter, At(3), "11");  // t=3
 
         Console.WriteLine($"Total samples: {history.TotalSamples}");
         Console.WriteLine($"Time range: {history.GetTimeRange()}");
@@ -318,14 +298,14 @@ public class DeltaCycleEngineTests
         Console.WriteLine($"Counter history: {counterHistory.Count} entries");
         foreach (var entry in counterHistory)
         {
-            Console.WriteLine($"  t={entry.Item1}: {entry.Item2}");
+            Console.WriteLine($"  t={entry.Time}: {entry.Value}");
         }
 
         // Test value at specific time
-        var valueAt1500 = history.GetValueAtTime(counter, 1500);
+        var valueAt1500 = history.GetValueAtTime(counter, new SimTime(At(1).Fs, 500));
         Console.WriteLine($"Value at t=1500: {valueAt1500} (expected: 01)");
 
-        var valueAt2500 = history.GetValueAtTime(counter, 2500);
+        var valueAt2500 = history.GetValueAtTime(counter, new SimTime(At(2).Fs, 500));
         Console.WriteLine($"Value at t=2500: {valueAt2500} (expected: 10)");
 
         // Verify
@@ -350,6 +330,9 @@ public class DeltaCycleEngineTests
         }
     }
 
+    /// <summary>The instant <paramref name="ns"/> nanoseconds, delta 0.</summary>
+    private static SimTime At(int ns) => new((ulong)ns * (ulong)Interpreter.Models.PhysicalTime.FsPerNs, 0);
+
     /// <summary>
     /// Tests VCD export format for GTKWave compatibility.
     /// </summary>
@@ -358,42 +341,42 @@ public class DeltaCycleEngineTests
         Console.WriteLine("\n=== Test: VCD Export ===");
 
         // Create signals
-        Variable clk = new("clk", "0", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-        Variable counter = new("counter", "0000", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.OUT, Size = 4 };
-        Variable enable = new("enable", "1", DATATYPES.STD_LOGIC) { PortType = PortType.IN };
-
-        HashSet<Variable> signals = [clk, counter, enable];
+        var clk = Sig("clk", 1);
+        var counter = Sig("counter", 4);
+        var enable = Sig("enable", 1);
 
         // Create history and register signals
         SignalHistory history = new();
-        history.RegisterSignals(signals, initialTime: 0);
+        history.RegisterSignal(clk, "0");
+        history.RegisterSignal(counter, "0000");
+        history.RegisterSignal(enable, "1");
 
         // Simulate a simple clock and counter pattern
         // Time 0: clk=0, counter=0000, enable=1
-        history.RecordChange(clk, 0, "0");
-        history.RecordChange(counter, 0, "0000");
-        history.RecordChange(enable, 0, "1");
+        history.RecordChange(clk, At(0), "0");
+        history.RecordChange(counter, At(0), "0000");
+        history.RecordChange(enable, At(0), "1");
 
         // Time 1000: clk rises
-        history.RecordChange(clk, 1000, "1");
-        history.RecordChange(counter, 1000, "0001");
+        history.RecordChange(clk, At(1), "1");
+        history.RecordChange(counter, At(1), "0001");
 
         // Time 2000: clk falls
-        history.RecordChange(clk, 2000, "0");
+        history.RecordChange(clk, At(2), "0");
 
         // Time 3000: clk rises
-        history.RecordChange(clk, 3000, "1");
-        history.RecordChange(counter, 3000, "0010");
+        history.RecordChange(clk, At(3), "1");
+        history.RecordChange(counter, At(3), "0010");
 
         // Time 4000: clk falls
-        history.RecordChange(clk, 4000, "0");
+        history.RecordChange(clk, At(4), "0");
 
         // Time 5000: clk rises
-        history.RecordChange(clk, 5000, "1");
-        history.RecordChange(counter, 5000, "0011");
+        history.RecordChange(clk, At(5), "1");
+        history.RecordChange(counter, At(5), "0011");
 
         // Export to VCD
-        string vcd = history.ExportToVcd("TestModule", Interpreter.Models.PhysicalTime.FsPerNs);
+        string vcd = history.ExportToVcd("TestModule");
 
         Console.WriteLine("--- VCD Output ---");
         Console.WriteLine(vcd);
@@ -402,8 +385,7 @@ public class DeltaCycleEngineTests
         // Verify VCD format
         bool hasDate = vcd.Contains("$date");
         bool hasVersion = vcd.Contains("$version");
-        // Body times are tick*1000+delta, i.e. picoseconds, so the header is
-        // always 1ps (SignalHistory.ExportToVcd; bench Phase D fix).
+        // Every instant is a whole picosecond, so the header is 1ps (SignalHistory.ExportToVcd).
         bool hasTimescale = vcd.Contains("$timescale") && vcd.Contains("1ps");
         bool hasVariables = vcd.Contains("$var") && vcd.Contains("clk") && vcd.Contains("counter");
         bool hasDumpvars = vcd.Contains("$dumpvars");
@@ -426,6 +408,75 @@ public class DeltaCycleEngineTests
             Console.WriteLine("FAIL: VCD format validation failed");
             return false;
         }
+    }
+
+    /// <summary>
+    /// A Visual Run keeps its engine readable after the run ends (the widgets show the
+    /// last values) and disposes it again when the coordinator goes: disposing twice
+    /// must be safe, and reading after the first dispose still answers (v3.2.3).
+    /// </summary>
+    public static async Task<bool> TestDisposeTwiceAndReadAfter()
+    {
+        Console.WriteLine("\n=== Test: Dispose twice, read after ===");
+
+        var (engine, _, signal) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity hold is end entity;
+            architecture a of hold is
+              signal s : std_logic := '1';
+            begin
+            end architecture;
+            """);
+        await engine.RunTimeStepAsync();
+        engine.Dispose();
+        var after = engine.Read(signal("s"))?.ToString();
+        engine.Dispose();
+
+        bool ok = after == "1";
+        Console.WriteLine(ok ? "PASS: disposed twice, value still readable" : $"FAIL: read {after} after dispose");
+        return ok;
+    }
+
+    /// <summary>
+    /// A breakpoint pauses the engine from its frame event. In a design whose only process
+    /// suspends on its own <c>wait</c> statements the pause must still hold the run (it
+    /// used to end the instant's delta loop and let the run finish), and Resume goes on
+    /// with the instant's remaining deltas (v3.2.3).
+    /// </summary>
+    public static async Task<bool> TestPauseHoldsWaitDrivenDesign()
+    {
+        Console.WriteLine("\n=== Test: Pause holds a wait-driven design ===");
+
+        var (engine, cells, _) = Engine("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity hold is end entity;
+            architecture a of hold is
+              signal a, b : std_logic := '0';
+            begin
+              process
+              begin
+                a <= '1';
+                wait for 0 ns;
+                b <= '1';
+                wait;
+              end process;
+            end architecture;
+            """);
+        engine.OnFrameEmitted += args =>
+        {
+            if (args.ChangedSignals.Any(s => s.Name == "a")) engine.Pause();
+        };
+
+        var step = engine.RunTimeStepAsync();
+        await Task.Delay(200);
+        bool held = !step.IsCompleted && cells("b").Value?.ToString() == "0";
+        engine.Resume();
+        bool finished = await Task.WhenAny(step, Task.Delay(5000)) == step;
+        bool ok = held && finished && cells("b").Value?.ToString() == "1";
+        Console.WriteLine(ok ? "PASS: paused after a's frame, b followed on Resume"
+            : $"FAIL: held={held} finished={finished} b={cells("b").Value}");
+        engine.Dispose();
+        return ok;
     }
 
     /// <summary>
@@ -452,26 +503,29 @@ public class DeltaCycleEngineTests
         // Test 1: Signal Scheduler
         if (await RunSync(TestSignalScheduler)) passed++; else failed++;
 
-        // Test 2: Scheduled Operation
+        // Test 2: Assignment through the scheduler
         if (await RunSync(TestScheduledOperation)) passed++; else failed++;
 
-        // Test 3: Process Scheduler
-        if (await RunSync(TestProcessSchedulerSensitivity)) passed++; else failed++;
-
-        // Test 4: Delta Swap
+        // Test 3: Delta Swap
         if (await Run(TestDeltaSwapBehavior)) passed++; else failed++;
 
-        // Test 5: Delta Chain
+        // Test 4: Delta Chain
         if (await Run(TestDeltaChainAssignment)) passed++; else failed++;
 
-        // Test 6: Signal History Recording
+        // Test 5: Signal History Recording
         if (await Run(TestSignalHistoryRecording)) passed++; else failed++;
 
-        // Test 7: Signal History Multiple Steps
+        // Test 6: Signal History Multiple Steps
         if (await Run(TestSignalHistoryMultipleSteps)) passed++; else failed++;
 
-        // Test 8: VCD Export
+        // Test 7: VCD Export
         if (await RunSync(TestVcdExport)) passed++; else failed++;
+
+        // Test 8: Dispose is idempotent; values stay readable
+        if (await Run(TestDisposeTwiceAndReadAfter)) passed++; else failed++;
+
+        // Test 9: A breakpoint pause holds a wait-driven design
+        if (await Run(TestPauseHoldsWaitDrivenDesign)) passed++; else failed++;
 
         // The GHDL comparisons (counter, delta swap, combinational, shift register)
         // are fixture cases in Kmila.Shared.Tests (Fixtures/Cases/delta), simulated by Kmila.

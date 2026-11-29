@@ -153,27 +153,29 @@ end rtl;";
         var entity = ParseArch(vhdl);
 
         var design = VhdlDesignAdapter.From(entity);
-        var allSignals = design.Binding.Objects;
-        Variable Sig(string n) => allSignals.First(s => s.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
+        Interpreter.Ir.IrSignal Sig(string n) => design.Objects.First(s => s.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
 
-        InitialValueSeeder.Apply(InitialValuePolicy.Didactic, InitialValueSeeder.ObjectsOf(design), new HashSet<Variable>());
+        InitialValueSeeder.Seed(design, InitialValuePolicy.Didactic, [], []);
 
         using var engine = new DeltaCycleEngine();
         engine.Initialize(design);
 
-        async Task Settle(ulong t) { engine.AdvanceTime(t); await engine.RunTimeStepAsync(); }
+        async Task Settle(ulong t, params (Interpreter.Ir.IrSignal Signal, string Value)[] inputs)
+        {
+            engine.AdvanceTime(t);
+            foreach (var (signal, value) in inputs) engine.Deposit(signal, value);
+            await engine.RunTimeStepAsync();
+        }
 
         var din = Sig("din"); var en = Sig("en"); var g = Sig("g"); var dout = Sig("dout");
 
         // Guard TRUE, enable TRUE → dout should track din.
-        din.Value = "1010"; en.Value = "1"; g.Value = "1";
-        await Settle(1);
-        string doutWhenGuarded = dout.Value?.ToString() ?? "";
+        await Settle(1, (din, "1010"), (en, "1"), (g, "1"));
+        string doutWhenGuarded = engine.Read(dout)?.ToString() ?? "";
 
         // Guard FALSE → driver disconnected → dout must NOT still equal din.
-        g.Value = "0";
-        await Settle(2);
-        string doutWhenBlocked = dout.Value?.ToString() ?? "";
+        await Settle(2, (g, "0"));
+        string doutWhenBlocked = engine.Read(dout)?.ToString() ?? "";
 
         bool trackedWhenGuarded = doutWhenGuarded == "1010";
         bool disconnectedWhenBlocked = doutWhenBlocked != "1010";
