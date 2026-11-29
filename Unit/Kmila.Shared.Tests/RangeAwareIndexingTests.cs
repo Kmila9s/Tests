@@ -116,8 +116,7 @@ public class RangeAwareIndexingTests
     public void SliceHelper_Extract_OffsetDownToPort()
     {
         // Port (7 downto 4), value "1000": bit 7 -> "1", bit 4 -> "0".
-        var port = new Variable("dn", "1000", Constants.DATATYPES.STD_LOGIC_VECTOR, 4);
-        port.SetDeclaredRange(7, 4, isDownto: true);
+        var port = new Interpreter.Ir.IrRange(7, 4, Downto: true);
         Assert.Equal("1", SliceHelper.Extract("1000", new BitSlice(7, 7), port));
         Assert.Equal("0", SliceHelper.Extract("1000", new BitSlice(4, 4), port));
     }
@@ -126,8 +125,7 @@ public class RangeAwareIndexingTests
     public void SliceHelper_Extract_AscendingPort()
     {
         // Port (0 to 3), value "1000": bit 0 -> "1" (leftmost), bit 3 -> "0".
-        var port = new Variable("asc", "1000", Constants.DATATYPES.STD_LOGIC_VECTOR, 4);
-        port.SetDeclaredRange(0, 3, isDownto: false);
+        var port = new Interpreter.Ir.IrRange(0, 3, Downto: false);
         Assert.Equal("1", SliceHelper.Extract("1000", new BitSlice(0, 0), port));
         Assert.Equal("0", SliceHelper.Extract("1000", new BitSlice(3, 3), port));
     }
@@ -136,8 +134,7 @@ public class RangeAwareIndexingTests
     public void SliceHelper_Compose_OffsetDownToPort_RoundTrips()
     {
         // Compose onto (7 downto 4): setting bit 7 lands at the MSB position.
-        var port = new Variable("dn", "0000", Constants.DATATYPES.STD_LOGIC_VECTOR, 4);
-        port.SetDeclaredRange(7, 4, isDownto: true);
+        var port = new Interpreter.Ir.IrRange(7, 4, Downto: true);
         var contrib = new[] { new KeyValuePair<BitSlice, string>(new BitSlice(7, 7), "1") };
         Assert.Equal("1000", SliceHelper.Compose(4, contrib, port));
     }

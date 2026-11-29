@@ -144,14 +144,17 @@ public class VhdlDesignAdapterTests
     }
 
     [Fact]
-    public void Binding_reaches_the_parsed_objects_that_hold_the_values()
+    public void The_store_reaches_the_parsed_objects_that_hold_the_values()
     {
         var (unit, ir) = Lower();
         var top = unit.Entities.Single(e => e.Architecture != null);
         foreach (var port in ir.Ports)
-            Assert.Same(top.Ports.Single(p => p.Name == port.Name), ir.Binding.Cell(port));
+        {
+            Assert.Same(top.Ports.Single(p => p.Name == port.Name), ir.Store.Cell(port));
+            Assert.Same(port, ir.Store.SignalOf(ir.Store.Cell(port)));
+        }
         // What a run registers and traces: the ports and the body objects, in that order.
-        Assert.Equal(ir.Objects.Select(o => o.Name), ir.Binding.Objects.Select(o => o.Name));
+        Assert.Equal(ir.Objects.Select(o => o.Name), ir.Store.Objects.Select(o => o.Name));
         Assert.Same(ir, unit.IrOf(top));   // lowered once per unit
     }
 
@@ -160,8 +163,8 @@ public class VhdlDesignAdapterTests
     {
         var (_, ir) = Lower();
         Assert.Equal(new IrPortRef(Obj(ir.Ports, "clk"), null), ir.ResolvePort("CLK"));
-        Assert.Equal(new IrPortRef(Obj(ir.Ports, "v"), "v(3)"), ir.ResolvePort("v(3)"));
-        Assert.Equal(new IrPortRef(Obj(ir.Ports, "v"), "v(5 downto 2)"), ir.ResolvePort("v(5 downto 2)"));
+        Assert.Equal(("v", "v(3)"), ir.ResolvePort("v(3)") is { } bit ? (bit.Port.Name, bit.Part?.Text) : default);
+        Assert.Equal(("v", "v(5 downto 2)"), ir.ResolvePort("v(5 downto 2)") is { } slice ? (slice.Port.Name, slice.Part?.Text) : default);
         Assert.Null(ir.ResolvePort("nope"));
         Assert.Null(ir.ResolvePort("cnt"));   // a body signal is not a port
     }

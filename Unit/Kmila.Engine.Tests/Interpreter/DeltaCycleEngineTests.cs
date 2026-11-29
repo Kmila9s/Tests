@@ -23,7 +23,7 @@ public class DeltaCycleEngineTests
         var ir = unit.IrOf(unit.Entities.Single(e => e.Architecture != null));
         var engine = new DeltaCycleEngine();
         engine.Initialize(ir);
-        return (engine, name => ir.Binding.Cell(ir.Objects.Single(o => o.Name == name)));
+        return (engine, name => ir.Store.Cell(ir.Objects.Single(o => o.Name == name)));
     }
 
     /// <summary>
