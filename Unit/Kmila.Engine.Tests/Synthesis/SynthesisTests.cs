@@ -113,6 +113,26 @@ public class SynthesisTests
     }
 
     [Fact]
+    public void An_instance_whose_map_names_an_undeclared_port_is_drawn_as_mapped_with_the_reason()
+    {
+        // Another entity with the instance's unit name (as in a folder of unrelated tests): synthesis goes on.
+        var unit = EngineFixture.AnalyzeSource(Lib +
+            "entity leaf is port (a : in std_logic; y : out std_logic); end entity;\n" +
+            "architecture rtl of leaf is\nbegin\ny <= a;\nend architecture;\n" +
+            "entity other is port (clock : in std_logic; q : out std_logic); end entity;\n" +
+            "architecture rtl of other is\nbegin\nq <= clock;\nend architecture;\n" +
+            "entity top is port (x : in std_logic; z : out std_logic); end entity;\n" +
+            "architecture rtl of top is\nbegin\nu : entity work.leaf port map (a => x, y => z);\nend architecture;\n");
+        unit.ThrowIfFailed();
+        var top = unit.IrOf(unit.Entities.Single(e => e.Name == "top"));
+        var other = unit.IrOf(unit.Entities.Single(e => e.Name == "other"));
+        var n = Synthesizer.Synthesize(top, _ => other);
+        Has(n, CellKind.BLACKBOX_COMPONENT, 1, "the instance u (its map names a, y; the unit resolved declares clock, q)");
+        Assert.True(n.Diagnostics.Any(d => d.Kind == "ComponentPortMismatch" && d.Message.Contains("\"a\"")),
+            $"the diagnostic names the port the unit does not declare (a).\n{SynthFixture.Describe(n)}");
+    }
+
+    [Fact]
     public void A_combinational_process_is_logic_not_a_black_box()
     {
         var n = Ports("a : in std_logic; y : out std_logic", "process (a) begin y <= not a; null; end process;");
