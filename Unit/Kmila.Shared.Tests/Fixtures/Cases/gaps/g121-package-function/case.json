@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g121-package-function",
+  "title": "G121: function of a package body",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "A function declared in a package and defined in its package body, called from an architecture (functions of package bodies were never registered: the call read 0). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
