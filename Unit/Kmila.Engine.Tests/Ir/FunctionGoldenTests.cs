@@ -8,15 +8,15 @@ using static Parser.Models.Constants;
 namespace Kmila.Engine.Tests.Ir;
 
 /// <summary>
-/// v3.2.5 C5 (temporary, removed with the old path in C8): every standard function over packed
-/// arguments (<see cref="StandardFunctions.Apply"/>) gives what <c>EvaluateFunction</c> +
-/// <c>Result</c> give over objects — the same value with the same CLR shape, type, type mark and
-/// width, or the same exception — for arguments of every form a call holds (value objects of each
-/// type, integer literals and literal text). Each failure names the call and both results.
+/// v3.2.5 C8: every standard function over packed arguments (<see cref="StandardFunctions.Apply"/>)
+/// gives the result recorded in <c>Fixtures/EvaluatorGolden/functions.tsv.gz</c> — written while
+/// <c>EvaluateFunction</c> + <c>Result</c> over objects gave the identical result (the C5
+/// equivalence, 53 292 calls) — for arguments of every form a call holds. Each failure names the
+/// call and both results.
 /// </summary>
-public class FunctionEquivalenceTests
+public class FunctionGoldenTests
 {
-    private static readonly Random Seeded = new(3255);
+    private static Random Seeded = new(3255);   // reset by the test: its rows do not depend on test order
 
     private static readonly string[] Unary =
         ["to_integer", "conv_integer", "clog2", "floor", "ceil", "round", "sqrt", "to_x01", "to_x01z", "to_ux01",
@@ -70,35 +70,19 @@ public class FunctionEquivalenceTests
         ? $"{v.Name}:{v.Type}[{v.Size}]{(v.TypeMark is { } m ? "/" + m : "")}='{v.Value}'({v.Value?.GetType().Name})"
         : $"{a.GetType().Name} {a}";
 
-    private static void Check(List<string> problems, string name, object[] args)
+    private static List<(string, string)> Rows = [];
+
+    private static void Check(string name, object[] args)
     {
         string call = $"{name}({string.Join(", ", args.Select(Show))})";
-        object? oldValue = null; Type? oldClr = null; DATATYPES oldType = default; string? oldMark = null; int oldSize = 0; string? oldError = null;
+        object? boxed = null; OperandForm? form = null; string? error = null;
         try
         {
-            var r = StandardFunctions.Result(name, StandardFunctions.EvaluateFunction(name, args, []), args);
-            (oldValue, oldClr, oldType, oldMark, oldSize) = (r.Value, r.Value?.GetType(), r.Type, r.TypeMark, r.Size);
-        }
-        catch (Exception e) { oldError = $"{e.GetType().Name}: {e.Message}"; }
-
-        object? boxed = null; OperandForm? form = null; string? newError = null;
-        try
-        {
-            var packed = args.Select(Packed).ToArray();
-            var value = StandardFunctions.Apply(name, packed, out var f);
+            var value = StandardFunctions.Apply(name, args.Select(Packed).ToArray(), out var f);
             (boxed, form) = (Operator.Box(value, f), f);
         }
-        catch (Exception e) { newError = $"{e.GetType().Name}: {e.Message}"; }
-
-        if (oldError is not null || newError is not null)
-        {
-            if (oldError != newError) problems.Add($"{call}: old error [{oldError}], new error [{newError}]");
-            return;
-        }
-        bool same = Equals(boxed, oldValue) && boxed?.GetType() == oldClr
-                    && form!.Type == oldType && form.TypeMark == oldMark && form.Size == oldSize;
-        if (!same)
-            problems.Add($"{call}: old {oldType}[{oldSize}]{oldMark}='{oldValue}'({oldClr?.Name}), new {form!.Type}[{form.Size}]{form.TypeMark}='{boxed}'({boxed?.GetType().Name})");
+        catch (Exception e) { error = $"{e.GetType().Name}: {e.Message}"; }
+        Rows.Add((call, error ?? $"{form!.Type}[{form.Size}]{form.TypeMark}='{boxed}'({boxed?.GetType().Name})"));
     }
 
     // True when the argument read as a count (an integer, or a vector read unsigned) is at most 64.
@@ -115,15 +99,14 @@ public class FunctionEquivalenceTests
     };
 
     [Fact]
-    public void Every_standard_function_matches_the_evaluation_over_objects()
+    public void Every_standard_function_gives_its_golden_result()
     {
-        var problems = new List<string>();
-        int checkedCount = 0;
+        Seeded = new(3255);
+        Rows = [];
         foreach (string name in Unary)
             foreach (var a in Arguments())
             {
-                Check(problems, name, [a]);
-                checkedCount++;
+                Check(name, [a]);
             }
         foreach (string name in Binary)
         {
@@ -135,10 +118,9 @@ public class FunctionEquivalenceTests
                     if (!SmallCount(b)) continue;
                     // Keep the run bounded: integer-like second arguments always, vector ones one in four.
                     if (b is Variable { Type: DATATYPES.STD_LOGIC_VECTOR } && Seeded.Next(4) != 0) continue;
-                    Check(problems, name, [a, b]);
-                    checkedCount++;
-                }
+                    Check(name, [a, b]);
+                    }
         }
-        Assert.True(problems.Count == 0, $"{problems.Count} of {checkedCount} calls differ (first 25):\n" + string.Join('\n', problems.Take(25)));
+        EvaluatorGolden.Verify("functions.tsv.gz", [.. Rows]);
     }
 }

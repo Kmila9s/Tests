@@ -8,17 +8,16 @@ using static Parser.Models.Constants;
 namespace Kmila.Engine.Tests.Ir;
 
 /// <summary>
-/// v3.2.5 C (temporary, plan v325CD A9, removed in C8 once its table is a golden file): every
-/// operator over packed values (<see cref="Operator.Apply(IrValue, OperandForm, IrValue, OperandForm, out OperandForm)"/>)
-/// gives what the evaluator over <see cref="Variable"/> gives — the same value with the same CLR
-/// shape, type, type mark and width, or the same exception — for operands of every form the engine
-/// produces (logic values, vectors signed/unsigned/plain of 1–70 bits, integers as int, long and
-/// text, enumeration literals, times, booleans as bool and as text, reals, strings and stubs).
-/// Each failure names the operator, both operands and both results.
+/// v3.2.5 C8: every operator over packed values
+/// (<see cref="Operator.Apply(IrValue, OperandForm, IrValue, OperandForm, out OperandForm)"/>) gives the
+/// result recorded in <c>Fixtures/EvaluatorGolden/operators-*.tsv.gz</c> — written while the
+/// evaluator over <see cref="Variable"/> still existed and gave the identical result (the A9
+/// equivalence, 59 883 binary and 612 unary cases) — for operands of every form the engine
+/// produces. Each failure names the operator, both operands, and both results.
 /// </summary>
-public class OperatorEquivalenceTests
+public class OperatorGoldenTests
 {
-    private static readonly Random Seeded = new(3251);
+    private static Random Seeded = new(3251);   // reset by each test: its rows do not depend on test order
 
     private static readonly string[] Binary =
         ["and", "or", "xor", "nand", "nor", "xnor", "=", "/=", "<", "<=", ">", ">=", "+", "-", "*", "/", "mod", "rem", "**", "&",
@@ -68,46 +67,29 @@ public class OperatorEquivalenceTests
         return list;
     }
 
-    private static (object? Value, Type? Clr, DATATYPES Type, string? Mark, int Size, string? Error) Old(object[] postfix)
-    {
-        try
-        {
-            var r = IrExpr.EvaluateRpn(postfix, "test");
-            return (r.Value, r.Value?.GetType(), r.Type, r.TypeMark, r.Size, null);
-        }
-        catch (Exception e) { return (null, null, default, null, 0, $"{e.GetType().Name}: {e.Message}"); }
-    }
-
     private static string Show(Variable v) => $"{v.Name}:{v.Type}[{v.Size}]{(v.TypeMark is { } m ? "/" + m : "")}='{v.Value}'({v.Value?.GetType().Name})";
 
     private static IrValue Value(Variable v) => IrValues.Of(v.Value, OperandForm.Of(v).Kind, v.EnumLiterals);
 
-    private static void Check(List<string> problems, string what, (object? Value, Type? Clr, DATATYPES Type, string? Mark, int Size, string? Error) old, Func<(IrValue, OperandForm)> now)
+    // The rows of the running test (xUnit runs one class's tests one at a time).
+    private static List<(string, string)> Rows = [];
+
+    private static void Check(string what, Func<(IrValue, OperandForm)> now)
     {
         string? error = null;
         IrValue value = default;
         OperandForm? form = null;
         try { (value, form) = now(); }
         catch (Exception e) { error = $"{e.GetType().Name}: {e.Message}"; }
-        if (old.Error is not null || error is not null)
-        {
-            if (old.Error != error) problems.Add($"{what}: old error [{old.Error}], new error [{error}]");
-            return;
-        }
-        object? boxed = Operator.Box(value, form);
-        bool same = Equals(boxed, old.Value) && boxed?.GetType() == old.Clr
-                    && form!.Type == old.Type && form.TypeMark == old.Mark && form.Size == old.Size;
-        // An old value that has no text of its own (a fresh object) reads back as its type name.
-        if (!same && old.Value?.GetType() == typeof(object) && value.ToString() == "System.Object" && form!.Type == old.Type) same = true;
-        if (!same)
-            problems.Add($"{what}: old {old.Type}[{old.Size}]{old.Mark}='{old.Value}'({old.Clr?.Name}), new {form!.Type}[{form.Size}]{form.TypeMark}='{boxed}'({boxed?.GetType().Name})");
+        object? boxed = error is null ? Operator.Box(value, form) : null;
+        Rows.Add((what, error ?? $"{form!.Type}[{form.Size}]{form.TypeMark}='{boxed}'({boxed?.GetType().Name})"));
     }
 
     [Fact]
-    public void Every_binary_operator_matches_the_evaluator_over_variables()
+    public void Every_binary_operator_gives_its_golden_result()
     {
-        var problems = new List<string>();
-        int checkedCount = 0;
+        Seeded = new(3251);
+        Rows = [];
         foreach (string symbol in Binary)
         {
             var operands = Operands();
@@ -121,42 +103,38 @@ public class OperatorEquivalenceTests
                     var op = new Operator(symbol);
                     var lf = OperandForm.Of(l);
                     var rf = OperandForm.Of(r);
-                    var old = Old([l, r, new Operator(symbol)]);
-                    Check(problems, $"{Show(l)} {symbol} {Show(r)}", old, () =>
+                    Check($"{Show(l)} {symbol} {Show(r)}", () =>
                     {
                         var v = op.Apply(Value(l), lf, Value(r), rf, out var form);
                         return (v, form);
                     });
-                    checkedCount++;
                 }
         }
-        Assert.True(problems.Count == 0, $"{problems.Count} of {checkedCount} binary cases differ (first 25):\n" + string.Join('\n', problems.Take(25)));
+        EvaluatorGolden.Verify("operators-binary.tsv.gz", [.. Rows]);
     }
 
     [Fact]
-    public void Every_unary_operator_matches_the_evaluator_over_variables()
+    public void Every_unary_operator_gives_its_golden_result()
     {
-        var problems = new List<string>();
+        Seeded = new(3251);
+        Rows = [];
         var unary = new Func<Operator>[]
         {
             () => new Operator("not"), () => new Operator("abs"), () => new Operator("??"),
             () => new Operator("and").AsReduction(), () => new Operator("or").AsReduction(), () => new Operator("xor").AsReduction(),
             () => new Operator("nand").AsReduction(), () => new Operator("nor").AsReduction(), () => new Operator("xnor").AsReduction(),
         };
-        int checkedCount = 0;
         foreach (var make in unary)
             foreach (var v in Operands())
             {
                 var op = make();
                 var vf = OperandForm.Of(v);
-                var old = Old([v, make()]);
-                Check(problems, $"{op.OperatorName}{(op.IsReduction ? "(reduce)" : "")} {Show(v)}", old, () =>
+                Check($"{op.OperatorName}{(op.IsReduction ? "(reduce)" : "")} {Show(v)}", () =>
                 {
                     var r = op.Apply(Value(v), vf, out var form);
                     return (r, form);
                 });
-                checkedCount++;
             }
-        Assert.True(problems.Count == 0, $"{problems.Count} of {checkedCount} unary cases differ (first 25):\n" + string.Join('\n', problems.Take(25)));
+        EvaluatorGolden.Verify("operators-unary.tsv.gz", [.. Rows]);
     }
 }
