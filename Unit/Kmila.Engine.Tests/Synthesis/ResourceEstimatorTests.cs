@@ -60,6 +60,17 @@ public class ResourceEstimatorTests
     }
 
     [Fact]
+    public void A_memory_cleared_by_a_reset_loop_is_flip_flops()
+    {
+        // As ghdl synth: a reset that writes every word keeps the memory in registers (no RAM): 16 x 8 = 128.
+        var r = Estimate(DesignOf("clk, rst, we : in std_logic; addr : in unsigned(3 downto 0); d : in std_logic_vector(7 downto 0); q : out std_logic_vector(7 downto 0)",
+            "process (clk, rst) begin if rst = '1' then for i in 0 to 15 loop mem(i) <= (others => '0'); end loop; elsif rising_edge(clk) then if we = '1' then mem(to_integer(addr)) <= d; end if; end if; end process;\nq <= mem(to_integer(addr));",
+            "type ram_t is array (0 to 15) of std_logic_vector(7 downto 0);\nsignal mem : ram_t;"));
+        Expect(128, r.FlipFlops, "flip-flops of a 16 x 8 memory cleared by a reset loop (ghdl synth: 128)", r);
+        Expect(0.0, r.BRAMBlocks, "block RAM (the memory is registers)", r);
+    }
+
+    [Fact]
     public void The_hierarchical_sum_counts_a_unit_on_its_own_path_once()
     {
         var unit = EngineFixture.AnalyzeSource(Lib +
