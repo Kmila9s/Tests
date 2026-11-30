@@ -1,0 +1,31 @@
+$date
+  Mon Nov 30 00:51:18 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module cmp_assign $end
+$var integer 32 ! a $end
+$var integer 32 " b $end
+$var reg 1 # y $end
+$var reg 1 $ z $end
+$upscope $end
+$enddefinitions $end
+#0
+b1 !
+b10 "
+1#
+1$
+#1000000
+b11 !
+0#
+0$
+#2000000
+b11 "
+1#
+1$
