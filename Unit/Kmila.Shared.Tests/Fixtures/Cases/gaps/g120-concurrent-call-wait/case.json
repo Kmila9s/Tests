@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g120-concurrent-call-wait",
+  "title": "G120: concurrent call of a procedure that waits",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "A concurrent procedure call whose procedure waits is a process without a sensitivity list: the call, then wait on the signals of its in/inout actuals (LRM 11.4); here none: wait. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g120-formal-in",
+  "title": "G120: concurrent call that waits, with in, out and inout signal formals",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "The equivalent process of a concurrent call waits on the signals of the in and inout actuals (a, n), not on the out actual (y) (LRM 11.4). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
