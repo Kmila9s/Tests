@@ -88,4 +88,13 @@ public class ResourceEstimatorTests
         var cyclic = ResourceEstimator.Hierarchical(top, Estimate, _ => top);
         Expect(Estimate(top).FlipFlops, cyclic.FlipFlops, "flip-flops of a top that instantiates itself (counted once)", cyclic);
     }
+
+    [Fact]
+    public void A_register_loaded_from_a_ram_read_is_inside_the_block_ram()
+    {
+        // ghdl synth folds the registered read port into the memory (as block RAM does): 0 flip-flops.
+        var r = SynthFixture.Resources("r6_bram.vhdl", "r6_ram");
+        Expect(0, r.FlipFlops, "flip-flops of dout <= mem(addr) in the clocked process (ghdl synth: 0)", r);
+        Expect(1.0, r.BRAMBlocks, "18 Kb blocks of the 1024 x 18 memory", r);
+    }
 }
