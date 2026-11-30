@@ -20,7 +20,7 @@ public class RangeAwareIndexingTests
     {
         // Byte-identical to the legacy len-1-index behaviour.
         var v = new Variable("v", "1010", Constants.DATATYPES.STD_LOGIC_VECTOR, 4);
-        Assert.False(v.HasDeclaredRange);
+        Assert.False(v.HasDeclaredRange, "expected (v.HasDeclaredRange) to be false in RangeAwareIndexingTests");
         Assert.Equal(3, v.IndexToOffset(0, 4)); // bit 0 -> rightmost
         Assert.Equal(0, v.IndexToOffset(3, 4)); // bit 3 -> leftmost
     }

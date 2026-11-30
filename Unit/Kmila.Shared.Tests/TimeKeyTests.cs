@@ -21,10 +21,10 @@ public class TimeKeyTests
     [Fact]
     public void Moments_order_by_instant_then_delta_however_many_deltas()
     {
-        Assert.True(new SimTime(Ns, 1000) < new SimTime(Ns + 1, 0));
-        Assert.True(new SimTime(Ns, 2) > new SimTime(Ns, 1));
-        Assert.True(SimTime.Settled(Ns) > new SimTime(Ns, 5000));
-        Assert.True(SimTime.Settled(Ns) < new SimTime(2 * Ns, 0));
+        Assert.True(new SimTime(Ns, 1000) < new SimTime(Ns + 1, 0), "expected (new SimTime(Ns, 1000) < new SimTime(Ns + 1, 0)) to hold in TimeKeyTests");
+        Assert.True(new SimTime(Ns, 2) > new SimTime(Ns, 1), "expected (new SimTime(Ns, 2) > new SimTime(Ns, 1)) to hold in TimeKeyTests");
+        Assert.True(SimTime.Settled(Ns) > new SimTime(Ns, 5000), "expected (SimTime.Settled(Ns) > new SimTime(Ns, 5000)) to hold in TimeKeyTests");
+        Assert.True(SimTime.Settled(Ns) < new SimTime(2 * Ns, 0), "expected (SimTime.Settled(Ns) < new SimTime(2 * Ns, 0)) to hold in TimeKeyTests");
     }
 
     [Fact]

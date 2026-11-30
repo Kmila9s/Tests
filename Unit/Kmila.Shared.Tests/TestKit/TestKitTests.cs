@@ -81,7 +81,7 @@ public class TestKitTests
     {
         var practice = SharedContentPaths.Find("Practice");
         Assert.NotNull(practice);
-        Assert.True(File.Exists(Path.Combine(practice, "manifest.json")));
+        Assert.True(File.Exists(Path.Combine(practice, "manifest.json")), "expected (File.Exists(Path.Combine(practice, \"manifest.json\"))) to hold in TestKitTests");
         Assert.Null(SharedContentPaths.Find("no-such-folder-v307"));
     }
 }

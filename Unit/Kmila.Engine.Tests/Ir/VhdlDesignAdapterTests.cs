@@ -117,7 +117,7 @@ public class VhdlDesignAdapterTests
         var reg = units[0];
         Assert.Equal(("reg", IrProcessOrigin.Written, IrSensitivityKind.Explicit), (reg.Label, reg.Origin, reg.SensitivityKind));
         Assert.Equal(["clk"], Names(reg));
-        Assert.True(reg.SourceLine > 0);
+        Assert.True(reg.SourceLine > 0, "expected (reg.SourceLine > 0) to hold in VhdlDesignAdapterTests");
 
         var comb = units[1];
         Assert.Equal(IrSensitivityKind.All, comb.SensitivityKind);

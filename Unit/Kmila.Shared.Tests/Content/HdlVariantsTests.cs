@@ -20,7 +20,7 @@ public class HdlVariantsTests
     public void Empty_set_has_no_preferred_variant()
     {
         var v = HdlVariants<string>.FromIds(null);
-        Assert.True(v.IsEmpty);
+        Assert.True(v.IsEmpty, "expected (v.IsEmpty) to hold in HdlVariantsTests");
         Assert.Null(v.Preferred);
     }
 

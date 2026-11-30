@@ -207,7 +207,7 @@ public class VhdlBlockBuilderTests
         var json = b.Build("entity ??? is port (");   // truncated / broken
         Assert.NotNull(json);
         using var doc = JsonDocument.Parse(json);
-        Assert.True(doc.RootElement.TryGetProperty("blocks", out _));
+        Assert.True(doc.RootElement.TryGetProperty("blocks", out _), "expected (doc.RootElement.TryGetProperty(\"blocks\", out _)) to hold in VhdlBlockBuilderTests");
     }
 
     // Round-trip guard: rising_edge survives (F-7 parity target).
@@ -449,7 +449,7 @@ public class VhdlBlockBuilderTests
             "ELSE_BODY slot missing on the outer if");
 
         // Legacy nested-if inside ELSE_BODY is what we're guarding against.
-        Assert.True(TryGetInputBlock(outerIf, "ELSE_BODY", out var elseHead));
+        Assert.True(TryGetInputBlock(outerIf, "ELSE_BODY", out var elseHead), "expected (TryGetInputBlock(outerIf, \"ELSE_BODY\", out var elseHead)) to hold in VhdlBlockBuilderTests");
         Assert.NotEqual("kmila_vhdl_if", elseHead.GetProperty("type").GetString());
     }
 
@@ -569,7 +569,7 @@ public class VhdlBlockBuilderTests
             """;
         var json = NewBuilder().Build(src);
         var outerIf = FindOuterIf(RootBlocks(json));
-        Assert.True(TryGetInputBlock(outerIf, "ELSIF_CHAIN", out var chainHead));
+        Assert.True(TryGetInputBlock(outerIf, "ELSIF_CHAIN", out var chainHead), "expected (TryGetInputBlock(outerIf, \"ELSIF_CHAIN\", out var chainHead)) to hold in VhdlBlockBuilderTests");
 
         int count = 0;
         var cur = chainHead;

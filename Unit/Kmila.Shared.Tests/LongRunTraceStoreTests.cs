@@ -98,7 +98,7 @@ public class LongRunTraceStoreTests
         var r = await RunAsync(12000, historyCap: 5000, storage: null);
         Assert.Null(r.History.OnEvicting);
         Assert.All(r.History.GetTrackedSignals(),
-            s => Assert.True(r.History.GetSignalHistoryDetailed(s).Count <= 5000));
+            s => Assert.True(r.History.GetSignalHistoryDetailed(s).Count <= 5000, "expected (r.History.GetSignalHistoryDetailed(s).Count <= 5000) to hold in LongRunTraceStoreTests"));
     }
 
     // 2 — archive of a capped run == in-memory build of the uncapped run.
@@ -111,7 +111,7 @@ public class LongRunTraceStoreTests
         {
             var full = await RunAsync(12000, historyCap: 0, storage: null);
             Assert.True(capped.Trace!.IsComplete, "trace should be complete after a capped run");
-            Assert.True(File.Exists(capped.Trace.FilePath));
+            Assert.True(File.Exists(capped.Trace.FilePath), "expected (File.Exists(capped.Trace.FilePath)) to hold in LongRunTraceStoreTests");
 
             foreach (var refSig in full.Waveform.Signals)
             {
@@ -224,15 +224,15 @@ public class LongRunTraceStoreTests
         try
         {
             var shortRun = await RunAsync(200, historyCap: 5000, storage);
-            Assert.False(shortRun.Trace!.HasSpilled);
-            Assert.False(shortRun.Trace.IsComplete);
+            Assert.False(shortRun.Trace!.HasSpilled, "expected (shortRun.Trace!.HasSpilled) to be false in LongRunTraceStoreTests");
+            Assert.False(shortRun.Trace.IsComplete, "expected (shortRun.Trace.IsComplete) to be false in LongRunTraceStoreTests");
             Assert.All(shortRun.Waveform.Signals, s => Assert.Null(s.Archive));
             Assert.Empty(Directory.EnumerateFiles(dir));
 
             var longRun = await RunAsync(12000, historyCap: 5000, storage);
-            Assert.True(File.Exists(longRun.Trace!.FilePath));
+            Assert.True(File.Exists(longRun.Trace!.FilePath), "expected (File.Exists(longRun.Trace!.FilePath)) to hold in LongRunTraceStoreTests");
             longRun.Trace.Dispose();
-            Assert.False(File.Exists(longRun.Trace.FilePath));
+            Assert.False(File.Exists(longRun.Trace.FilePath), "expected (File.Exists(longRun.Trace.FilePath)) to be false in LongRunTraceStoreTests");
             Assert.All(longRun.Waveform.Signals, s => Assert.Null(s.ValueAtNs(-1).Value));
         }
         finally

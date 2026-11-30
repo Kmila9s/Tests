@@ -44,7 +44,7 @@ public class RunWatchdogTests
         bool collected = false;
         // Under budget: no forced collection at all.
         Assert.Equal(RunStopReason.None, wd.Evaluate(null, stamp, 900, () => { collected = true; return 900; }));
-        Assert.False(collected);
+        Assert.False(collected, "expected (collected) to be false in RunWatchdogTests");
 
         // Over budget, but it was only garbage.
         Assert.Equal(RunStopReason.None, wd.Evaluate(null, stamp, 5000, () => 400));
@@ -63,9 +63,9 @@ public class RunWatchdogTests
         try
         {
             var storage = new TraceStorage(dir) { MaxTraceBytes = 1000, SoftLimitFraction = 0.5, MinFreeBytes = 0 };
-            Assert.False(storage.IsNearLimit(499));
-            Assert.True(storage.IsNearLimit(500));
-            Assert.True(storage.IsNearLimit(1001));
+            Assert.False(storage.IsNearLimit(499), "expected (storage.IsNearLimit(499)) to be false in RunWatchdogTests");
+            Assert.True(storage.IsNearLimit(500), "expected (storage.IsNearLimit(500)) to hold in RunWatchdogTests");
+            Assert.True(storage.IsNearLimit(1001), "expected (storage.IsNearLimit(1001)) to hold in RunWatchdogTests");
         }
         finally
         {
@@ -111,11 +111,11 @@ public class RunWatchdogTests
             watch?.Dispose();
 
             Assert.Equal(RunStopReason.TraceStorageLimit, reason);
-            Assert.False(completed);
+            Assert.False(completed, "expected (completed) to be false in RunWatchdogTests");
 
             var history = runner.Engine!.History;
-            Assert.True(await trace.CompleteAsync());
-            Assert.False(trace.IsTruncated);
+            Assert.True(await trace.CompleteAsync(), "expected (await trace.CompleteAsync()) to hold in RunWatchdogTests");
+            Assert.False(trace.IsTruncated, "expected (trace.IsTruncated) to be false in RunWatchdogTests");
             Assert.Equal(0, trace.PendingSamples);
             var capped = WaveformData.FromSignalHistory(history);
             trace.AttachArchives(capped);
@@ -178,7 +178,7 @@ public class RunWatchdogTests
 
             Assert.Equal(RunStopReason.MemoryPressure, raised);
             Assert.Equal(RunStopReason.MemoryPressure, builder.LastRunStopReason);
-            Assert.False(ended);
+            Assert.False(ended, "expected (ended) to be false in RunWatchdogTests");
             Assert.True(partialSamples > 0, "the stopped run must still hand over its partial waveform");
             Assert.True(sw.Elapsed < TimeSpan.FromSeconds(60), $"run should stop promptly, took {sw.Elapsed}");
         }
