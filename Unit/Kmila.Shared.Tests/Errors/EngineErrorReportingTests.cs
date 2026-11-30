@@ -51,6 +51,14 @@ public class EngineErrorReportingTests
     }
 
     [Fact]
+    public async Task A_delta_loop_names_the_signals_that_keep_changing_and_when()
+    {
+        var response = await SimulateAsync(Oscillator);
+        Assert.True(response.Error?.Contains("still change every delta") == true && response.Error.Contains(":(error):") && response.Error.Contains("design.vhdl"),
+            $"s <= not s: the delta-limit error should say which signals keep changing (s) and when; got: {response.Error}");
+    }
+
+    [Fact]
     public async Task A_completed_run_has_no_error()
     {
         var response = await SimulateAsync(TestDesigns.AndGate);

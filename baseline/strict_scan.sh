@@ -42,7 +42,15 @@ newly_ok=$(join -t$'\t' <(sort $BASE) <(sort $OUT) | awk -F'\t' '$2!="OK" && $3=
 moved=$(join -t$'\t' <(sort $BASE) <(sort $OUT) | awk -F'\t' '$2!="OK" && $3!="OK" && $2!=$3 {print $1 "\t" $2 " -> " $3}')
 added=$(join -v2 -t$'\t' <(sort $BASE) <(sort $OUT) | cut -f1)
 echo "strict scan: $(grep -c ERR $OUT) of $(wc -l < $OUT | tr -d ' ') files with errors (baseline $(grep -c ERR $BASE))"
-[[ -n $newly_rej ]] && { echo "NEWLY REJECTED (check each against GHDL):"; echo $newly_rej; }
+if [[ -n $newly_rej ]]; then
+  echo "NEWLY REJECTED (check each against GHDL):"
+  # Each with the error Kmila gives (the first one of the file).
+  while IFS=$'\t' read -r file verdict; do
+    echo "$file\t$verdict"
+    reason=$(cd $ROOT && $K check $file 2>&1 >/dev/null | grep -m1 ': error' | sed -E 's/^[^:]+:[0-9]+:[0-9]+: //')
+    [[ -n $reason ]] && echo "    $reason"
+  done <<< "$newly_rej"
+fi
 [[ -n $newly_ok ]] && { echo "newly accepted:"; echo $newly_ok; }
 [[ -n $moved ]] && { echo "error line moved:"; echo $moved; }
 [[ -n $added ]] && { echo "files not in baseline:"; echo $added; }
