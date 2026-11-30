@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "env_stop_proc.vhdl"
+  ],
+  "top": "env_stop_proc",
+  "entity": "env_stop_proc"
+}

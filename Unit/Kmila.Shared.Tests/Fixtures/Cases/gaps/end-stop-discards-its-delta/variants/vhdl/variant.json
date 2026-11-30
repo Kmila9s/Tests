@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "end_nocommit.vhdl"
+  ],
+  "top": "end_nocommit",
+  "entity": "end_nocommit"
+}

@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "end_chain.vhdl"
+  ],
+  "top": "end_chain",
+  "entity": "end_chain"
+}

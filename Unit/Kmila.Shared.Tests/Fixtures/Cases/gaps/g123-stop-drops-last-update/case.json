@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g123-stop-drops-last-update",
+  "title": "G123: std.env.stop in the cycle of an update",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324/g123_fin_omite_el_instante",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "GHDL does not dump the updates of the cycle in which the simulation ends: a stop in the delta that sees n = 3 leaves n = 3 and m = 30 out of the VCD. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

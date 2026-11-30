@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-end-stop-discards-its-delta",
+  "title": "End of simulation discards the assignments of its delta",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324/g123_fin_omite_el_instante",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "std.env.stop inside a process does not apply the assignments that process made in the same delta. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

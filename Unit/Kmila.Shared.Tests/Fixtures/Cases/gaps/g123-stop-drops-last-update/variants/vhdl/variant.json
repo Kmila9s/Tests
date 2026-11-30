@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "stop_after_update.vhdl"
+  ],
+  "top": "stop_after_update",
+  "entity": "stop_after_update"
+}

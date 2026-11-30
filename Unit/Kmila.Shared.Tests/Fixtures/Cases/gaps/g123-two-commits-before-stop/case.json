@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g123-two-commits-before-stop",
+  "title": "G123: two commits at the instant of std.env.stop",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324/g123_fin_omite_el_instante",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "GHDL dumps an instant only once its delta cycles are done: a stop two commits into an instant (n, then m <= n) leaves the whole instant out of the VCD, not only its last cycle. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
