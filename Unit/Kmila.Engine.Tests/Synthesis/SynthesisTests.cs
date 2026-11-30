@@ -20,10 +20,9 @@ public class SynthesisTests
         return Synthesizer.Synthesize(unit.IrOf(entity));
     }
 
-    private static string Lib = "library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n";
+    private const string Lib = EngineFixture.IeeeLibraries;
 
-    private static Netlist Ports(string ports, string body, string decls = "") =>
-        NetlistOf($"{Lib}entity t is port ({ports}); end entity;\narchitecture rtl of t is\n{decls}\nbegin\n{body}\nend architecture;\n");
+    private static Netlist Ports(string ports, string body, string decls = "") => NetlistOf(EngineFixture.EntityT(ports, body, decls));
 
     private static int Count(Netlist n, CellKind kind) => n.Cells.Count(c => c.Kind == kind);
 

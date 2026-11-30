@@ -12,11 +12,9 @@ namespace Kmila.Engine.Tests.Synthesis;
 /// </summary>
 public class ResourceEstimatorTests
 {
-    private const string Lib = "library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n";
-
     private static IrDesign DesignOf(string ports, string body, string decls = "")
     {
-        var unit = EngineFixture.AnalyzeSource($"{Lib}entity t is port ({ports}); end entity;\narchitecture rtl of t is\n{decls}\nbegin\n{body}\nend architecture;\n");
+        var unit = EngineFixture.AnalyzeSource(EngineFixture.EntityT(ports, body, decls));
         unit.ThrowIfFailed();
         return unit.IrOf(unit.Entities.Single(e => e.Name == "t"));
     }
@@ -73,7 +71,7 @@ public class ResourceEstimatorTests
     [Fact]
     public void The_hierarchical_sum_counts_a_unit_on_its_own_path_once()
     {
-        var unit = EngineFixture.AnalyzeSource(Lib +
+        var unit = EngineFixture.AnalyzeSource(EngineFixture.IeeeLibraries +
             "entity leaf is port (clk, d : in std_logic; q : out std_logic); end entity;\n" +
             "architecture rtl of leaf is\nbegin\nprocess (clk) begin if rising_edge(clk) then q <= d; end if; end process;\nend architecture;\n" +
             "entity top is port (clk, d : in std_logic; q : out std_logic); end entity;\n" +

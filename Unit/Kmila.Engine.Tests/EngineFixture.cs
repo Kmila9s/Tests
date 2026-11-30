@@ -26,6 +26,13 @@ public static class EngineFixture
     public static ParsedUnit Analyze(string path) =>
         Frontends.ForPath(path).AnalyzeEach([path]).Single().Unit;
 
+    /// <summary>The IEEE <c>library</c>/<c>use</c> clauses (std_logic_1164 and numeric_std) the synthesis tests start with.</summary>
+    public const string IeeeLibraries = "library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n";
+
+    /// <summary>A unit <c>t</c> with <paramref name="ports"/>, <paramref name="decls"/> and the concurrent <paramref name="body"/>, after <see cref="IeeeLibraries"/>.</summary>
+    public static string EntityT(string ports, string body, string decls = "") =>
+        $"{IeeeLibraries}entity t is port ({ports}); end entity;\narchitecture rtl of t is\n{decls}\nbegin\n{body}\nend architecture;\n";
+
     /// <summary><see cref="Analyze(string)"/> over source text (written to a temporary <c>.vhdl</c> file).</summary>
     public static ParsedUnit AnalyzeSource(string vhdl)
     {
