@@ -76,9 +76,9 @@ public class SimulationEndTests
         Assert.True(end is not null, $"'{ending}' in the delta that sees m = 3 (2 ns) must end the run; EndRequest is null");
         Assert.True((end!.Failed, end.Message, end.AtFs) == (failed, message, 2 * Ns),
             $"'{ending}': expected (failed {failed}, \"{message}\", at {2 * Ns} fs); got (failed {end.Failed}, \"{end.Message}\", at {end.AtFs} fs)");
-        string? error = end.Error;
-        Assert.True(failed ? error == "severity failure at 2 ns, line 22: m reached 3" : error is null,
-            $"'{ending}': the error must say when, where and what (\"severity failure at 2 ns, line 22: m reached 3\") only for a failure; got {error ?? "null"}");
+        string? error = end.FailureMessage?.Format("end.vhdl");
+        Assert.True(failed ? error == "end.vhdl:22:@2ns:(report failure): m reached 3" : error is null,
+            $"'{ending}': the error must say where, when and what, as GHDL (\"end.vhdl:22:@2ns:(report failure): m reached 3\") only for a failure; got {error ?? "null"}");
     }
 
     [Fact]

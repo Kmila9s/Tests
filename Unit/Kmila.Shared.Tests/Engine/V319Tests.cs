@@ -55,7 +55,8 @@ public class V319Tests
     {
         var run = await RunFilesAsync(Design(Child), "tb", 5, order: ["hijo.vhdl", "tb.vhdl"]);
         Assert.NotNull(run.EngineError);
-        Assert.Contains("out of bounds (3 downto 0) at Line 14 in hijo.vhdl", run.EngineError);
+        Assert.Contains("hijo.vhdl:14:", run.EngineError);
+        Assert.Contains("out of bounds (3 downto 0)", run.EngineError);
     }
 
     [Fact]

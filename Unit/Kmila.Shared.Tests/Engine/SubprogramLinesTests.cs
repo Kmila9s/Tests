@@ -250,7 +250,7 @@ public class SubprogramLinesTests
     {
         var run = await EngineHarness.RunAllowingEngineErrorAsync(LineasVhdl, "lineas", 20);
         AssertError(run.EngineError, "lineas.vhdl (repro lineas_subprograma; GHDL: lineas.vhdl:17)",
-            "index (4) out of bounds", "at Line 17");
+            "index (4) out of bounds", "lineas.vhdl:17:");
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public class SubprogramLinesTests
     {
         var run = await EngineHarness.RunAllowingEngineErrorAsync(FunctionVhdl, "fn_line", 20);
         AssertError(run.EngineError, "fn_line.vhdl (GHDL: fn_line.vhdl:14; the call is line 24)",
-            "index (4) out of bounds", "at Line 14");
+            "index (4) out of bounds", "fn_line.vhdl:14:");
     }
 
     [Fact]
@@ -268,7 +268,7 @@ public class SubprogramLinesTests
             new Dictionary<string, string> { ["pkg.vhd"] = PackageVhd, ["tb.vhd"] = PackageCallerVhd }, "tb", 20,
             order: ["pkg.vhd", "tb.vhd"]);
         AssertError(run.EngineError, "pkg.vhd + tb.vhd (GHDL: pkg.vhd:15)",
-            "index (4) out of bounds", "at Line 15 in pkg.vhd");
+            "index (4) out of bounds", "pkg.vhd:15:");
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class SubprogramLinesTests
             new Dictionary<string, string> { ["child.vhd"] = ChildVhd, ["top.vhd"] = TopVhd }, "top", 20,
             order: ["child.vhd", "top.vhd"]);
         AssertError(run.EngineError, "child.vhd + top.vhd, elaborated (GHDL: child.vhd:15)",
-            "index (4) out of bounds", "at Line 15 in child.vhd");
+            "index (4) out of bounds", "child.vhd:15:");
     }
 
     [Fact]

@@ -102,7 +102,7 @@ public class V316Tests
         var run = await RunAllowingEngineErrorAsync(Fixture("nowait.vhdl"), "nowait", 10, Port("a", At(0, "0")));
         Assert.NotNull(run.EngineError);
         Assert.Contains("never suspends", run.EngineError);
-        Assert.Contains("Line 11", run.EngineError);
+        Assert.Contains("nowait.vhdl:11:", run.EngineError);
     }
 
     /// <summary>
@@ -168,9 +168,9 @@ public class V316Tests
     /// testbenches drive them: <c>go</c> rises at 10 ns).
     /// </summary>
     [Theory]
-    [InlineData("nat_neg", "int_range.vhdl", "go", "1", "Line 34")]
-    [InlineData("sub_rng", "int_range.vhdl", "go", "1", "Line 53")]
-    [InlineData("len_err", "widths.vhdl", "a", "0010", "Line 31")]
+    [InlineData("nat_neg", "int_range.vhdl", "go", "1", "int_range.vhdl:34:")]
+    [InlineData("sub_rng", "int_range.vhdl", "go", "1", "int_range.vhdl:53:")]
+    [InlineData("len_err", "widths.vhdl", "a", "0010", "widths.vhdl:31:")]
     public async Task Bound_check_failures_stop_the_run(string entity, string design, string input, string value, string line)
     {
         var run = await RunFilesAsync(new Dictionary<string, string> { [design] = Fixture(design) }, entity, 30,
