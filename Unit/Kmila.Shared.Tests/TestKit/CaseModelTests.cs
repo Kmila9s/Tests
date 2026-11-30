@@ -42,7 +42,7 @@ public class CaseModelTests
 
             // A language that is not enabled yet is ignored (it may ship before its front-end) …
             File.WriteAllText(Path.Combine(dir, "variants", "vhdl", "variant.json"), """{ "language": "cobol" }""");
-            Assert.True(CaseLoader.Load(dir).Variants.IsEmpty);
+            Assert.True(CaseLoader.Load(dir).Variants.IsEmpty, "expected (CaseLoader.Load(dir).Variants.IsEmpty) to hold in CaseModelTests");
             // … but another schema version is never half-read.
             File.WriteAllText(Path.Combine(dir, "case.json"), """{ "id": "001-and" }""");
             Assert.Throws<InvalidDataException>(() => CaseLoader.Load(dir));
@@ -82,7 +82,7 @@ public class CaseModelTests
             var both = Outcomes(("vhdl", new(true, VcdReader.Parse(Golden))), ("fakehdl", new(true, other)));
             var v = VariantVerdict.Aggregate(HdlLanguages.Supported, both, ["y"]);
             Assert.Equal(CaseOutcome.Fail, v.Outcome);
-            Assert.False(v.GoldensAgree);
+            Assert.False(v.GoldensAgree, "expected (v.GoldensAgree) to be false in CaseModelTests");
         }
     }
 

@@ -20,6 +20,10 @@ dotnet run -c Release --no-build -- run
 BASELINE=$(ls -d $ROOT/Tests/baseline/*/bench-kmila-vcd.sha256 | sort | tail -1)
 dotnet run -c Release --no-build -- hash --check "$BASELINE"
 
+step "shape: synthesis, resources and flow of every design, against the newest shape baseline"
+SHAPE=$(ls $ROOT/Tests/baseline/*/shape.sha256 | sort | tail -1)
+dotnet run -c Release --no-build -- shape --skip shape-skip.tsv --check "$SHAPE"
+
 step "practices: solutions, GHDL oracle (ratchet), starters"
 cd $ROOT/PracticeValidator
 dotnet run -c Release -p:TargetFrameworks=net10.0

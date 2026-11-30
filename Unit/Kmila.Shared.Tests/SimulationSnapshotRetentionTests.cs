@@ -28,7 +28,7 @@ public class SimulationSnapshotRetentionTests
             {
                 var s = await store.CaptureAsync(project, wf, 100, "ns", null, $"pinned-{i}");
                 Assert.NotNull(s);
-                Assert.True(await store.SetPinnedAsync(s!.Id, true));
+                Assert.True(await store.SetPinnedAsync(s!.Id, true), "expected (await store.SetPinnedAsync(s!.Id, true)) to hold in SimulationSnapshotRetentionTests");
                 pinnedIds.Add(s.Id);
             }
 

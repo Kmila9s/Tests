@@ -45,7 +45,7 @@ public class ProcedureFrameTests
         var tasks = SubprogramBody.ParseStatements(StreamFrom("wait for 15 ns ; report \"done\" ;"), []);
 
         var wait = Assert.Single(tasks.OfType<WaitForStatement>());
-        Assert.True(wait.IsTimed);
+        Assert.True(wait.IsTimed, "expected (wait.IsTimed) to hold in ProcedureFrameTests");
         Assert.Equal(15 * PhysicalTime.FsPerNs, wait.DelayFs);
     }
 

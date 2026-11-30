@@ -52,7 +52,7 @@ public class RecordLayoutTests
         var f = c.Layout!.Fields.ToDictionary(x => x.Name);
         Assert.Equal((32, FieldKind.Integer, true), (f["cnt"].Width, f["cnt"].Kind, f["cnt"].Signed));
         Assert.Equal((4, false), (f["lim"].Width, f["lim"].Signed));
-        Assert.True(f["neg"].Signed);
+        Assert.True(f["neg"].Signed, "expected (f[\"neg\"].Signed) to hold in RecordLayoutTests");
         Assert.Equal((2, FieldKind.Enum), (f["s"].Width, f["s"].Kind));
         Assert.Equal(["idle", "run", "done"], f["s"].Shape.EnumLiterals);
         Assert.Equal((1, FieldKind.Boolean), (f["ok"].Width, f["ok"].Kind));

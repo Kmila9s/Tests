@@ -76,9 +76,9 @@ public class AdvancedModeEnforcementTests
         var c = Comp("seven-seg", "hex", ("value", "num"), ("a", "seg[6]"), ("bogus", "x"));
         var doc = new KvizDoc { Components = { c } };
         KvizWidgetCatalog.Sanitize(doc, advanced: false);
-        Assert.True(c.Bindings.ContainsKey("value"));
-        Assert.True(c.Bindings.ContainsKey("a"));
-        Assert.False(c.Bindings.ContainsKey("bogus"));
+        Assert.True(c.Bindings.ContainsKey("value"), "expected (c.Bindings.ContainsKey(\"value\")) to hold in AdvancedModeEnforcementTests");
+        Assert.True(c.Bindings.ContainsKey("a"), "expected (c.Bindings.ContainsKey(\"a\")) to hold in AdvancedModeEnforcementTests");
+        Assert.False(c.Bindings.ContainsKey("bogus"), "expected (c.Bindings.ContainsKey(\"bogus\")) to be false in AdvancedModeEnforcementTests");
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class AdvancedModeEnforcementTests
         var c = Comp("seven-seg", "hex", ("value", "num"), ("a", "seg[6]"));
         var doc = new KvizDoc { Components = { c } };
         KvizWidgetCatalog.Sanitize(doc);
-        Assert.True(c.Bindings.ContainsKey("value"));
-        Assert.False(c.Bindings.ContainsKey("a"));
+        Assert.True(c.Bindings.ContainsKey("value"), "expected (c.Bindings.ContainsKey(\"value\")) to hold in AdvancedModeEnforcementTests");
+        Assert.False(c.Bindings.ContainsKey("a"), "expected (c.Bindings.ContainsKey(\"a\")) to be false in AdvancedModeEnforcementTests");
     }
 }

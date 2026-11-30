@@ -13,7 +13,8 @@ K=$ROOT/App/Kmila/Kmila.CLI/bin/Release/net10.0/kmila
 BASE=${1:-$(ls -d $ROOT/Tests/baseline/*/cli | sort | tail -1)}
 UPDATE=${2:-}
 OUT=$(mktemp -d)
-trap 'rm -rf $OUT' EXIT
+# Kept when an output differs, so it can be inspected (the path is printed).
+trap '[[ ${bad:-0} == 0 ]] && rm -rf $OUT' EXIT
 [[ -x $K ]] || { echo "missing $K — build Kmila.CLI -c Release first"; exit 2; }
 
 cd $ROOT
@@ -40,10 +41,26 @@ norm() {
     *)         cat $1 ;;
   esac | shasum
 }
+# The text of a file minus its run-dependent parts (for showing a difference).
+norm_text() {
+  case $1 in
+    *.sim.err) sed -E 's/ [0-9]+ms → .*//' $1 ;;
+    *)         cat $1 ;;
+  esac
+}
 cd $OUT
 bad=0
 for f in *; do
-  [[ "$(norm $BASE/$f)" != "$(norm $f)" ]] && { echo "DIFF $f"; bad=1; }
+  if [[ ! -f $BASE/$f ]]; then echo "NEW  $f (not in $BASE)"; bad=1; continue; fi
+  if [[ "$(norm $BASE/$f)" != "$(norm $f)" ]]; then
+    echo "DIFF $f"; bad=1
+    # What changed (text outputs; first lines only), baseline first.
+    case $f in
+      *.svg|*.vcd) echo "     ($(wc -c < $BASE/$f | tr -d ' ') → $(wc -c < $f | tr -d ' ') bytes)" ;;
+      *) diff <(norm_text $BASE/$f) <(norm_text $f) | head -8 | sed 's/^/     /' ;;
+    esac
+  fi
 done
 [[ $bad == 0 ]] && echo "CLI: all $(ls | wc -l | tr -d ' ') outputs identical to $BASE"
+[[ $bad != 0 ]] && echo "CLI: the outputs are kept in $OUT"
 exit $bad

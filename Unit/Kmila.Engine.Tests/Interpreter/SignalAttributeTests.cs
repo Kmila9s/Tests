@@ -74,7 +74,7 @@ public class SignalAttributeTests
         var sig = MakeSignal("clk");
         var (h, rig) = Rig.Of(sig);
 
-        Assert.False(h.GetEvent(sig));
+        Assert.False(h.GetEvent(sig), "expected (h.GetEvent(sig)) to be false in SignalAttributeTests");
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class SignalAttributeTests
 
         rig.Write(sig, "1");
 
-        Assert.True(h.GetEvent(sig));
+        Assert.True(h.GetEvent(sig), "expected (h.GetEvent(sig)) to hold in SignalAttributeTests");
     }
 
     [Fact]
@@ -94,11 +94,11 @@ public class SignalAttributeTests
         var sig = MakeSignal("clk", "0");
         var (h, rig) = Rig.Of(sig);
         rig.Write(sig, "1");
-        Assert.True(h.GetEvent(sig));
+        Assert.True(h.GetEvent(sig), "expected (h.GetEvent(sig)) to hold in SignalAttributeTests");
 
         h.ClearEventsAtInstantEnd();
 
-        Assert.False(h.GetEvent(sig));
+        Assert.False(h.GetEvent(sig), "expected (h.GetEvent(sig)) to be false in SignalAttributeTests");
     }
 
     // --- 'last_value ------------------------------------------------------
@@ -160,15 +160,15 @@ public class SignalAttributeTests
         var (h, rig) = Rig.Of(sig);
 
         // Fresh — no event, so stable.
-        Assert.True(h.GetStable(sig));
+        Assert.True(h.GetStable(sig), "expected (h.GetStable(sig)) to hold in SignalAttributeTests");
 
         // After a change in this tick — not stable.
         rig.Write(sig, "1");
-        Assert.False(h.GetStable(sig));
+        Assert.False(h.GetStable(sig), "expected (h.GetStable(sig)) to be false in SignalAttributeTests");
 
         // After tick-boundary clear — stable again.
         h.ClearEventsAtInstantEnd();
-        Assert.True(h.GetStable(sig));
+        Assert.True(h.GetStable(sig), "expected (h.GetStable(sig)) to hold in SignalAttributeTests");
     }
 
     [Fact]
@@ -184,9 +184,9 @@ public class SignalAttributeTests
         rig.Advance(T(21));
 
         // stable(20 ns): quiet for 20 ns → True.
-        Assert.True(h.GetStable(sig, 20 * Interpreter.Models.PhysicalTime.FsPerNs));
+        Assert.True(h.GetStable(sig, 20 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 20 * Interpreter.Models.PhysicalTime.FsPerNs)) to hold in SignalAttributeTests");
         // stable(30 ns): only 20 ns → False.
-        Assert.False(h.GetStable(sig, 30 * Interpreter.Models.PhysicalTime.FsPerNs));
+        Assert.False(h.GetStable(sig, 30 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 30 * Interpreter.Models.PhysicalTime.FsPerNs)) to be false in SignalAttributeTests");
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class SignalAttributeTests
         rig.Commit(sig, "1", T(5));
 
         // Same moment as the commit — elapsed 0 — stable(1 ns) must be False.
-        Assert.False(h.GetStable(sig, 1 * Interpreter.Models.PhysicalTime.FsPerNs));
+        Assert.False(h.GetStable(sig, 1 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 1 * Interpreter.Models.PhysicalTime.FsPerNs)) to be false in SignalAttributeTests");
     }
 
     // --- DeferredAttribute re-evaluation ---------------------------------
@@ -269,12 +269,12 @@ public class SignalAttributeTests
         var (h, rig) = Rig.Of(sig);
         rig.Write(sig, "1");
 
-        Assert.True(h.GetEvent(sig));
+        Assert.True(h.GetEvent(sig), "expected (h.GetEvent(sig)) to hold in SignalAttributeTests");
 
         h.Reset();
 
         // After Reset, the same handler singleton is clean — no stale event flag.
-        Assert.False(h.GetEvent(sig));
+        Assert.False(h.GetEvent(sig), "expected (h.GetEvent(sig)) to be false in SignalAttributeTests");
         // GetLastValue falls back to Signal.Value when no state exists.
         Assert.Equal(sig.Value, h.GetLastValue(sig));
     }
@@ -309,8 +309,8 @@ public class SignalAttributeTests
 
         rig.Commit(sig, "1", T(0, 1));
         h.EnterTime(T(5).Fs);
-        Assert.True(h.GetStable(sig, 3 * Interpreter.Models.PhysicalTime.FsPerNs));
-        Assert.False(h.GetStable(sig, 8 * Interpreter.Models.PhysicalTime.FsPerNs));
+        Assert.True(h.GetStable(sig, 3 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 3 * Interpreter.Models.PhysicalTime.FsPerNs)) to hold in SignalAttributeTests");
+        Assert.False(h.GetStable(sig, 8 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 8 * Interpreter.Models.PhysicalTime.FsPerNs)) to be false in SignalAttributeTests");
     }
 
     [Fact]
@@ -327,16 +327,16 @@ public class SignalAttributeTests
         // Delta 1 — 0→1
         h.BeginDelta();
         rig.Commit(sig, "1", T(1));
-        Assert.True(h.HadEventThisDelta(sig));
+        Assert.True(h.HadEventThisDelta(sig), "expected (h.HadEventThisDelta(sig)) to hold in SignalAttributeTests");
 
         // Delta 2 — 1→0 (same tick, different delta)
         h.BeginDelta();
-        Assert.False(h.HadEventThisDelta(sig)); // counter cleared at delta top
+        Assert.False(h.HadEventThisDelta(sig), "expected (h.HadEventThisDelta(sig)) to be false in SignalAttributeTests"); // counter cleared at delta top
         rig.Commit(sig, "0", T(1, 1));
-        Assert.True(h.HadEventThisDelta(sig));
+        Assert.True(h.HadEventThisDelta(sig), "expected (h.HadEventThisDelta(sig)) to hold in SignalAttributeTests");
 
         // Default tick-scoped predicate still reads true for the tick as a whole.
-        Assert.True(h.GetEvent(sig));
+        Assert.True(h.GetEvent(sig), "expected (h.GetEvent(sig)) to hold in SignalAttributeTests");
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public class SignalAttributeTests
 
         h.BeginDelta();
         // No commit — counter must stay zero.
-        Assert.False(h.HadEventThisDelta(sig));
+        Assert.False(h.HadEventThisDelta(sig), "expected (h.HadEventThisDelta(sig)) to be false in SignalAttributeTests");
     }
 
     [Fact]

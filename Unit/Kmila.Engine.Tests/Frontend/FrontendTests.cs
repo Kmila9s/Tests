@@ -95,7 +95,7 @@ public sealed class FrontendTests : IDisposable
             new DesignRequest { Root = _dir, Entry = "top", Elaborate = true });
 
         Assert.Null(design.Error);
-        Assert.True(design.Elaborated);
+        Assert.True(design.Elaborated, "expected (design.Elaborated) to hold in FrontendTests");
         Assert.Equal(before, Directory.GetFiles(_dir, "*", SearchOption.AllDirectories).Length);
     }
 
@@ -117,7 +117,7 @@ public sealed class FrontendTests : IDisposable
             new DesignRequest { Root = _dir, Entry = "top", Elaborate = true });
 
         Assert.Null(design.Error);
-        Assert.True(design.Elaborated);
+        Assert.True(design.Elaborated, "expected (design.Elaborated) to hold in FrontendTests");
         Assert.Equal("top", design.Top?.Name);
     }
 

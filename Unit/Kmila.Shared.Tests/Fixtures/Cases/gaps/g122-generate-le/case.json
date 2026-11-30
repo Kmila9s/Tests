@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g122-generate-le",
+  "title": "G122: if N <= 4 generate is a comparison",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "The if-generate condition N <= 4 (N = 3) is a relational comparison, not an assignment: the small branch is elaborated and y = 300. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

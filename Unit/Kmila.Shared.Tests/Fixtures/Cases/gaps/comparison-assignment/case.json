@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-comparison-assignment",
+  "title": "A comparison assigned with <= and :=",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "y <= a <= b and v := a <= b assign the comparison a <= b (the first top-level <= or := is the assignment). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 5
+}

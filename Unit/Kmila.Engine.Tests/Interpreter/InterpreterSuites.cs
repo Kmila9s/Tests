@@ -9,7 +9,6 @@ namespace Interpreter.Tests;
 public class InterpreterSuites
 {
     [Fact] public Task DeltaCycleEngine() => Passes(DeltaCycleEngineTests.RunAllTests);
-    [Fact] public Task Synthesis() => Passes(SynthesisTests.RunAllTests);
     [Fact] public Task IEEELibraryLoader() => Passes(IEEELibraryLoaderTests.RunAllTests);
     [Fact] public Task LibraryCompiler() => Passes(LibraryCompilerTests.RunAllTests);
     [Fact] public Task IEEEPrimitives() => Passes(IEEEPrimitivesTests.RunAllTests);

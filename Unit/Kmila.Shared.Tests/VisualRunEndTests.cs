@@ -39,7 +39,7 @@ public class VisualRunEndTests
     [Theory]
     [InlineData("stop;", "The simulation ended at 20 ns: simulation stopped", null)]
     [InlineData("finish;", "The simulation ended at 20 ns: simulation finished", null)]
-    [InlineData("report \"n reached 3\" severity failure;", null, "Runtime error: severity failure at 20 ns, line 20: n reached 3")]
+    [InlineData("report \"n reached 3\" severity failure;", null, "Runtime error: vr_end.vhdl:20:@20ns:(report failure): n reached 3")]
     public async Task The_run_stops_on_the_frame_the_design_ends_it(string ending, string? endedMessage, string? errorMessage)
     {
         using var run = new VisualRunCoordinator(TestDesigns.LoadTop(Design(ending))) { Speed = VisualSpeed.Free };

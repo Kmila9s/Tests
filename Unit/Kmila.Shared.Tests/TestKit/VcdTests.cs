@@ -102,7 +102,7 @@ public class VcdTests
 
         var ignored = WaveformComparer.Compare(VcdReader.Parse(Ghdl), VcdReader.Parse(changed),
             CompareOptions.Strict(["q"], ignoreT0: true)).Single();
-        Assert.True(ignored.Equal);
+        Assert.True(ignored.Equal, "expected (ignored.Equal) to hold in VcdTests");
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public class VcdTests
             CompareOptions.Strict(["clk", "y", "uut"], ignoreT0: false));
         Assert.Equal(MissingSide.None, diffs[0].Missing);
         Assert.Equal(MissingSide.Both, diffs[1].Missing);
-        Assert.False(diffs[1].Equal);
+        Assert.False(diffs[1].Equal, "expected (diffs[1].Equal) to be false in VcdTests");
         Assert.Equal("missing from golden and kmila", diffs[1].MissingFrom("golden", "kmila"));
         Assert.Null(diffs[0].MissingFrom("golden", "kmila"));
     }

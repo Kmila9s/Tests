@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "cmp_assign.vhdl"
+  ],
+  "top": "cmp_assign",
+  "entity": "cmp_assign"
+}

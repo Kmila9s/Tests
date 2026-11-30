@@ -36,9 +36,9 @@ public class WaitStatementTests
         var wait = new WaitForStatement(stream, vars);
         wait.Syntetize();
 
-        Assert.True(wait.IsCondition);
-        Assert.False(wait.IsTerminal);
-        Assert.False(wait.IsTimed);
+        Assert.True(wait.IsCondition, "expected (wait.IsCondition) to hold in WaitStatementTests");
+        Assert.False(wait.IsTerminal, "expected (wait.IsTerminal) to be false in WaitStatementTests");
+        Assert.False(wait.IsTimed, "expected (wait.IsTimed) to be false in WaitStatementTests");
         Assert.NotNull(wait.Condition);
         Assert.Contains(clk, wait.Sensitivity);
     }
@@ -55,7 +55,7 @@ public class WaitStatementTests
         var wait = new WaitForStatement(stream, vars);
         wait.Syntetize();
 
-        Assert.True(wait.IsCondition);
+        Assert.True(wait.IsCondition, "expected (wait.IsCondition) to hold in WaitStatementTests");
         Assert.Contains(clk, wait.Sensitivity);
     }
 
@@ -69,9 +69,9 @@ public class WaitStatementTests
         var wait = new WaitForStatement(stream, variables: null);
         wait.Syntetize();
 
-        Assert.True(wait.IsTimed);
-        Assert.False(wait.IsCondition);
-        Assert.False(wait.IsTerminal);
+        Assert.True(wait.IsTimed, "expected (wait.IsTimed) to hold in WaitStatementTests");
+        Assert.False(wait.IsCondition, "expected (wait.IsCondition) to be false in WaitStatementTests");
+        Assert.False(wait.IsTerminal, "expected (wait.IsTerminal) to be false in WaitStatementTests");
         Assert.Equal(5 * Interpreter.Models.PhysicalTime.FsPerNs, wait.DelayFs);
     }
 
@@ -84,7 +84,7 @@ public class WaitStatementTests
     public void ParameterDefinition_IsSignalDefault_False()
     {
         var def = new ParameterDefinition { Name = "S", Type = DATATYPES.STD_LOGIC };
-        Assert.False(def.IsSignal);
+        Assert.False(def.IsSignal, "expected (def.IsSignal) to be false in WaitStatementTests");
     }
 
     // F-G-13c — after enabling wait-capture in for/while/simple loops,
@@ -106,7 +106,7 @@ public class WaitStatementTests
         // WaitForStatement (Session 23 F-G-13c capture).
         Assert.Contains(forLoop.Tasks, t => t is WaitForStatement);
         var wait = forLoop.Tasks.OfType<WaitForStatement>().First();
-        Assert.True(wait.IsTimed);
+        Assert.True(wait.IsTimed, "expected (wait.IsTimed) to hold in WaitStatementTests");
         Assert.Equal(10 * Interpreter.Models.PhysicalTime.FsPerNs, wait.DelayFs);
     }
 }

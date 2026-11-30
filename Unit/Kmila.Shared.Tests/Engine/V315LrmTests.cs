@@ -125,8 +125,8 @@ public class V315LrmTests
     /// <summary>G46/G49: run-time errors stop the run with GHDL's message and the statement's line.</summary>
     [Theory]
     [InlineData("div0", "z", "0011", "0000", "division by 0")]
-    [InlineData("idx_rd", "i", "010", "110", "index (6) out of bounds (3 downto 0) at Line 19")]
-    [InlineData("idx_wr", "i", "010", "110", "index (6) out of bounds (3 downto 0) at Line 20")]
+    [InlineData("idx_rd", "i", "010", "110", "idx_rd.vhdl:19:@10ns:(error): index (6) out of bounds (3 downto 0)")]
+    [InlineData("idx_wr", "i", "010", "110", "idx_wr.vhdl:20:@10ns:(error): index (6) out of bounds (3 downto 0)")]
     public async Task Run_time_errors_stop_the_run(string entry, string input, string ok, string bad, string message)
     {
         var run = await RunAllowingEngineErrorAsync(Fixture($"{entry}.vhdl"), entry, 30, Port(input, At(0, ok), At(10, bad)));

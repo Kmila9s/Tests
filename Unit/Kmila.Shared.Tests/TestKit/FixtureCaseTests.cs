@@ -24,7 +24,7 @@ public class FixtureCaseTests
     public void EverySupportedLanguageGetsARowAndAMissingOneIsReported()
     {
         int cases = CaseLoader.FindAll(HdlVariantCases.Root).Count();
-        Assert.True(cases > 0);
+        Assert.True(cases > 0, "expected (cases > 0) to hold in FixtureCaseTests");
         using (HdlLanguages.RegisterForTesting(Fake))
         {
             var rows = HdlVariantCases.All().Select(r => ((string)r[0], (string)r[1])).ToList();

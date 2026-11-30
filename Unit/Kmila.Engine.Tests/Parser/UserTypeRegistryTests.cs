@@ -69,12 +69,12 @@ public class UserTypeRegistryTests
     {
         UserTypeRegistry.Instance.Register("alpha_t");
         UserTypeRegistry.Instance.Register("beta_t");
-        Assert.True(UserTypeRegistry.Instance.IsKnown("alpha_t"));
+        Assert.True(UserTypeRegistry.Instance.IsKnown("alpha_t"), "expected (UserTypeRegistry.Instance.IsKnown(\"alpha_t\")) to hold in UserTypeRegistryTests");
 
         UserTypeRegistry.Instance.Clear();
 
-        Assert.False(UserTypeRegistry.Instance.IsKnown("alpha_t"));
-        Assert.False(UserTypeRegistry.Instance.IsKnown("beta_t"));
+        Assert.False(UserTypeRegistry.Instance.IsKnown("alpha_t"), "expected (UserTypeRegistry.Instance.IsKnown(\"alpha_t\")) to be false in UserTypeRegistryTests");
+        Assert.False(UserTypeRegistry.Instance.IsKnown("beta_t"), "expected (UserTypeRegistry.Instance.IsKnown(\"beta_t\")) to be false in UserTypeRegistryTests");
         Assert.Empty(UserTypeRegistry.Instance.All);
     }
 
@@ -86,7 +86,7 @@ public class UserTypeRegistryTests
         UserTypeRegistry.Instance.Register("");
         UserTypeRegistry.Instance.Register("   ");
 
-        Assert.True(UserTypeRegistry.Instance.IsKnown("mytype_t"));
+        Assert.True(UserTypeRegistry.Instance.IsKnown("mytype_t"), "expected (UserTypeRegistry.Instance.IsKnown(\"mytype_t\")) to hold in UserTypeRegistryTests");
         Assert.Single(UserTypeRegistry.Instance.All);
     }
 }
