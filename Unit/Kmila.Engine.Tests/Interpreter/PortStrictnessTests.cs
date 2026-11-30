@@ -68,7 +68,7 @@ public static class PortStrictnessTests
             entity.Syntetize(EntityLines("foo", "data : in my_custom_bus_t"));
             return true; // parsed without throwing — desired behaviour
         }
-        catch (ParserException) { return false; }
+        catch (ParserException) { /* rejected: the case reports it as a failure */ return false; }
     }
 
     private static bool Test_DiagnosticColumnIsCharOffset()

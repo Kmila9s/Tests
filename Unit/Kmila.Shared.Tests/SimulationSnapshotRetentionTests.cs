@@ -60,7 +60,7 @@ public class SimulationSnapshotRetentionTests
         finally
         {
             await db.CloseAsync();
-            try { File.Delete(path); } catch { /* best-effort */ }
+            try { File.Delete(path); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 }

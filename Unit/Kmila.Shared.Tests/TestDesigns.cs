@@ -46,7 +46,7 @@ internal static class TestDesigns
         }
         finally
         {
-            try { Directory.Delete(dir, recursive: true); } catch { /* best effort */ }
+            try { Directory.Delete(dir, recursive: true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 

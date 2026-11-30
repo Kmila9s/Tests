@@ -870,14 +870,16 @@ public static class SyntaxStrictnessTests
     private static bool ExpectThrows(string[] entityLines, string[] archLines)
     {
         try { Synthesize(entityLines, archLines); return false; } // no error → test fails
-        catch (ParserException) { return true; }
-        catch (Parser.Repositories.TokenStream.StreamerException) { return true; }
+        catch (ParserException) { /* the expected rejection */ return true; }
+        catch (Parser.Repositories.TokenStream.StreamerException) { /* the expected rejection */ return true; }
     }
 
     private static bool ExpectParses(string[] entityLines, string[] archLines)
     {
         try { Synthesize(entityLines, archLines); return true; }
-        catch { return false; }
+        // A rejection fails the case; any other exception propagates with its stack trace.
+        catch (ParserException) { /* rejected */ return false; }
+        catch (Parser.Repositories.TokenStream.StreamerException) { /* rejected */ return false; }
     }
 
     private static void Synthesize(string[] entityLines, string[] archLines)

@@ -125,7 +125,7 @@ public class LongRunTraceStoreTests
         finally
         {
             capped.Trace?.Dispose();
-            try { Directory.Delete(dir, true); } catch { /* best effort */ }
+            try { Directory.Delete(dir, true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 
@@ -163,7 +163,7 @@ public class LongRunTraceStoreTests
         finally
         {
             capped.Trace?.Dispose();
-            try { Directory.Delete(dir, true); } catch { /* best effort */ }
+            try { Directory.Delete(dir, true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 
@@ -237,7 +237,7 @@ public class LongRunTraceStoreTests
         }
         finally
         {
-            try { Directory.Delete(dir, true); } catch { /* best effort */ }
+            try { Directory.Delete(dir, true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 }

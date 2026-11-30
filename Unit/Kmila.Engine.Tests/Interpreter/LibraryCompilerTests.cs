@@ -170,7 +170,7 @@ public static class LibraryCompilerTests
                 OpenLibrarySource: null!));
             return false;
         }
-        catch (ArgumentException) { return true; }
+        catch (ArgumentException) { /* the expected rejection of a null source */ return true; }
     }
 
     private static bool Test_LinearBuildDeterministic()

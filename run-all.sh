@@ -8,6 +8,9 @@ set -e
 ROOT=${0:A:h:h}
 step() { print -P "\n%B== $1%b"; }
 
+step "silent catches: no catch swallows an exception without a type/filter and a reason (rule 25)"
+zsh $ROOT/Tests/baseline/silent_catches.sh
+
 step "unit tests (Kmila.Engine.Tests: front-end, parser, Interpreter suites)"
 dotnet test $ROOT/Tests/Unit/Kmila.Engine.Tests -c Release -f net10.0 -p:TargetFrameworks=net10.0
 step "unit tests (Kmila.Shared.Tests: engine, TestKit, fixture cases, content)"
