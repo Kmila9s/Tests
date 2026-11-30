@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "env_fail_assertfn.vhdl"
+  ],
+  "top": "env_fail_assertfn",
+  "entity": "env_fail_assertfn"
+}

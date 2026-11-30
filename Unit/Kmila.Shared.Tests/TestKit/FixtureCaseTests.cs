@@ -10,8 +10,9 @@ namespace Kmila.Shared.Tests.TestKit;
 /// v3.0.10: every fixture case, in every supported language, simulated by Kmila from
 /// its sources verbatim and compared (nine values, t=0 included) against the
 /// committed reference golden <c>variants/&lt;lang&gt;/expected.vcd</c> — so these
-/// tests need no reference simulator. Regenerate goldens with
-/// <c>SimulatorBench fixtures</c>.
+/// tests need no reference simulator. A case that ends with <c>severity failure</c>
+/// (<c>expectedFailure</c>) must end with that error, its dump compared all the same.
+/// Regenerate goldens with <c>SimulatorBench fixtures</c>.
 /// </summary>
 public class FixtureCaseTests
 {
@@ -44,7 +45,8 @@ public class FixtureCaseTests
 
         var golden = VcdReader.ParseFile(variant!.ExpectedVcdPath);
         var (response, diff) = await CaseSimulation.RunAsync(new InProcessKmilaRunner(), c.Spec, variant, CaseSimulation.Read(variant.SourcePaths), golden);
-        Assert.Null(response.Error);
+        var unexpected = CaseSimulation.UnexpectedError(c.Spec, response.Error);
+        Assert.True(unexpected is null, $"{caseDir} [{languageId}]: {unexpected}");
         Assert.All(diff, d => Assert.True(d.Equal, $"{caseDir} [{languageId}] {d.Describe("golden", "kmila")}"));
     }
 }

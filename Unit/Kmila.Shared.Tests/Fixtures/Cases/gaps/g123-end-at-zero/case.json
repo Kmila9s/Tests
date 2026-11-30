@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g123-end-at-zero",
+  "title": "G123: std.env.stop at 0 fs",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324/g123_fin_omite_el_instante",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "A stop during the first instant leaves it out of the VCD entirely: GHDL dumps no value at all, not even the initial ones. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

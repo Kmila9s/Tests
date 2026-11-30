@@ -1,6 +1,7 @@
 using Kmila.Frontend;
 using Kmila.Shared.Services.Vcd;
 using Kmila.TestKit.Cases;
+using Kmila.TestKit.Reference;
 
 namespace Kmila.Shared.Tests.TestKit;
 
@@ -108,5 +109,52 @@ public class CaseModelTests
             Assert.Empty(KnownGaps.Load(path + ".missing"));
         }
         finally { File.Delete(path); }
+    }
+
+    /// <summary>A case that ends with <c>severity failure "boom"</c> (or, with null, one that ends without error).</summary>
+    private static CaseSpec Ending(string? failure) => new() { Id = "end", ExpectedFailure = failure };
+
+    [Fact]
+    public void Golden_OfARunWithoutError_IsItsDump_AndAFailedRunSaysWhy()
+    {
+        Assert.Equal((Golden, (string?)null), CaseSimulation.Golden(Ending(null), new ReferenceRun(true, Golden, "ok", 0)));
+        var (vcd, problem) = CaseSimulation.Golden(Ending(null), new ReferenceRun(false, Golden, "x.vhdl:3:5:@2ns:(assertion failure): boom", 1));
+        Assert.Null(vcd);
+        Assert.True(problem is not null && problem.Contains("exit=1") && problem.Contains("boom"),
+            $"a failed reference run must give its exit code and the end of its log; got: {problem}");
+    }
+
+    [Fact]
+    public void Golden_OfAnExpectedFailure_IsTheDumpWrittenBeforeIt()
+    {
+        var spec = Ending("boom");
+        Assert.Equal((Golden, (string?)null), CaseSimulation.Golden(spec, new ReferenceRun(false, Golden, "x.vhdl:3:5:@2ns:(assertion failure): boom", 1)));
+
+        // Each way the reference can disagree with the case names what was expected and what happened.
+        (ReferenceRun Run, string Says)[] wrong =
+        [
+            (new ReferenceRun(true, Golden, "ok", 0), "ended without error (exit 0)"),
+            (new ReferenceRun(false, Golden, "x.vhdl:9:1: bad syntax", 1), "failed otherwise (exit=1): x.vhdl:9:1: bad syntax"),
+            (new ReferenceRun(false, null, "boom", 1), "wrote no dump"),
+        ];
+        foreach (var (run, says) in wrong)
+        {
+            var (vcd, problem) = CaseSimulation.Golden(spec, run);
+            Assert.True(vcd is null && problem is not null && problem.Contains("\"boom\"") && problem.Contains(says),
+                $"reference exit={run.ExitCode}, log \"{run.Log}\": expected no golden and a problem saying \"{says}\"; got vcd={(vcd is null ? "null" : "set")}, problem={problem}");
+        }
+    }
+
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData(null, "boom at 2 ns", "Kmila failed: boom at 2 ns")]
+    [InlineData("boom", "severity failure at 2 ns, line 3: boom", null)]
+    [InlineData("boom", null, "expects the run to end with severity failure \"boom\", but Kmila ended without error")]
+    [InlineData("boom", "index (4) out of bounds", "expects severity failure \"boom\", but Kmila reported: index (4) out of bounds")]
+    public void UnexpectedError_IsNullOnlyWhenKmilaEndsAsTheCaseExpects(string? expected, string? error, string? says)
+    {
+        var problem = CaseSimulation.UnexpectedError(Ending(expected), error);
+        Assert.True(says is null ? problem is null : problem?.Contains(says) == true,
+            $"expectedFailure={expected ?? "null"}, Kmila error={error ?? "null"}: expected {(says is null ? "no problem" : $"a problem containing \"{says}\"")}; got {problem ?? "null"}");
     }
 }

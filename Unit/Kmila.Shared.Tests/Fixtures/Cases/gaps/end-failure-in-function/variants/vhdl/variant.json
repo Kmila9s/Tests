@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "fin_fn.vhdl"
+  ],
+  "top": "fin_fn",
+  "entity": "fin_fn"
+}

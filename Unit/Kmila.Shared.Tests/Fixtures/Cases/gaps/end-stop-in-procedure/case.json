@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-end-stop-in-procedure",
+  "title": "std.env.stop inside a procedure that waits",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324/fin_de_simulacion",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "std.env.stop called from a procedure after its waits ends the run successfully at that instant; the statements after the call never run. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

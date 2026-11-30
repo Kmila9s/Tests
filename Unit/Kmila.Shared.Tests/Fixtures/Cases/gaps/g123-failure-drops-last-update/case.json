@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "id": "gaps-g123-failure-drops-last-update",
+  "title": "G123: severity failure in a sensitive process in the cycle of an update",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324/g123_fin_omite_el_instante",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "GHDL does not dump the updates of the cycle in which the simulation ends: a failure in the process woken by n = 3 leaves n = 3 out of the VCD. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20,
+  "expectedFailure": "n reached 3 (sensitive process)"
+}

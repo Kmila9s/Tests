@@ -1,0 +1,26 @@
+$date
+  Sun Nov 29 18:52:23 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module env $end
+$upscope $end
+$scope module end_nocommit $end
+$var integer 32 ! n $end
+$var integer 32 " m $end
+$var integer 32 # k $end
+$upscope $end
+$enddefinitions $end
+#0
+b1 !
+b0 "
+b0 #
+#1000000
+b10 !
+#2000000

@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "fail_sensitive_after_update.vhdl"
+  ],
+  "top": "fail_sensitive_after_update",
+  "entity": "fail_sensitive_after_update"
+}

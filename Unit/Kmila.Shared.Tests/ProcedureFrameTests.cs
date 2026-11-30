@@ -14,13 +14,15 @@ namespace Kmila.Shared.Tests;
 // 153, 156) and the gap fixtures (g107–g109, recursion, two processes, LRM copy).
 public class ProcedureFrameTests
 {
-    private static TokenStream StreamFrom(string source)
+    private static List<Token> TokensOf(string source)
     {
         var tokenizer = new Tokenizer();
         tokenizer.ReadString(source);
         tokenizer.Evaluate();
-        return new TokenStream(tokenizer.GetDictionaryType());
+        return tokenizer.GetDictionaryType();
     }
+
+    private static TokenStream StreamFrom(string source) => new(TokensOf(source));
 
     private static ProcedureCallStatement Call(string text, HashSet<Variable> scope)
     {
@@ -31,7 +33,7 @@ public class ProcedureFrameTests
 
     private static FunctionDefinition Procedure(string name, string body, params ParameterDefinition[] formals)
     {
-        var def = new FunctionDefinition { Name = name, IsPure = false, BodyRaw = body, Parameters = [.. formals] };
+        var def = new FunctionDefinition { Name = name, IsPure = false, Body = TokensOf(body), Parameters = [.. formals] };
         FunctionRegistry.Instance.Register(def);
         return def;
     }

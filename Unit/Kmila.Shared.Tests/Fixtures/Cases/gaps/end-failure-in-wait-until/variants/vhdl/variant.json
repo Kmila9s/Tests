@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "env_fail_until.vhdl"
+  ],
+  "top": "env_fail_until",
+  "entity": "env_fail_until"
+}

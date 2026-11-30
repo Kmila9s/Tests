@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "id": "gaps-end-failure-in-function",
+  "title": "End of simulation inside a function used in an assignment",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324/fin_en_funcion",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "A severity failure inside a function called by a signal assignment ends the run at that instant; the assignment of that delta is not applied. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20,
+  "expectedFailure": "x reached 3"
+}
