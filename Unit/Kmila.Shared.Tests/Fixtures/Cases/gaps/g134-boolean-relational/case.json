@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g134-boolean-relational",
+  "title": "G134: relational operators between booleans",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "<, <=, >, >= are defined between booleans (an enumeration: false < true); Kmila stopped with an error. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

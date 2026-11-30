@@ -1,0 +1,35 @@
+$date
+  Mon Nov 30 11:34:26 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module bool_rel $end
+$var reg 1 ! a $end
+$var reg 1 " b $end
+$var reg 1 # lt $end
+$var reg 1 $ le $end
+$var reg 1 % gt $end
+$var reg 1 & ge $end
+$upscope $end
+$enddefinitions $end
+#0
+0!
+1"
+1#
+1$
+0%
+0&
+#5000000
+1!
+0#
+1&
