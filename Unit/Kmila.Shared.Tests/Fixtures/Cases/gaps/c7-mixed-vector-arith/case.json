@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c7-mixed-vector-arith",
+  "title": "C7: two instances with std_logic_signed and std_logic_unsigned",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "Two instances of entities whose architectures use std_logic_signed and std_logic_unsigned: each compares, adds and converts its std_logic_vector operands with its own package (the signedness is fixed when the operand is compiled, v3.2.5 C7). Must match GHDL 6.0.0 (-fsynopsys).",
+  "ports": [],
+  "durationNs": 20
+}

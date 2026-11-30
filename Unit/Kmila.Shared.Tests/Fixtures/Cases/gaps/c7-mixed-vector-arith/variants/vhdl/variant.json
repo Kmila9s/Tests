@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "mixed_arith.vhdl"
+  ],
+  "top": "mixed_arith",
+  "entity": "mixed_arith"
+}
