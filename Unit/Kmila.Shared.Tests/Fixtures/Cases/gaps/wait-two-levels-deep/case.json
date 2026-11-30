@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-wait-two-levels-deep",
+  "title": "A process that waits two calls deep",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v324",
+  "license": "project",
+  "fetchedAt": "2026-11-29",
+  "problemDescription": "A process without a sensitivity list that waits inside a procedure called by a procedure suspends there (it used to be reported as never suspending). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

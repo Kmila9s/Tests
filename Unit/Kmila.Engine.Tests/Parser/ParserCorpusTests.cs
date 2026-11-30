@@ -18,6 +18,18 @@ public class ParserCorpusTests
         // GAP-PAR-001 (test40.vhdl, underscores in x"3243_1DAC") closed in v3.0.4.
     };
 
+    /// <summary>
+    /// Corpus files GHDL 6 rejects at analysis: Kmila must reject them too, with the cause GHDL
+    /// names. v3.2.4 E (errors at analysis, as GHDL): test14.vhdl names a record field
+    /// <c>buffer</c>, a reserved word — GHDL: «test14.vhdl:38:9: an identifier is expected
+    /// instead of 'buffer'» and «test14.vhdl:264:19: identifier or "all" is expected after '.'».
+    /// Before v3.2.4 its procedure body was compiled only when called while simulating.
+    /// </summary>
+    public static readonly Dictionary<string, string> GhdlRejects = new()
+    {
+        ["test14.vhdl"] = "no field \"buffer\"",
+    };
+
     public static TheoryData<string> CorpusFiles()
     {
         var data = new TheoryData<string>();
@@ -38,6 +50,14 @@ public class ParserCorpusTests
             // Ratchet: a known gap must still fail. When it starts passing,
             // remove it from KnownGaps.
             Assert.ThrowsAny<Exception>(() => EngineFixture.Parse(path));
+            return;
+        }
+
+        if (GhdlRejects.TryGetValue(file, out var cause))
+        {
+            var error = Assert.ThrowsAny<Exception>(() => EngineFixture.Parse(path));
+            Assert.True(error.Message.Contains(cause, StringComparison.Ordinal),
+                $"{file}: GHDL rejects it; Kmila must say \"{cause}\", said \"{error.Message}\"");
             return;
         }
 

@@ -44,9 +44,12 @@ public class ExecutorTests
     [Fact]
     public async Task A_function_that_waits_is_an_error()
     {
-        // GHDL (analysis): function "f" must not contain wait statement, but calls pause.
-        var run = await RunAllowingEngineErrorAsync(Fixture("exec_fwait"), "exec_fwait", 5);
-        Assert.Contains("a function cannot wait", run.EngineError);
+        // GHDL (analysis): exec_fwait.vhdl:13:5: function "f" must not contain wait statement, but calls pause.
+        // v3.2.4 E (R2, told to the user): Kmila now rejects it at analysis too, at GHDL's line; before, the
+        // run failed when f was first called. The text the test pinned ("a function cannot wait") stays.
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => RunAllowingEngineErrorAsync(Fixture("exec_fwait"), "exec_fwait", 5));
+        Assert.True(error.Message.Contains("a function cannot wait", StringComparison.Ordinal) && error.Message.Contains("Line 13", StringComparison.Ordinal),
+            $"exec_fwait: expected R2 at line 13 (GHDL), got: {error.Message}");
     }
 
     [Fact]
@@ -55,6 +58,32 @@ public class ExecutorTests
         // G118. GHDL (analysis): process must not contain wait statement, but calls pause.
         var error = await Assert.ThrowsAnyAsync<Exception>(() => RunAllowingEngineErrorAsync(Fixture("exec_swait"), "exec_swait", 5));
         Assert.Contains("a process with a sensitivity list cannot contain a wait statement", error.ToString());
+    }
+
+    // v3.2.4 E: the LRM wait rules at analysis, each at the line GHDL 6 cites (repros in
+    // Documentacion/handoffs/repros_gaps_2026-11-16/v324/{r1_wait_directo,r1_wait_indirecto,r2_funcion_wait}).
+    [Theory]
+    [InlineData("exec_swait_direct", "wait statement not allowed in a process with a sensitivity list", 15)]
+    [InlineData("exec_swait_indirect", "but calls \"a_calls\", which has (indirectly) a wait statement", 26)]
+    [InlineData("exec_fwait_direct", "wait statement not allowed in a function subprogram (\"slow\")", 13)]
+    public async Task A_wait_rule_is_an_analysis_error_at_the_line_ghdl_cites(string design, string message, int line)
+    {
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => RunAllowingEngineErrorAsync(Fixture(design), design, 5));
+        Assert.True(error.Message.Contains(message, StringComparison.Ordinal) && error.Message.Contains($"Line {line}", StringComparison.Ordinal),
+            $"{design}: expected \"{message}\" at Line {line} (GHDL), got: {error.Message}");
+    }
+
+    [Fact]
+    public async Task A_process_without_list_or_wait_is_a_warning_at_analysis_and_an_error_when_simulated()
+    {
+        // GHDL: exec_nowait.vhdl:12:3: warning: infinite loop for this process without a wait statement.
+        var unit = Kmila.Frontend.Frontends.For(Kmila.Frontend.HdlLanguages.Vhdl).ParseSource(Fixture("exec_nowait"));
+        var warning = unit.Diagnostics.SingleOrDefault(d => d.Code == "PROCESS-NO-WAIT");
+        Assert.True(warning is { Severity: Parser.Models.DiagnosticSeverity.Warning, Line: 12 },
+            $"exec_nowait: expected a PROCESS-NO-WAIT warning at line 12, got [{string.Join("; ", unit.Diagnostics.Select(d => $"{d.Severity} {d.Code} L{d.Line}: {d.Message}"))}]");
+        var run = await RunAllowingEngineErrorAsync(Fixture("exec_nowait"), "exec_nowait", 5);
+        Assert.True(run.EngineError?.Contains("never suspends", StringComparison.Ordinal) == true,
+            $"exec_nowait simulated: expected \"never suspends\", got: {run.EngineError ?? "no error"}");
     }
 
     [Fact]
