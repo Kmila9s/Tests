@@ -241,4 +241,34 @@ public sealed class FrontendTests : IDisposable
         Assert.Null(unit.Error);
         Assert.NotNull(Assert.Single(unit.Entities, e => e.Name == "top").Architecture);
     }
+
+    [Fact]
+    public void What_the_parser_skips_reaches_the_diagnostics_at_its_line_and_name()
+    {
+        // v3.2.5 H: a construct the parser only stubs (a subtype, an attribute) is reported in the
+        // unit's diagnostics — the editor's markers and kmila check — placed on its name.
+        const string source = """
+            library ieee;
+            use ieee.std_logic_1164.all;
+            entity skipdemo is
+              port (a : in std_logic; y : out std_logic);
+            end entity;
+            architecture rtl of skipdemo is
+              subtype small_t is integer range 0 to 7;
+              signal s : std_logic;
+            begin
+              s <= a;
+              y <= s;
+            end architecture;
+            """;
+        var path = Write("skipdemo.vhdl", source);
+        var unit = Frontends.ForPath(path).AnalyzeEach([path]).Single().Unit;
+        Assert.True(unit.Error is null, $"the design should parse: {unit.Error}");
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("skipdemo.vhdl")));
+        var notice = unit.Diagnostics.SingleOrDefault(d => d.Code == "VHD-SUBTYPE-DROPPED");
+        Assert.True(notice is not null, $"expected one VHD-SUBTYPE-DROPPED diagnostic; the unit has:\n{shown}");
+        int expectedColumn = source.Split('\n')[6].IndexOf("small_t", StringComparison.Ordinal) + 1;
+        Assert.True(notice!.Severity == global::Parser.Models.DiagnosticSeverity.Info && notice.Line == 7 && notice.StartColumn == expectedColumn,
+            $"expected an info at 7:{expectedColumn} (on 'small_t'), got {notice.Severity} at {notice.Line}:{notice.StartColumn}\n{shown}");
+    }
 }
