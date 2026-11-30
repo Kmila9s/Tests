@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "g128.vhdl"
+  ],
+  "top": "s9_inline_function",
+  "entity": "s9_inline_function"
+}

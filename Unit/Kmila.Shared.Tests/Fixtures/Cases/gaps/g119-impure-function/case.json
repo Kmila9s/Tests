@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g119-impure-function",
+  "title": "G119: impure function",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v323",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "An impure function declared in the architecture (pure/impure qualifies the function that follows). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

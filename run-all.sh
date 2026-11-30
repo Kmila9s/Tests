@@ -24,6 +24,9 @@ step "shape: synthesis, resources and flow of every design, against the newest s
 SHAPE=$(ls $ROOT/Tests/baseline/*/shape.sha256 | sort | tail -1)
 dotnet run -c Release --no-build -- shape --skip shape-skip.tsv --check "$SHAPE"
 
+step "ffcheck: register bits of the synthesis fixtures equal ghdl synth's"
+dotnet run -c Release --no-build -- ffcheck --fixtures --strict
+
 step "practices: solutions, GHDL oracle (ratchet), starters"
 cd $ROOT/PracticeValidator
 dotnet run -c Release -p:TargetFrameworks=net10.0

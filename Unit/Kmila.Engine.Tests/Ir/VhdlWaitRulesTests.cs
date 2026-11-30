@@ -113,4 +113,29 @@ public class VhdlWaitRulesTests
             $"LRM 11.4: wait on the in/inout actuals (a, n), not the out actual y; got [{string.Join(", ", on)}], forever={wait.Forever}");
         Assert.True(follow.SourceLine == 49 && wait.SourceLine == 49, $"lines: process {follow.SourceLine}, wait {wait.SourceLine} (expected the call's, 49)");
     }
+
+    [Fact]
+    public void A_concurrent_call_that_never_waits_is_sensitive_only_to_its_inputs()
+    {
+        // G120-out (LRM 11.4): the equivalent process of `inv(a, y);` waits on the actuals of the
+        // in/inout formals only; waking on its own out actual made it run twice per change.
+        var unit = EngineFixture.AnalyzeSource("""
+            entity g120out is end entity;
+            architecture sim of g120out is
+              signal a, y : bit := '0';
+              procedure inv(signal i : in bit; signal o : out bit) is
+              begin
+                o <= not i;
+              end procedure;
+            begin
+              inv(a, y);
+            end architecture;
+            """);
+        unit.ThrowIfFailed();
+        var design = unit.IrOf(unit.Entities.Single(e => e.Name == "g120out"));
+        var call = design.Processes.Single(p => p.Origin == IrProcessOrigin.Equivalent);
+        var on = call.Sensitivity.Select(s => s.Name).OrderBy(n => n).ToList();
+        Assert.True(call.SensitivityKind != IrSensitivityKind.Wait && on.SequenceEqual(["a"]),
+            $"inv(a, y): expected sensitivity on the in actual [a] only, got {call.SensitivityKind} on [{string.Join(", ", on)}]");
+    }
 }

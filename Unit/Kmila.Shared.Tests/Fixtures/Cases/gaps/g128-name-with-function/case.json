@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g128-name-with-function",
+  "title": "G128: identifiers that contain function",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "An entity and signals whose names contain the word function, with a real function. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

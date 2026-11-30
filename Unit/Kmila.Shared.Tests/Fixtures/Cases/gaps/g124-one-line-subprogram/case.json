@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g124-one-line-subprogram",
+  "title": "G124: subprogram and process on one line",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "A procedure and a process each written on a single line inside the architecture. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
