@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "index_result.vhdl"
+  ],
+  "top": "index_result",
+  "entity": "index_result"
+}

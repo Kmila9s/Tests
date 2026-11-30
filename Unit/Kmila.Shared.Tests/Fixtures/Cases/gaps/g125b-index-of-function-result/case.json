@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g125b-index-of-function-result",
+  "title": "G125b: an index on the result of a function returning a constrained subtype",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "f(a)(i) reads element i of the function result (indexed by the return subtype range); Kmila stopped with an internal Malformed expression error. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
