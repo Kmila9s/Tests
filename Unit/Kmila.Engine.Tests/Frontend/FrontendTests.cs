@@ -271,4 +271,36 @@ public sealed class FrontendTests : IDisposable
         Assert.True(notice!.Severity == global::Parser.Models.DiagnosticSeverity.Info && notice.Line == 7 && notice.StartColumn == expectedColumn,
             $"expected an info at 7:{expectedColumn} (on 'small_t'), got {notice.Severity} at {notice.Line}:{notice.StartColumn}\n{shown}");
     }
+
+    [Fact]
+    public void A_call_no_overload_accepts_is_an_analysis_error_listing_the_candidates()
+    {
+        // G110 (v3.2.5): dbl(integer) and dbl(std_logic_vector) exist; dbl(true) matches neither.
+        const string source = """
+            library ieee;
+            use ieee.std_logic_1164.all;
+            entity g110x is
+            end entity;
+            architecture sim of g110x is
+              function dbl(x : integer) return integer is
+              begin
+                return 2 * x;
+              end function;
+              function dbl(x : std_logic_vector(3 downto 0)) return std_logic_vector is
+              begin
+                return x(2 downto 0) & '0';
+              end function;
+              signal n : integer := 0;
+            begin
+              n <= dbl(true);
+            end architecture;
+            """;
+        var path = Write("g110x.vhdl", source);
+        var unit = Frontends.ForPath(path).AnalyzeEach([path]).Single().Unit;
+        Assert.True(unit.Error is not null, "dbl(true) should be rejected: no overload takes a boolean");
+        string message = unit.Error!.Message;
+        Assert.True(message.Contains("no function \"dbl\" takes", StringComparison.Ordinal) && message.Contains("dbl(INTEGER)", StringComparison.Ordinal)
+                    && message.Contains("dbl(STD_LOGIC_VECTOR)", StringComparison.Ordinal),
+            $"the error should name the call and both declared overloads; it says: {message}");
+    }
 }
