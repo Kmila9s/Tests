@@ -35,8 +35,6 @@ public static class NestedIEEECallTests
             ("Runtime: to_integer(unsigned('01010101')) == 85",       Test_RuntimeToIntegerUnsigned),
             ("Runtime: to_integer(unsigned('00000000')) == 0",        Test_RuntimeZero),
             ("Runtime: to_integer(unsigned('11111111')) == 255",      Test_RuntimeMax),
-            ("Synth: nested call produces wired cell graph",          Test_SynthNestedWiring),
-            ("Synth: triple-nested resize(unsigned(addr), 16)",       Test_SynthTripleNested),
             ("ShouldDefer: type-name overloads now deferred",         Test_TypeNamesDeferred),
         };
 
@@ -137,84 +135,6 @@ public static class NestedIEEECallTests
         if (int.TryParse(executed.Value?.ToString(), out int parsed)) return parsed;
         return -1;
     }
-
-    // ---- Synth side -----------------------------------------------------
-
-    private static bool Test_SynthNestedWiring()
-    {
-        // Build the DeferredFunction tree by hand (the parser test above
-        // already proves the parser produces it correctly) and check the
-        // resulting cell graph topology.
-        var addr = MkSig("addr", "01010101");
-        var idx  = new Variable("idx", 0, DATATYPES.INTEGER);
-        var inner = new DeferredFunction("unsigned",
-            new object[] { addr },
-            DATATYPES.STD_LOGIC_VECTOR,
-            new HashSet<Variable> { addr });
-        var outer = new DeferredFunction("to_integer",
-            new object[] { inner },
-            DATATYPES.INTEGER,
-            new HashSet<Variable> { addr });
-
-        var ctx = new SynthesisContext("test_entity");
-        ctx.AddPort(addr);
-        var outNet = ctx.GetOrCreateNet("idx", NetKind.Bus, 32, NetOrigin.Signal);
-        // Carrier text references only declared names; items are injected below.
-        var op = new Operation(addr.Name, new HashSet<Variable> { addr, idx });
-        OperationItems.Replace(op, new object[] { outer });
-        ConcurrentAssignSynthesizer.SynthesizeInto(op, outNet, ctx);
-        var nl = ctx.Build();
-
-        // Expect both cells: a BUF (the unsigned cast) and a TO_INTEGER
-        // (the outer call). The BUF's output net id must match one of the
-        // TO_INTEGER's input pins.
-        var buf = nl.Cells.FirstOrDefault(c => c.Kind == CellKind.BUF
-                                            && c.Attrs is not null
-                                            && c.Attrs.TryGetValue("Cast", out var cast)
-                                            && cast == "unsigned");
-        var toInt = nl.Cells.FirstOrDefault(c => c.Kind == CellKind.TO_INTEGER);
-        if (buf is null || toInt is null) return false;
-        var bufOutId  = buf.Outputs[0].NetId;
-        var toIntInId = toInt.Inputs[0].NetId;
-        return bufOutId == toIntInId;
-    }
-
-    private static bool Test_SynthTripleNested()
-    {
-        // resize(unsigned(addr), 16) — three levels:
-        //   resize ( unsigned ( addr ) , 16 )
-        // Cell graph: BUF (cast) → RESIZE
-        var addr = MkSig("addr", "0101", width: 4);
-        var widen= new Variable("widen", 0, DATATYPES.STD_LOGIC_VECTOR, 16);
-
-        var inner = new DeferredFunction("unsigned",
-            new object[] { addr },
-            DATATYPES.STD_LOGIC_VECTOR,
-            new HashSet<Variable> { addr });
-        var widthNet = new Variable("wdummy", 16, DATATYPES.INTEGER);
-        var outer = new DeferredFunction("resize",
-            new object[] { inner, 16 },
-            DATATYPES.STD_LOGIC_VECTOR,
-            new HashSet<Variable> { addr });
-
-        var ctx = new SynthesisContext("test_entity");
-        ctx.AddPort(addr);
-        var outNet = ctx.GetOrCreateNet("widen", NetKind.Bus, 16, NetOrigin.Signal);
-        var op = new Operation(addr.Name, new HashSet<Variable> { addr });
-        OperationItems.Replace(op, new object[] { outer });
-        ConcurrentAssignSynthesizer.SynthesizeInto(op, outNet, ctx);
-        var nl = ctx.Build();
-
-        bool hasBuf    = nl.Cells.Any(c => c.Kind == CellKind.BUF
-                                        && c.Attrs is not null
-                                        && c.Attrs.TryGetValue("Cast", out var v)
-                                        && v == "unsigned");
-        bool hasResize = nl.Cells.Any(c => c.Kind == CellKind.RESIZE);
-        return hasBuf && hasResize;
-    }
-
-    // ---- ShouldDefer policy --------------------------------------------
-
     private static bool Test_TypeNamesDeferred()
     {
         return DeferredFunction.ShouldDefer("unsigned")

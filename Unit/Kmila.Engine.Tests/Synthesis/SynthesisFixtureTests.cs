@@ -11,17 +11,25 @@ namespace Kmila.Engine.Tests.Synthesis;
 /// </summary>
 internal static class SynthFixture
 {
-    /// <summary>The entity <paramref name="top"/> of <c>Fixtures/Synthesis/<paramref name="file"/></c>.</summary>
-    public static Entity Entity(string file, string top)
+    /// <summary>The entity <paramref name="top"/> of <c>Fixtures/Synthesis/<paramref name="file"/></c>, with its parse.</summary>
+    public static (Kmila.Frontend.ParsedUnit Unit, Entity Entity) Unit(string file, string top)
     {
         var unit = EngineFixture.Parse(EngineFixture.FixturePath("Synthesis", file));
-        return unit.Entities.SingleOrDefault(e => e.Name.Equals(top, StringComparison.OrdinalIgnoreCase))
+        var entity = unit.Entities.SingleOrDefault(e => e.Name.Equals(top, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException(
                 $"Fixtures/Synthesis/{file}: no entity '{top}' (found: {string.Join(", ", unit.Entities.Select(e => e.Name))})");
+        return (unit, entity);
     }
 
-    /// <summary>The synthesized netlist of <paramref name="top"/>.</summary>
-    public static Netlist Netlist(string file, string top) => Synthesizer.Synthesize(Entity(file, top));
+    /// <summary>The entity <paramref name="top"/> of <c>Fixtures/Synthesis/<paramref name="file"/></c>.</summary>
+    public static Entity Entity(string file, string top) => Unit(file, top).Entity;
+
+    /// <summary>The synthesized netlist of <paramref name="top"/> (from the IR, v3.2.4 G).</summary>
+    public static Netlist Netlist(string file, string top)
+    {
+        var (unit, entity) = Unit(file, top);
+        return Synthesizer.Synthesize(unit.IrOf(entity));
+    }
 
     /// <summary>The resource estimate of <paramref name="top"/>.</summary>
     public static Resources Resources(string file, string top) => Entity(file, top).ResourceUsage;
@@ -95,7 +103,7 @@ public class SynthesisFixtureTests
         SynthFixture.Expect(4, r.FlipFlops, "flip-flops of the internal 4-bit register r (ghdl synth: 4)", "r2_ff_internal", SynthFixture.Describe(r));
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void R4_wait_until_rising_edge_is_a_register()
     {
         var n = SynthFixture.Netlist("r4_wait_until.vhdl", "r4_wait_until");
@@ -126,14 +134,14 @@ public class SynthesisFixtureTests
         SynthFixture.Expect(0, r.ClockDomains, "clock domains without any edge", "r7_clock_by_name", SynthFixture.Describe(r));
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S2_the_event_idiom_is_a_rising_edge()
     {
         var n = SynthFixture.Netlist("s2_event.vhdl", "s2_event");
         SynthFixture.Expect(4, SynthFixture.DffBits(n), "register bits of `clk'event and clk = '1'` (ghdl synth: 4)", "s2_event", SynthFixture.Describe(n));
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S3_an_enable_next_to_the_edge_holds_the_value()
     {
         var n = SynthFixture.Netlist("s3_enable.vhdl", "s3_enable");
@@ -143,7 +151,7 @@ public class SynthesisFixtureTests
             "a MUX selected by en (q holds its value when en = '0')", "s3_enable", SynthFixture.Describe(n));
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S5_case_on_an_expression_a_slice_and_a_constant_is_a_multiplexer()
     {
         var n = SynthFixture.Netlist("s5_case_expr.vhdl", "s5_case_expr");
@@ -155,7 +163,7 @@ public class SynthesisFixtureTests
         }
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S6_the_selector_keeps_its_width()
     {
         var n = SynthFixture.Netlist("s6_select_width.vhdl", "s6_select_width");
@@ -169,7 +177,7 @@ public class SynthesisFixtureTests
             }
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S7_a_conditional_assignment_synthesizes_the_same_way_every_time()
     {
         static string Names() => string.Join(",", SynthFixture.Netlist("s7_conditional.vhdl", "s7_conditional").Nets.Select(x => x.Name));
@@ -177,7 +185,7 @@ public class SynthesisFixtureTests
         SynthFixture.Holds(first == second, "the same net names in two syntheses", "s7_conditional", $"first:  {first}\nsecond: {second}");
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S8_the_multiplication_feeds_the_addition()
     {
         var n = SynthFixture.Netlist("s8_precedence.vhdl", "s8_precedence");
@@ -189,7 +197,7 @@ public class SynthesisFixtureTests
             "the MUL output to be an input of the ADD (b * c binds tighter than +)", "s8_precedence", SynthFixture.Describe(n));
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S11_concurrent_assignments_in_a_generate_are_synthesized()
     {
         var n = SynthFixture.Netlist("s11_arch_generate.vhdl", "s11_arch_generate");
@@ -197,7 +205,7 @@ public class SynthesisFixtureTests
         SynthFixture.Expect(4, n.Cells.Count(c => c.Kind == CellKind.XOR), "XOR cells, one per generated copy", "s11_arch_generate", SynthFixture.Describe(n));
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S12_a_sequential_conditional_assignment_is_a_multiplexer()
     {
         var n = SynthFixture.Netlist("s12_seq_conditional.vhdl", "s12_seq_conditional");
@@ -205,7 +213,7 @@ public class SynthesisFixtureTests
         SynthFixture.Holds(n.Cells.Any(c => c.Kind == CellKind.MUX), "a MUX for `y <= a when s = '1' else b`", "s12_seq_conditional", SynthFixture.Describe(n));
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S14_variables_of_the_same_name_in_two_processes_do_not_share_a_net()
     {
         var n = SynthFixture.Netlist("s14_homonymous_vars.vhdl", "s14_homonymous_vars");
@@ -216,7 +224,7 @@ public class SynthesisFixtureTests
             "s14_homonymous_vars", SynthFixture.Describe(n));
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S15_concatenation_adds_the_widths()
     {
         var n = SynthFixture.Netlist("s15_concat.vhdl", "s15_concat");
@@ -227,12 +235,34 @@ public class SynthesisFixtureTests
             SynthFixture.Holds(inputs.Contains(SynthFixture.Net(n, part).Id), $"{part} to feed the concatenation", "s15_concat", SynthFixture.Describe(n));
     }
 
-    [Fact(Skip = G)]
+    [Fact]
     public void S16_a_large_alu_synthesizes_in_bounded_time()
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var n = SynthFixture.Netlist("s16_alu_memory.vhdl", "ALU");
         SynthFixture.Holds(sw.Elapsed < TimeSpan.FromSeconds(10), $"synthesis within 10 s (took {sw.Elapsed.TotalSeconds:0.0} s)", "s16_alu_memory/ALU", SynthFixture.Describe(n));
         SynthFixture.Holds(n.Cells.Count < 100_000, $"fewer than 100 000 cells (got {n.Cells.Count})", "s16_alu_memory/ALU", SynthFixture.Describe(n));
+    }
+
+    [Fact]
+    public void S1_branches_before_the_clock_edge_are_asynchronous_controls()
+    {
+        var n = SynthFixture.Netlist("s1_async_set_reset.vhdl", "s1_async_set_reset");
+        SynthFixture.Holds(!n.Cells.Any(c => c.Kind == CellKind.BLACKBOX_PROCESS), "no black-box process (reset and set before the edge)", "s1_async_set_reset", SynthFixture.Describe(n));
+        SynthFixture.Expect(4, SynthFixture.DffBits(n), "register bits (ghdl synth: one 4-bit $adff)", "s1_async_set_reset", SynthFixture.Describe(n));
+    }
+
+    [Fact]
+    public void S9_a_function_with_an_early_return_in_a_loop_is_inlined()
+    {
+        var n = SynthFixture.Netlist("s9_inline_function.vhdl", "s9_inline_fn");
+        SynthFixture.Holds(!n.Diagnostics.Any(d => d.Kind == "UserFunctionBlackBox"), "first_one inlined at both calls (no opaque constant)", "s9_inline_function", SynthFixture.Describe(n));
+        SynthFixture.Expect(0, SynthFixture.DffBits(n), "register bits (ghdl synth: none)", "s9_inline_function", SynthFixture.Describe(n));
+        foreach (var output in new[] { "ya", "yb" })
+        {
+            var driver = SynthFixture.Driver(n, SynthFixture.Net(n, output));
+            var source = n.Nets.Single(x => x.Id == driver.Inputs[0].NetId);
+            SynthFixture.Holds(source.Origin != NetOrigin.Constant, $"{output} driven by logic, not by a constant ({source.Name})", "s9_inline_function", SynthFixture.Describe(n));
+        }
     }
 }
