@@ -56,4 +56,37 @@ public class EngineErrorReportingTests
         var response = await SimulateAsync(TestDesigns.AndGate);
         Assert.Null(response.Error);
     }
+
+    [Fact]
+    public async Task A_syntax_error_is_a_422_with_its_line()
+    {
+        var root = Directory.CreateTempSubdirectory("kmila-api-").FullName;
+        try
+        {
+            var store = new SandboxProjectStore(root);
+            var project = store.Create("syntax-error", retain: false);
+            project.WriteFile("design.vhdl", "entity e is\nend entity;\narchitecture rtl of e is\n  signal a : bit;\nbegin\n  x <= a;\nend architecture;\n");
+            var response = await SimulationApiHandlers.SimulateAsync(new SimulateRequest { ProjectId = project.Id, Duration = 10, TimeScale = "NS" },
+                new HeadlessSimulator(store), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+            var error = System.Text.Json.JsonSerializer.Deserialize<ApiError>(response.Body);
+            Assert.True(response.StatusCode == 422 && error is { Error: "design_error", Line: 6 },
+                $"x <= a with no x (line 6): expected 422 design_error at line 6 (as kmila check), got {response.StatusCode} {error?.Error} line {error?.Line}: {error?.Detail}");
+            Assert.True(error!.Detail!.Contains("no declaration for \"x\""), $"the detail should say what is wrong; got {error.Detail}");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void A_missing_project_names_the_id_it_looked_for()
+    {
+        var root = Directory.CreateTempSubdirectory("kmila-api-").FullName;
+        try
+        {
+            var response = SimulationApiHandlers.DeleteProject("no-such-id", new SandboxProjectStore(root));
+            var error = System.Text.Json.JsonSerializer.Deserialize<ApiError>(response.Body);
+            Assert.True(response.StatusCode == 404 && error?.Detail?.Contains("no-such-id") == true,
+                $"expected 404 naming the id \"no-such-id\"; got {response.StatusCode}: {error?.Detail}");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }
