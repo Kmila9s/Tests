@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "genlocal_tb.vhdl"
+  ],
+  "top": "genlocal_tb",
+  "entity": "genlocal_tb"
+}
