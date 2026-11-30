@@ -169,11 +169,86 @@ public class VhdlDesignAdapterTests
         Assert.Null(ir.ResolvePort("cnt"));   // a body signal is not a port
     }
 
+    // v3.2.4 D4 (contract decided in PLAN_2026-11-29_v324_sintesis_sobre_ir, told to the user): a unit
+    // without an architecture lowers to its interface instead of throwing; simulating it is the error.
     [Fact]
-    public void A_unit_without_architecture_cannot_be_lowered()
+    public void A_unit_without_architecture_lowers_to_its_interface()
     {
         var unit = EngineFixture.AnalyzeSource("entity lonely is port (a : in bit); end entity;");
         var lonely = Assert.Single(unit.Entities);
-        Assert.Throws<InvalidOperationException>(() => VhdlDesignAdapter.From(lonely));
+        var ir = VhdlDesignAdapter.From(lonely);
+        Assert.True(!ir.HasBody && ir.BodyName is null && ir.Processes.Count == 0 && ir.Instances.Count == 0,
+            $"interface-only design: HasBody={ir.HasBody}, body '{ir.BodyName}', {ir.Processes.Count} processes, {ir.Instances.Count} instances");
+        Assert.True(ir.Ports.Select(p => p.Name).SequenceEqual(["a"]), $"ports: [{string.Join(", ", ir.Ports.Select(p => p.Name))}]");
+        var e = Assert.Throws<InvalidOperationException>(() => new Interpreter.Services.DeltaCycleEngine().Initialize(ir));
+        Assert.True(e.Message.Contains("has no architecture", StringComparison.Ordinal), $"simulating it: {e.Message}");
+    }
+
+    [Fact]
+    public void A_design_is_described_once()
+    {
+        var (unit, ir) = Lower();
+        var top = unit.Entities.Single(e => e.Architecture != null);
+        Assert.Same(ir, VhdlDesignAdapter.From(top, unit.LineMap));
+        Assert.True(ir.BodyName == "rtl" && ir.HasBody, $"body: '{ir.BodyName}', HasBody={ir.HasBody}");
+    }
+
+    [Fact]
+    public void Objects_describe_memories_and_constants()
+    {
+        var (_, ir) = Lower();
+        var mem = Obj(ir.Signals, "mem");
+        Assert.True(mem.ElementWidth == 8 && mem.Length == 4, $"mem (array 0 to 3 of 8 bits): element {mem.ElementWidth}, length {mem.Length}");
+        var k = Obj(ir.Signals, "K");
+        Assert.True(k.Kind == IrObjectKind.Constant && k.StaticValue == "3", $"constant K := 3: kind {k.Kind}, value '{k.StaticValue}'");
+        Assert.True(Obj(ir.Generics, "N").StaticValue == "4", $"generic N := 4: value '{Obj(ir.Generics, "N").StaticValue}'");
+    }
+
+    private const string Hierarchy = """
+        library ieee;
+        use ieee.std_logic_1164.all;
+        entity leaf is
+          generic (W : integer := 2);
+          port (d : in std_logic_vector(3 downto 0); e : in std_logic; q : out std_logic; r : out std_logic);
+        end entity;
+        architecture rtl of leaf is begin q <= d(0) and e; r <= e; end architecture;
+        library ieee;
+        use ieee.std_logic_1164.all;
+        entity top is port (x : in std_logic_vector(3 downto 0); a, b : in std_logic; y : out std_logic); end entity;
+        architecture rtl of top is
+          component leaf
+            generic (W : integer := 2);
+            port (d : in std_logic_vector(3 downto 0); e : in std_logic; q : out std_logic; r : out std_logic);
+          end component;
+          signal s : std_logic_vector(3 downto 0);
+        begin
+          u1 : leaf generic map (W => 3) port map (d => x, e => a and b, q => s(1), r => open);
+          u2 : entity work.leaf(rtl) port map (x, b, y, open);
+        end architecture;
+        """;
+
+    [Fact]
+    public void Instances_describe_their_maps()
+    {
+        var unit = EngineFixture.AnalyzeSource(Hierarchy);
+        unit.ThrowIfFailed();
+        var top = unit.IrOf(unit.Entities.Single(e => e.Name == "top"));
+        Assert.True(top.Instances.Select(i => i.Label).SequenceEqual(["u1", "u2"]), $"instances: [{string.Join(", ", top.Instances.Select(i => i.Label))}]");
+        var (u1, u2) = (top.Instances[0], top.Instances[1]);
+        Assert.True(u1.Unit == "leaf" && u1.SourceLine == 18, $"u1: unit '{u1.Unit}', line {u1.SourceLine}");
+        Assert.True(u1.Generics.Single() is { FormalName: "W", Actual.Kind: IrActualKind.Expression }, $"u1 generic map: {u1.Generics.Single()}");
+        var ports = u1.Ports;
+        Assert.True(ports[0].Actual is { Kind: IrActualKind.Object, Signal.Name: "x" }, $"d => x: {ports[0].Actual}");
+        Assert.True(ports[1].Actual is { Kind: IrActualKind.Expression, Value: Interpreter.Ir.Expressions.IrBinary }, $"e => a and b: {ports[1].Actual}");
+        Assert.True(ports[2].Actual is { Kind: IrActualKind.Object, Signal.Name: "s", Value: Interpreter.Ir.Expressions.IrIndex }, $"q => s(1): {ports[2].Actual}");
+        Assert.True(ports[3].Actual.Kind == IrActualKind.Open, $"r => open: {ports[3].Actual}");
+        Assert.True(u2.Architecture == "rtl" && u2.Ports.All(p => p.Formal is null), $"u2: arch '{u2.Architecture}', formals [{string.Join(", ", u2.Ports.Select(p => p.Formal))}]");
+
+        var leaf = unit.IrOf(unit.Entities.Single(e => e.Name == "leaf"));
+        var bound = u2.Bind(leaf);
+        Assert.True(bound.Select(b => (b.Formal.Name, b.Actual.Kind)).SequenceEqual(
+            [("d", IrActualKind.Object), ("e", IrActualKind.Object), ("q", IrActualKind.Object), ("r", IrActualKind.Open)]),
+            $"u2 bound by position: [{string.Join(", ", bound.Select(b => $"{b.Formal.Name}={b.Actual.Kind}"))}]");
+        Assert.True(u1.BindGenerics(leaf).Single() is { Formal.Name: "W", Actual.Text: "3" }, $"u1 generics bound: {u1.BindGenerics(leaf).Single()}");
     }
 }

@@ -33,7 +33,7 @@ public class ProcedureFrameTests
 
     private static FunctionDefinition Procedure(string name, string body, params ParameterDefinition[] formals)
     {
-        var def = new FunctionDefinition { Name = name, IsPure = false, Body = TokensOf(body), Parameters = [.. formals] };
+        var def = new FunctionDefinition { Name = name, IsFunction = false, Body = TokensOf(body), Parameters = [.. formals] };
         FunctionRegistry.Instance.Register(def);
         return def;
     }
