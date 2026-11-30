@@ -31,8 +31,12 @@ internal static class SynthFixture
         return Synthesizer.Synthesize(unit.IrOf(entity));
     }
 
-    /// <summary>The resource estimate of <paramref name="top"/>.</summary>
-    public static Resources Resources(string file, string top) => Entity(file, top).ResourceUsage;
+    /// <summary>The resource estimate of <paramref name="top"/> with what it instantiates (from its netlist, v3.2.4 H).</summary>
+    public static ResourceUsage Resources(string file, string top)
+    {
+        var (unit, entity) = Unit(file, top);
+        return Kmila.Frontend.DesignHierarchy.Of(Kmila.Frontend.Frontends.For(Kmila.Frontend.HdlLanguages.Vhdl), unit).HierarchicalOf(unit.IrOf(entity));
+    }
 
     /// <summary>The bits of the netlist's registers.</summary>
     public static int DffBits(Netlist n) => n.Cells.Where(c => c.Kind == CellKind.DFF)
@@ -60,7 +64,7 @@ internal static class SynthFixture
         $"register bits {DffBits(n)}, diagnostics [{string.Join(" | ", n.Diagnostics.Select(d => $"{d.Severity} {d.Kind}: {d.Message}"))}]";
 
     /// <summary>A resource estimate in one line.</summary>
-    public static string Describe(Resources r) =>
+    public static string Describe(ResourceUsage r) =>
         $"FF={r.FlipFlops} LUT={r.LUTs} DSP={r.DSPSlices} BRAM={r.BRAMBlocks} IO={r.IOPins} clocks={r.ClockDomains} [{string.Join(",", r.ClockSignals)}]";
 
     /// <summary>Fails with the fixture, what was measured, expected and actual values and the details.</summary>
@@ -79,16 +83,14 @@ internal static class SynthFixture
 
 /// <summary>
 /// Known synthesis, resource and flow bugs (v3.2.4 plan, table «Bugs que se arreglan al
-/// migrar»), each with its fixture and the correct value. Skipped until the sub-stage that
-/// fixes it: G (synthesis on the IR) or H (resources from the netlist). Register counts agree
-/// with <c>ghdl synth</c> (<c>SimulatorBench ffcheck</c>).
+/// migrar»), each with its fixture and the correct value: fixed by G (synthesis on the IR) and
+/// H (resources from the netlist). Register counts agree with <c>ghdl synth</c>
+/// (<c>SimulatorBench ffcheck</c>).
 /// </summary>
 public class SynthesisFixtureTests
 {
-    private const string G = "v3.2.4 G: synthesis on the IR";
-    private const string H = "v3.2.4 H: resources from the netlist";
 
-    [Fact(Skip = H)]
+    [Fact]
     public void R1_luts_count_every_branch()
     {
         var r = SynthFixture.Resources("r1_lut_branches.vhdl", "r1_lut_branches");
@@ -96,11 +98,19 @@ public class SynthesisFixtureTests
             "r1_lut_branches", SynthFixture.Describe(r));
     }
 
-    [Fact(Skip = H)]
+    [Fact]
     public void R2_an_internal_register_is_flip_flops()
     {
         var r = SynthFixture.Resources("r2_ff_internal.vhdl", "r2_ff_internal");
         SynthFixture.Expect(4, r.FlipFlops, "flip-flops of the internal 4-bit register r (ghdl synth: 4)", "r2_ff_internal", SynthFixture.Describe(r));
+    }
+
+    [Fact]
+    public void R3_a_registered_comparison_is_one_flip_flop()
+    {
+        var r = SynthFixture.Resources("r3_comparison.vhdl", "r3_comparison");
+        SynthFixture.Expect(1, r.FlipFlops, "flip-flops of the boolean register lt <= a < b (ghdl synth: 1)", "r3_comparison", SynthFixture.Describe(r));
+        SynthFixture.Expect(1, r.ClockDomains, "clock domains (clk)", "r3_comparison", SynthFixture.Describe(r));
     }
 
     [Fact]
@@ -110,14 +120,14 @@ public class SynthesisFixtureTests
         SynthFixture.Expect(8, SynthFixture.DffBits(n), "register bits after `wait until rising_edge(clk)` (ghdl synth: 8)", "r4_wait_until", SynthFixture.Describe(n));
     }
 
-    [Fact(Skip = H)]
+    [Fact]
     public void R5_generated_registers_count()
     {
         var r = SynthFixture.Resources("r5_generate_ffs.vhdl", "r5_generate_ffs");
         SynthFixture.Expect(8, r.FlipFlops, "flip-flops of four generated 2-bit registers (ghdl synth: 8)", "r5_generate_ffs", SynthFixture.Describe(r));
     }
 
-    [Fact(Skip = H)]
+    [Fact]
     public void R6_block_ram_counts_used_memories_not_types()
     {
         var unused = SynthFixture.Resources("r6_bram.vhdl", "r6_unused_type");
@@ -126,7 +136,7 @@ public class SynthesisFixtureTests
         SynthFixture.Expect(1.0, ram.BRAMBlocks, "18 Kb blocks of a used 1024 × 18 memory", "r6_ram", SynthFixture.Describe(ram));
     }
 
-    [Fact(Skip = H)]
+    [Fact]
     public void R7_a_signal_named_clk_without_an_edge_is_no_clock()
     {
         var r = SynthFixture.Resources("r7_clock_by_name.vhdl", "r7_clock_by_name");

@@ -83,6 +83,36 @@ public class SynthesisTests
     }
 
     [Fact]
+    public void Statements_after_the_clocked_if_read_the_registers()
+    {
+        // bench 052 (piso): Qt is the 4-bit register, Q <= Qt(3) after the if is a wire (ghdl synth: 4).
+        var n = Ports("clk, din : in std_logic; q : out std_logic",
+            "process (clk) begin if rising_edge(clk) then qt <= qt(2 downto 0) & din; end if; q <= qt(3); end process;",
+            "signal qt : std_logic_vector(3 downto 0) := \"0000\";");
+        Assert.True(SynthFixture.DffBits(n) == 4, $"register bits of qt (q is read after the if: a wire): expected 4, got {SynthFixture.DffBits(n)}.\n{SynthFixture.Describe(n)}");
+        None(n, CellKind.BLACKBOX_PROCESS, "a clocked if followed by an assignment");
+    }
+
+    [Fact]
+    public void A_variable_read_after_the_clocked_if_is_a_register()
+    {
+        // bench 004 (DFF): tmp1 := D under the edge, Q <= tmp1 after it: tmp1 keeps its value between edges (ghdl synth: 1).
+        var n = Ports("clk, d : in std_logic; q : out std_logic",
+            "process (clk) variable tmp1 : std_logic := '0'; begin if rising_edge(clk) then tmp1 := d; end if; q <= tmp1; end process;");
+        Assert.True(SynthFixture.DffBits(n) == 1, $"register bits of tmp1: expected 1, got {SynthFixture.DffBits(n)}.\n{SynthFixture.Describe(n)}");
+    }
+
+    [Fact]
+    public void A_signal_written_inside_and_outside_the_edge_is_a_black_box_with_the_reason()
+    {
+        var n = Ports("clk, d : in std_logic; q : out std_logic",
+            "process (clk) begin q <= '0'; if rising_edge(clk) then q <= d; end if; end process;");
+        Has(n, CellKind.BLACKBOX_PROCESS, 1, "q written before and inside the clocked if");
+        Assert.True(n.Diagnostics.Any(d => d.Message.Contains("written inside and outside the clock edge")),
+            $"the black box says why (q written inside and outside the clock edge).\n{SynthFixture.Describe(n)}");
+    }
+
+    [Fact]
     public void A_combinational_process_is_logic_not_a_black_box()
     {
         var n = Ports("a : in std_logic; y : out std_logic", "process (a) begin y <= not a; null; end process;");
