@@ -273,9 +273,11 @@ public sealed class FrontendTests : IDisposable
     }
 
     [Fact]
-    public void A_call_no_overload_accepts_is_an_analysis_error_listing_the_candidates()
+    public void A_call_no_overload_accepts_runs_and_says_GHDL_rejects_it_listing_the_candidates()
     {
-        // G110 (v3.2.5): dbl(integer) and dbl(std_logic_vector) exist; dbl(true) matches neither.
+        // G110 + rule 26 (v3.2.5): dbl(integer) and dbl(std_logic_vector) exist; dbl(true) matches
+        // neither. GHDL: «no overloaded function found matching "dbl"»; Kmila runs the last one of
+        // the call's arity and says so (an error only for the strict validator).
         const string source = """
             library ieee;
             use ieee.std_logic_1164.all;
@@ -297,10 +299,15 @@ public sealed class FrontendTests : IDisposable
             """;
         var path = Write("g110x.vhdl", source);
         var unit = Frontends.ForPath(path).AnalyzeEach([path]).Single().Unit;
-        Assert.True(unit.Error is not null, "dbl(true) should be rejected: no overload takes a boolean");
-        string message = unit.Error!.Message;
-        Assert.True(message.Contains("no function \"dbl\" takes", StringComparison.Ordinal) && message.Contains("dbl(INTEGER)", StringComparison.Ordinal)
+        Assert.True(unit.Error is null, $"rule 26: the design must load and run; it failed with: {unit.Error?.Message}");
+        var notice = unit.Diagnostics.SingleOrDefault(d => d.Code == "GHDL-OVERLOAD");
+        string shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("g110x.vhdl")));
+        Assert.True(notice is { GhdlRejects: true }, $"expected one GHDL-OVERLOAD notice marked GhdlRejects; the unit has:\n{shown}");
+        string message = notice!.Message;
+        Assert.True(message.Contains("no overloaded function found matching \"dbl\"", StringComparison.Ordinal) && message.Contains("dbl(INTEGER)", StringComparison.Ordinal)
                     && message.Contains("dbl(STD_LOGIC_VECTOR)", StringComparison.Ordinal),
-            $"the error should name the call and both declared overloads; it says: {message}");
+            $"the notice should quote GHDL and name both declared overloads; it says: {message}");
+        Assert.True(notice.AsValidated().Severity == global::Parser.Models.DiagnosticSeverity.Error,
+            $"kmila check must report it as an error, got {notice.AsValidated().Severity}");
     }
 }
