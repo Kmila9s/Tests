@@ -40,7 +40,7 @@ internal static class EngineHarness
     /// </summary>
     public static async Task<HeadlessRunResult> RunFilesAsync(IReadOnlyDictionary<string, string> files, string entry,
         int totalNs, IReadOnlyList<string>? order = null, bool entryIsExplicit = true, StimulusOptions? stimulus = null,
-        params PortMomentConfiguration[] moments)
+        bool strict = false, params PortMomentConfiguration[] moments)
     {
         var store = new SandboxProjectStore();
         var project = store.Create("engine-harness", retain: false);
@@ -56,6 +56,7 @@ internal static class EngineHarness
                 SystemClockMhz = 50,
                 PortMoments = [.. moments],
                 Stimulus = stimulus,
+                Strict = strict,
             });
         }
         finally { store.Delete(project.Id); }

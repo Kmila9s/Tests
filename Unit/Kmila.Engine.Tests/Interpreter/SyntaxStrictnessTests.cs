@@ -43,9 +43,9 @@ public static class SyntaxStrictnessTests
             ("C2: undeclared RHS signal is rejected",           Test_UndeclaredRhsSignal),
             ("C3: undeclared assignment target is rejected",    Test_UndeclaredLhsTarget),
             ("C9: undefined function call is rejected",         Test_UndefinedFunctionCall),
-            ("C8: assignment to an input port is rejected",     Test_AssignToInputPort),
-            ("C4: scalar <= vector type mismatch is rejected",  Test_TypeMismatchScalarVector),
-            ("C5: literal width mismatch is rejected",          Test_WidthMismatchLiteral),
+            ("C8: assignment to an input port runs and is reported as GHDL-rejected",     Test_AssignToInputPort),
+            ("C4: scalar <= vector type mismatch runs and is reported as GHDL-rejected",  Test_TypeMismatchScalarVector),
+            ("C5: literal width mismatch runs and is reported as GHDL-rejected",          Test_WidthMismatchLiteral),
             ("C11: missing ';' on a signal assignment rejected",Test_MissingSemicolonConcurrent),
             ("C11 via when…else: missing ';' rejected",         Test_MissingSemicolon_WhenElse),
             ("C11 via with…select: missing ';' rejected",       Test_MissingSemicolon_WithSelect),
@@ -54,19 +54,19 @@ public static class SyntaxStrictnessTests
             ("C11 trailing-condition (no else), id operand rejected", Test_MissingSemicolon_TrailingCond_Id),
             ("C11 trailing-comparison then next stmt rejected",  Test_MissingSemicolon_TrailingCmp),
             ("C11 in a for-generate body rejected",              Test_Gen_MissingSemicolon),
-            ("C8 in a generate body (assign input port) rejected", Test_Gen_AssignInputPort),
+            ("C8 in a generate body (assign input port) runs and is reported as GHDL-rejected", Test_Gen_AssignInputPort),
             ("C11 on a with…select in a generate rejected",      Test_Gen_WithSelectMissingSemicolon),
-            ("C5 concatenation width mismatch rejected",         Test_Width_ConcatMismatch),
-            ("C4 concatenation into a scalar rejected",          Test_Width_ConcatIntoScalar),
-            ("C5 literal-slice width mismatch rejected",         Test_Width_SliceMismatch),
-            ("C5 hex-literal width mismatch rejected",           Test_Width_HexMismatch),
+            ("C5 concatenation width mismatch runs and is reported as GHDL-rejected",         Test_Width_ConcatMismatch),
+            ("C4 concatenation into a scalar runs and is reported as GHDL-rejected",          Test_Width_ConcatIntoScalar),
+            ("C5 literal-slice width mismatch runs and is reported as GHDL-rejected",         Test_Width_SliceMismatch),
+            ("C5 hex-literal width mismatch runs and is reported as GHDL-rejected",           Test_Width_HexMismatch),
             ("C11 indexed next-target (missing ';') rejected",   Test_C11_IndexedNextTarget),
-            ("C8 via when…else: assign to input port rejected", Test_AssignToInputPort_WhenElse),
-            ("C8 via with…select: assign to input port rejected", Test_AssignToInputPort_WithSelect),
-            ("C4 via when…else: scalar <= vector rejected",     Test_TypeMismatch_WhenElse),
-            ("C4 via with…select: scalar <= vector rejected",   Test_TypeMismatch_WithSelect),
-            ("C5 via when…else: literal width mismatch rejected", Test_WidthMismatch_WhenElse),
-            ("C5 via with…select: literal width mismatch rejected", Test_WidthMismatch_WithSelect),
+            ("C8 via when…else: assign to input port runs and is reported as GHDL-rejected", Test_AssignToInputPort_WhenElse),
+            ("C8 via with…select: assign to input port runs and is reported as GHDL-rejected", Test_AssignToInputPort_WithSelect),
+            ("C4 via when…else: scalar <= vector runs and is reported as GHDL-rejected",     Test_TypeMismatch_WhenElse),
+            ("C4 via with…select: scalar <= vector runs and is reported as GHDL-rejected",   Test_TypeMismatch_WithSelect),
+            ("C5 via when…else: literal width mismatch runs and is reported as GHDL-rejected", Test_WidthMismatch_WhenElse),
+            ("C5 via with…select: literal width mismatch runs and is reported as GHDL-rejected", Test_WidthMismatch_WithSelect),
             ("Valid if/case/process still parses",              Test_ValidControlParses),
             ("Valid literal case (with others) still parses",   Test_ValidLiteralCaseParses),
             ("Declared constant + signal still resolve",        Test_DeclaredConstantResolves),
@@ -291,7 +291,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_AssignToInputPort() => ExpectThrows(Ent2, new[]
+    private static bool Test_AssignToInputPort() => ExpectGhdlRejects("can't be assigned", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -299,7 +299,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_TypeMismatchScalarVector() => ExpectThrows(Ent2, new[]
+    private static bool Test_TypeMismatchScalarVector() => ExpectGhdlRejects("type mismatch", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -307,7 +307,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_WidthMismatchLiteral() => ExpectThrows(Ent2, new[]
+    private static bool Test_WidthMismatchLiteral() => ExpectGhdlRejects("width mismatch", Ent2, new[]
     {
         "architecture rtl of dut is",
         "    signal v3 : std_logic_vector(2 downto 0);",
@@ -417,7 +417,7 @@ public static class SyntaxStrictnessTests
 
     // C8 via when…else: driving an input-port *target* is illegal even inside a
     // conditional assignment.
-    private static bool Test_AssignToInputPort_WhenElse() => ExpectThrows(Ent2, new[]
+    private static bool Test_AssignToInputPort_WhenElse() => ExpectGhdlRejects("can't be assigned", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -426,7 +426,7 @@ public static class SyntaxStrictnessTests
     });
 
     // C8 via with…select.
-    private static bool Test_AssignToInputPort_WithSelect() => ExpectThrows(Ent2, new[]
+    private static bool Test_AssignToInputPort_WithSelect() => ExpectGhdlRejects("can't be assigned", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -435,7 +435,7 @@ public static class SyntaxStrictnessTests
     });
 
     // C4 via when…else: scalar target ⇐ vector value.
-    private static bool Test_TypeMismatch_WhenElse() => ExpectThrows(Ent2, new[]
+    private static bool Test_TypeMismatch_WhenElse() => ExpectGhdlRejects("type mismatch", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -444,7 +444,7 @@ public static class SyntaxStrictnessTests
     });
 
     // C4 via with…select.
-    private static bool Test_TypeMismatch_WithSelect() => ExpectThrows(Ent2, new[]
+    private static bool Test_TypeMismatch_WithSelect() => ExpectGhdlRejects("type mismatch", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -453,7 +453,7 @@ public static class SyntaxStrictnessTests
     });
 
     // C5 via when…else: 4-bit literal into a 3-bit target.
-    private static bool Test_WidthMismatch_WhenElse() => ExpectThrows(Ent2, new[]
+    private static bool Test_WidthMismatch_WhenElse() => ExpectGhdlRejects("width mismatch", Ent2, new[]
     {
         "architecture rtl of dut is",
         "    signal v3 : std_logic_vector(2 downto 0);",
@@ -463,7 +463,7 @@ public static class SyntaxStrictnessTests
     });
 
     // C5 via with…select.
-    private static bool Test_WidthMismatch_WithSelect() => ExpectThrows(Ent2, new[]
+    private static bool Test_WidthMismatch_WithSelect() => ExpectGhdlRejects("width mismatch", Ent2, new[]
     {
         "architecture rtl of dut is",
         "    signal v3 : std_logic_vector(2 downto 0);",
@@ -639,7 +639,7 @@ public static class SyntaxStrictnessTests
     });
 
     // Reject: driving an input port inside a generate (C8 now reaches generates).
-    private static bool Test_Gen_AssignInputPort() => ExpectThrows(EntG, new[]
+    private static bool Test_Gen_AssignInputPort() => ExpectGhdlRejects("can't be assigned", EntG, new[]
     {
         "architecture rtl of dutg is",
         "begin",
@@ -709,7 +709,7 @@ public static class SyntaxStrictnessTests
     };
 
     // Reject: a concatenation whose summed width differs from the target (6 ≠ 8).
-    private static bool Test_Width_ConcatMismatch() => ExpectThrows(EntW, new[]
+    private static bool Test_Width_ConcatMismatch() => ExpectGhdlRejects("width mismatch", EntW, new[]
     {
         "architecture rtl of dutw is",
         "begin",
@@ -718,7 +718,7 @@ public static class SyntaxStrictnessTests
     });
 
     // Reject: a concatenation (always an array) assigned to a scalar target.
-    private static bool Test_Width_ConcatIntoScalar() => ExpectThrows(EntW, new[]
+    private static bool Test_Width_ConcatIntoScalar() => ExpectGhdlRejects("type mismatch", EntW, new[]
     {
         "architecture rtl of dutw is",
         "begin",
@@ -727,7 +727,7 @@ public static class SyntaxStrictnessTests
     });
 
     // Reject: a literal-bounded slice whose width differs from the target (6 ≠ 8).
-    private static bool Test_Width_SliceMismatch() => ExpectThrows(EntW, new[]
+    private static bool Test_Width_SliceMismatch() => ExpectGhdlRejects("width mismatch", EntW, new[]
     {
         "architecture rtl of dutw is",
         "begin",
@@ -767,7 +767,7 @@ public static class SyntaxStrictnessTests
     // --- quick-win cleanups (v1.27.0): hex-literal width + indexed C11 edge ---
 
     // Reject: a hex literal whose length differs from the target (12 ≠ 8).
-    private static bool Test_Width_HexMismatch() => ExpectThrows(EntW, new[]
+    private static bool Test_Width_HexMismatch() => ExpectGhdlRejects("width mismatch", EntW, new[]
     {
         "architecture rtl of dutw is",
         "begin",
@@ -866,6 +866,19 @@ public static class SyntaxStrictnessTests
     });
 
     // --- helpers ---
+
+    // Rule 26 (v3.2.5 I): a form GHDL rejects loads without an error and leaves a conformance
+    // notice whose message says the cause (what the strict validator reports as an error).
+    private static bool ExpectGhdlRejects(string cause, string[] entityLines, string[] archLines)
+    {
+        Interpreter.Services.SkipDiagnosticLog.Instance.Clear();
+        Synthesize(entityLines, archLines);   // a rejection propagates and fails the case with its message
+        var notices = Interpreter.Services.SkipDiagnosticLog.Instance.Entries
+            .Where(e => e.Severity == Interpreter.Services.SkipSeverity.NonConforming).ToList();
+        bool ok = notices.Any(n => n.Message.Contains(cause, StringComparison.Ordinal));
+        if (!ok) Console.WriteLine($"    expected a GHDL-rejection notice saying \"{cause}\"; got: {(notices.Count == 0 ? "none" : string.Join(" | ", notices.Select(n => n.Message)))}");
+        return ok;
+    }
 
     private static bool ExpectThrows(string[] entityLines, string[] archLines)
     {
