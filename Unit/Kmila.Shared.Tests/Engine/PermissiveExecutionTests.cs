@@ -59,4 +59,44 @@ public class PermissiveExecutionTests
         string last = zSignal.Split('\n').Last(l => l.Length > 1 && (l[0] is '0' or '1' or 'U' or 'X') && !l.StartsWith("b", StringComparison.Ordinal));
         Assert.True(last[0] == z, $"with v = {v}, z should end '{z}' (v = 0000 only when every bit is 0); the VCD ends with '{last}':\n{zSignal}");
     }
+
+    // A function body with text that has no meaning (`after` inside an aggregate): the design runs,
+    // the call reads 'U' and the error points at the body, not at the call.
+    private const string BrokenBody = """
+        library ieee;
+        use ieee.std_logic_1164.all;
+        entity broken_body is
+          port (a : in std_logic_vector(3 downto 0); y : out std_logic_vector(3 downto 0); k : out std_logic);
+        end entity;
+        architecture rtl of broken_body is
+          subtype nibble is std_logic_vector(3 downto 0);
+          function shifted(x : nibble) return nibble is
+          begin
+            return (x & (others => '0') after 1);
+          end function;
+        begin
+          y <= shifted(a);
+          k <= a(0);
+        end architecture;
+        """;
+
+    [Fact]
+    public async Task A_broken_function_body_does_not_stop_the_design_and_its_calls_read_U()
+    {
+        var design = TestDesigns.Load(BrokenBody, "broken_body");
+        Assert.True(design.Error is null, $"rule 26: the design must load; it failed: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("broken_body.vhdl")));
+        var notice = design.Unit.Diagnostics.SingleOrDefault(d => d.Code == "BROKEN-BODY");
+        Assert.True(notice is { GhdlRejects: true, Severity: DiagnosticSeverity.Error, Line: 10 },
+            $"expected one BROKEN-BODY error at the body's line 10 (not at the call); the unit has:\n{shown}");
+
+        var config = StimulusBuilder.BuildConfig(design.Ir!,
+            [new Models.PortMomentConfiguration { PortName = "a", Values = [new Models.PortMomentValue { Time = 0, TimeScale = "NS", Value = "0101" }] }],
+            totalNs: 10, systemClockMhz: 50);
+        using var runner = new SimulationRunner();
+        await runner.RunAsync(config);
+        Assert.True(runner.Error is null, $"the run must go on: {runner.Error}");
+        string vcd = runner.Engine!.History.ExportToVcd("broken_body");
+        Assert.True(vcd.Contains("bUUUU", StringComparison.Ordinal), $"y = shifted(a) must read UUUU (the broken call's unknown value):\n{vcd}");
+    }
 }
