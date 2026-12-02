@@ -30,12 +30,12 @@ public static class SyntaxStrictnessTests
         var tests = new (string Name, Func<bool> Run)[]
         {
             ("S1: missing ';' after 'end process' runs and is reported as GHDL-rejected", Test_MissingSemicolonEndProcess),
-            ("S4: missing '=>' in a case choice is rejected",   Test_MissingArrowInCase),
+            ("S4: missing '=>' in a case choice runs, GHDL-rejected",   Test_MissingArrowInCase),
             ("S6: ':=' on a signal (concurrent) is rejected",   Test_VarAssignOnSignal),
             ("S9: missing 'end if;' runs and is reported as GHDL-rejected",               Test_MissingEndIf),
             ("C1: undeclared case choice is rejected",          Test_UndeclaredCaseChoice),
-            ("C7: duplicate case choice is rejected",           Test_DuplicateCaseChoice),
-            ("C6: non-exhaustive std_logic_vector case rejected", Test_NonExhaustiveCase),
+            ("C7: duplicate case choice runs (first branch), GHDL-rejected",           Test_DuplicateCaseChoice),
+            ("C6: non-exhaustive std_logic_vector case runs, GHDL-rejected", Test_NonExhaustiveCase),
             ("C10: enum choice not in the type is rejected",    Test_EnumChoiceNotInType),
             ("precise-C10: cross-enum literal rejected",        Test_C10_CrossEnum),
             ("precise-C10: cross-enum in a '|' alt rejected",   Test_C10_CrossEnumAlt),
@@ -133,7 +133,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_MissingArrowInCase() => ExpectThrows(Ent2, new[]
+    private static bool Test_MissingArrowInCase() => ExpectGhdlRejects("'=>' is expected instead of", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -182,7 +182,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_DuplicateCaseChoice() => ExpectThrows(Ent2, new[]
+    private static bool Test_DuplicateCaseChoice() => ExpectGhdlRejects("duplicate choice with choice at line", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -197,7 +197,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_NonExhaustiveCase() => ExpectThrows(Ent2, new[]
+    private static bool Test_NonExhaustiveCase() => ExpectGhdlRejects("missing choice(s)", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",

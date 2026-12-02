@@ -92,6 +92,26 @@ public class PermissiveSyntaxTests
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture behavioral of t is\n  signal d : std_logic := '0';\nbegin\n  d <= '1' after 1 ns;\nend architecture behavoral;\n",
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture behavioral of t is\n  signal d : std_logic := '0';\nbegin\n  d <= '1' after 1 ns;\nend architecture behavioral;\n",
             7, "misspelling, \"behavioral\" expected"),
+        // GHDL: C7_duplicate_case_choice.vhd:17:13: duplicate choice with choice at line 16:13
+        ["a case choice repeated in two branches"] = (
+            Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s is\n      when \"00\" => y <= '1';\n      when \"00\" => y <= '0';\n      when others => y <= 'X';\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait; end process;\nend;\n",
+            Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s is\n      when \"00\" => y <= '1';\n      when others => y <= 'X';\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait; end process;\nend;\n",
+            10, "duplicate choice with choice at line 9"),
+        // GHDL: C6_nonexhaustive_case.vhd:16:13: missing choice(s)
+        ["a std_logic_vector case without 'when others'"] = (
+            Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s is\n      when \"00\" => y <= '1';\n      when \"01\" => y <= '0';\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait for 1 ns; s <= \"11\"; wait; end process;\nend;\n",
+            Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s is\n      when \"00\" => y <= '1';\n      when \"01\" => y <= '0';\n      when others => null;\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait for 1 ns; s <= \"11\"; wait; end process;\nend;\n",
+            9, "missing choice(s)"),
+        // GHDL: S4_missing_arrow_case.vhd:16:26: '=>' is expected instead of "y"
+        ["a case choice without '=>'"] = (
+            Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s is\n      when \"01\" y <= '1';\n      when others => y <= '0';\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait; end process;\nend;\n",
+            Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s is\n      when \"01\" => y <= '1';\n      when others => y <= '0';\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait; end process;\nend;\n",
+            9, "'=>' is expected instead of \"y\""),
+        // GHDL: b48_case_sin_is.vhdl:9:7: 'is' is expected instead of 'when'
+        ["a case without 'is'"] = (
+            Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s\n      when \"01\" => y <= '1';\n      when others => y <= '0';\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait; end process;\nend;\n",
+            Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s is\n      when \"01\" => y <= '1';\n      when others => y <= '0';\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait; end process;\nend;\n",
+            9, "'is' is expected instead of 'when'"),
     };
 
     public static TheoryData<string> CaseNames() => new(Cases.Keys);
@@ -110,6 +130,20 @@ public class PermissiveSyntaxTests
 
         string got = await Vcd(design.Ir!), want = await Vcd(TestDesigns.LoadTop(corrected, "t"));
         Assert.True(got == want, $"{name}: the design must run like the corrected one.\n--- corrected ---\n{want}\n--- as written ---\n{got}");
+    }
+
+    /// <summary>
+    /// C19 (v3.2.5 I4f): a <c>bit_vector</c> selector has no metavalues, so a case with all of its
+    /// values is complete — GHDL accepts it (37_WashingMachine) and Kmila no longer flags it.
+    /// </summary>
+    [Fact]
+    public void A_bit_vector_case_with_every_value_is_complete()
+    {
+        const string vhdl = "entity t is end;\narchitecture a of t is\n  signal s : bit_vector(1 downto 0);\n  signal y : bit;\nbegin\n  process (s) begin\n    case s is\n      when \"00\" | \"11\" => y <= '0';\n      when \"01\" => y <= '1';\n      when \"10\" => y <= '1';\n    end case;\n  end process;\nend;\n";
+        var design = TestDesigns.Load(vhdl, "t");
+        Assert.True(design.Error is null, $"the design must load: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("t.vhdl")));
+        Assert.True(!design.Unit.Diagnostics.Any(d => d.GhdlRejects), $"GHDL accepts this case (4 of 4 values); Kmila must not flag it:\n{shown}");
     }
 
     /// <summary>The VCD body of a 5 ns run (the header with its date left out).</summary>
