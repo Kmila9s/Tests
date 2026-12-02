@@ -31,7 +31,7 @@ public static class SyntaxStrictnessTests
         {
             ("S1: missing ';' after 'end process' runs and is reported as GHDL-rejected", Test_MissingSemicolonEndProcess),
             ("S4: missing '=>' in a case choice runs, GHDL-rejected",   Test_MissingArrowInCase),
-            ("S6: ':=' on a signal (concurrent) is rejected",   Test_VarAssignOnSignal),
+            ("S6: ':=' on a signal (concurrent) runs as '<=', GHDL-rejected",   Test_VarAssignOnSignal),
             ("S9: missing 'end if;' runs and is reported as GHDL-rejected",               Test_MissingEndIf),
             ("C1: undeclared case choice is rejected",          Test_UndeclaredCaseChoice),
             ("C7: duplicate case choice runs (first branch), GHDL-rejected",           Test_DuplicateCaseChoice),
@@ -147,7 +147,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_VarAssignOnSignal() => ExpectThrows(Ent2, new[]
+    private static bool Test_VarAssignOnSignal() => ExpectGhdlRejects("':=' not allowed in concurrent statement", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",

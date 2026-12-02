@@ -24,8 +24,8 @@ public static class PortStrictnessTests
 
         var tests = new (string Name, Func<bool> Run)[]
         {
-            ("STDLOGIC (missing underscore) is rejected with suggestion", Test_StdLogicTypo),
-            ("STD_LGIC (missing letter) is rejected with suggestion",     Test_StdLgicTypo),
+            ("STDLOGIC (missing underscore) runs as std_logic, GHDL-rejected with suggestion", Test_StdLogicTypo),
+            ("STD_LGIC (missing letter) runs as std_logic, GHDL-rejected with suggestion",     Test_StdLgicTypo),
             ("Real user-defined types still pass through",                Test_UserDefinedTypePasses),
             ("Diagnostic column lands on the typo, not on whitespace",    Test_DiagnosticColumnIsCharOffset),
         };
@@ -49,11 +49,11 @@ public static class PortStrictnessTests
         return failed;
     }
 
-    private static bool Test_StdLogicTypo() => ExpectThrowsWithSuggestion(
+    private static bool Test_StdLogicTypo() => ExpectNoticeWithSuggestion(
         EntityLines("foo", "clk : in STDLOGIC"),
         expectedHint: "std_logic");
 
-    private static bool Test_StdLgicTypo() => ExpectThrowsWithSuggestion(
+    private static bool Test_StdLgicTypo() => ExpectNoticeWithSuggestion(
         EntityLines("foo", "clk : in STD_LGIC"),
         expectedHint: "std_logic");
 
@@ -96,37 +96,42 @@ public static class PortStrictnessTests
                 entityLines.Add((i, t));
             }
 
+            Interpreter.Services.SkipDiagnosticLog.Instance.Clear();
             var e = new Entity();
             e.Syntetize(entityLines);
-            return false; // expected to throw
-        }
-        catch (ParserException ex)
-        {
-            var diag = Diagnostic.FromException(ex, source);
+            // Rule 26 (v3.2.5 I4g): it runs as std_logic and the notice is placed on the typo.
+            var entry = Interpreter.Services.SkipDiagnosticLog.Instance.Entries.Single(n => n.Code == "GHDL-UNKNOWN-TYPE");
+            var diag = entry.ToDiagnostic().OnText(entry.Subject, source);
             // Line "    bit2   : out STDLOGIC": STDLOGIC starts at character
             // index 17 → 1-based column 18.
             const string offending = "    bit2   : out STDLOGIC";
             var expectedStart = offending.IndexOf("STDLOGIC", StringComparison.Ordinal) + 1;
-            return diag.StartColumn == expectedStart &&
-                   diag.EndColumn == expectedStart + "STDLOGIC".Length;
-        }
-    }
-
-    private static bool ExpectThrowsWithSuggestion(
-        IReadOnlyList<(int sourceLine, string text)> lines,
-        string expectedHint)
-    {
-        try
-        {
-            var entity = new Entity();
-            entity.Syntetize(lines);
+            bool ok = diag.Line == 3 && diag.StartColumn == expectedStart && diag.EndColumn == expectedStart + "STDLOGIC".Length;
+            if (!ok) Console.WriteLine($"    expected the notice at 3:{expectedStart}-{expectedStart + 8} (on STDLOGIC), got {diag.Line}:{diag.StartColumn}-{diag.EndColumn}");
+            return ok;
         }
         catch (ParserException ex)
         {
-            return ex.Message.Contains(expectedHint, StringComparison.OrdinalIgnoreCase) &&
-                   ex.Message.Contains("Did you mean", StringComparison.OrdinalIgnoreCase);
+            Console.WriteLine($"    rule 26: the port type typo must run, it was rejected: {ex.Message}");
+            return false;
         }
-        return false; // no throw → strictness gap is back
+    }
+
+    // Rule 26 (v3.2.5 I4g): the port runs with the suggested type and the conformance notice
+    // says GHDL's cause and the suggestion.
+    private static bool ExpectNoticeWithSuggestion(
+        IReadOnlyList<(int sourceLine, string text)> lines,
+        string expectedHint)
+    {
+        Interpreter.Services.SkipDiagnosticLog.Instance.Clear();
+        var entity = new Entity();
+        entity.Syntetize(lines);   // a rejection propagates and fails the case with its message
+        var notice = Interpreter.Services.SkipDiagnosticLog.Instance.Entries.FirstOrDefault(n => n.Code == "GHDL-UNKNOWN-TYPE");
+        bool ok = notice is not null
+                  && notice.Message.Contains($"did you mean '{expectedHint}'", StringComparison.OrdinalIgnoreCase)
+                  && entity.Ports.Any(p => p.Type == Parser.Models.Constants.DATATYPES.STD_LOGIC);
+        if (!ok) Console.WriteLine($"    expected a GHDL-UNKNOWN-TYPE notice suggesting '{expectedHint}' and a std_logic port; got: {notice?.Message ?? "no notice"}; ports: {string.Join(", ", entity.Ports.Select(p => $"{p.Name}:{p.Type}"))}");
+        return ok;
     }
 
     private static IReadOnlyList<(int sourceLine, string text)> EntityLines(

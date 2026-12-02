@@ -30,12 +30,14 @@ public class ElaborationTests
     }
 
     [Fact]
-    public void A_generate_condition_that_reads_a_signal_is_not_static()
+    public void A_generate_condition_that_reads_a_signal_runs_and_the_validator_says_it_is_not_static()
     {
-        // GHDL: nonstatic.vhdl:7:12:error: condition must be a static expression
-        ExpectError("entity nonstatic is\nend entity;\narchitecture rtl of nonstatic is\n  signal s : integer := 1;\n  signal y : integer;\nbegin\n" +
-                    "  g : if s <= 4 generate\n    y <= 1;\n  end generate;\nend architecture;\n",
-            "if s <= 4 generate over a signal", 7, "is not static", "\"s\"");
+        // GHDL: nonstatic.vhdl:7:12:error: condition must be a static expression. Rule 26 (v3.2.5 I4g):
+        // it elaborates with the signal's initial value and the validator reports GHDL's cause.
+        EngineFixture.AssertGhdlRejected(EngineFixture.AnalyzeSource(
+            "entity nonstatic is\nend entity;\narchitecture rtl of nonstatic is\n  signal s : integer := 1;\n  signal y : integer;\nbegin\n" +
+            "  g : if s <= 4 generate\n    y <= 1;\n  end generate;\nend architecture;\n"),
+            "if s <= 4 generate over a signal", 7, "must be a static expression");
     }
 
     [Fact]

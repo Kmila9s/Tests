@@ -112,6 +112,68 @@ public class PermissiveSyntaxTests
             Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s\n      when \"01\" => y <= '1';\n      when others => y <= '0';\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait; end process;\nend;\n",
             Header + "  signal s : std_logic_vector(1 downto 0) := \"00\";\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    case s is\n      when \"01\" => y <= '1';\n      when others => y <= '0';\n    end case;\n  end process;\n  process begin wait for 1 ns; s <= \"01\"; wait; end process;\nend;\n",
             9, "'is' is expected instead of 'when'"),
+        // GHDL: b8.vhdl:6:5: '<=' is expected instead of '='
+        ["'=' in place of '<=' and ':='"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\n  signal n : integer := 0;\nbegin\n  y = d;\n  process (d)\n    variable c : integer := 0;\n  begin\n    c = c + 1;\n    n = c;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\n  signal n : integer := 0;\nbegin\n  y <= d;\n  process (d)\n    variable c : integer := 0;\n  begin\n    c := c + 1;\n    n <= c;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            7, "'<=' is expected instead of '='"),
+        // GHDL: (variable target)
+        ["'=' on a variable is ':='"] = ("library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\n  signal n : integer := 0;\nbegin\n  y = d;\n  process (d)\n    variable c : integer := 0;\n  begin\n    c = c + 1;\n    n = c;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n", "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\n  signal n : integer := 0;\nbegin\n  y <= d;\n  process (d)\n    variable c : integer := 0;\n  begin\n    c := c + 1;\n    n <= c;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n", 11, "':=' is expected instead of '='"),
+        // GHDL: b8e.vhdl:9:12
+        ["'elseif' in place of 'elsif'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal s : integer := 0;\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    if s = 1 then y <= '1';\n    elseif s = 2 then y <= '0';\n    end if;\n  end process;\n  process begin s <= 1; wait for 1 ns; s <= 2; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal s : integer := 0;\n  signal y : std_logic := '0';\nbegin\n  process (s) begin\n    if s = 1 then y <= '1';\n    elsif s = 2 then y <= '0';\n    end if;\n  end process;\n  process begin s <= 1; wait for 1 ns; s <= 2; wait; end process;\nend;\n",
+            9, "reads 'elseif' as 'elsif'"),
+        // GHDL: b9.vhdl:6:5
+        ["':=' to a signal in the concurrent region"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  y := d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  y <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            6, "':=' not allowed in concurrent statement"),
+        // GHDL: b3.vhdl:9:11
+        ["'for i = 0 to 3'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable c : integer := 0;\n  begin\n    for i = 0 to 3 loop\n      c := c + i;\n    end loop;\n    n <= c;\n    wait;\n  end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable c : integer := 0;\n  begin\n    for i in 0 to 3 loop\n      c := c + i;\n    end loop;\n    n <= c;\n    wait;\n  end process;\nend;\n",
+            9, "'in' is expected instead of '='"),
+        // GHDL: b12.vhdl:7:10
+        ["'wait 2 ns' without 'for'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d : std_logic := '0';\nbegin\n  process begin\n    wait 2 ns;\n    d <= '1';\n    wait;\n  end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d : std_logic := '0';\nbegin\n  process begin\n    wait for 2 ns;\n    d <= '1';\n    wait;\n  end process;\nend;\n",
+            7, "'on', 'until', 'for' or ';' expected"),
+        // GHDL: b15.vhdl:8:21
+        ["'return' in a process"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, q, r : std_logic := '0';\nbegin\n  process (d) begin\n    q <= d;\n    if d = '1' then return; end if;\n    r <= '1';\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, q, r : std_logic := '0';\nbegin\n  process (d) begin\n    q <= d;\n    if d /= '1' then r <= '1'; end if;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            8, "return statement not allowed in a process"),
+        // GHDL: b26.vhdl:7:9 cannot match function
+        ["a formal associated twice"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  function f(x : integer; y : integer) return integer is begin return x - y; end;\n  signal n : integer := 0;\nbegin\n  n <= f(x => 5, x => 3, y => 1);\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  function f(x : integer; y : integer) return integer is begin return x - y; end;\n  signal n : integer := 0;\nbegin\n  n <= f(x => 3, y => 1);\nend;\n",
+            7, "is associated twice"),
+        // GHDL: b24.vhdl:7:11 condition must be a static expression
+        ["a generate condition that reads a signal"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal s : integer := 3;\n  signal y : std_logic := '0';\nbegin\n  g: if s <= 4 generate\n    y <= '1';\n  end generate;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal s : integer := 3;\n  signal y : std_logic := '0';\nbegin\n  g: if 3 <= 4 generate\n    y <= '1';\n  end generate;\nend;\n",
+            7, "must be a static expression"),
+        // GHDL: b42.vhdl:5:10 identifier "a1" already used
+        ["a signal declared twice"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal a1 : std_logic := '0';\n  signal a1 : std_logic := '1';\n  signal y : std_logic;\nbegin\n  y <= a1;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal a1 : std_logic := '1';\n  signal y : std_logic;\nbegin\n  y <= a1;\nend;\n",
+            5, "identifier \"a1\" already used for a declaration"),
+        // GHDL: b43.vhdl:3:16 no declaration for "stdlogic"
+        ["a misspelled port type"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is\n  port (a : in STDLOGIC := '1'; y : out std_logic);\nend;\narchitecture a of t is\nbegin\n  y <= not a;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is\n  port (a : in std_logic := '1'; y : out std_logic);\nend;\narchitecture a of t is\nbegin\n  y <= not a;\nend;\n",
+            3, "no declaration for \"stdlogic\""),
+        // GHDL: b45.vhdl:1:5 no declaration for "ieee"
+        ["'use ieee.…' without 'library ieee;'"] = (
+            "use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d : std_logic := '0';\nbegin\n  d <= '1' after 1 ns;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d : std_logic := '0';\nbegin\n  d <= '1' after 1 ns;\nend;\n",
+            1, "no declaration for \"ieee\""),
+        // GHDL: b1.vhdl:6:29 literal beyond integer bounds
+        ["a based literal larger than an integer"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  n <= 16#1FFFFFFFFFFFFFFFF# mod 7;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  n <= 3;\nend;\n",
+            6, "literal beyond integer bounds"),
     };
 
     public static TheoryData<string> CaseNames() => new(Cases.Keys);
