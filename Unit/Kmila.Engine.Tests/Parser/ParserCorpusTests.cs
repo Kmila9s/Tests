@@ -19,15 +19,14 @@ public class ParserCorpusTests
     };
 
     /// <summary>
-    /// Corpus files GHDL 6 rejects at analysis: Kmila must reject them too, with the cause GHDL
-    /// names. v3.2.4 E (errors at analysis, as GHDL): test14.vhdl names a record field
-    /// <c>buffer</c>, a reserved word — GHDL: «test14.vhdl:38:9: an identifier is expected
-    /// instead of 'buffer'» and «test14.vhdl:264:19: identifier or "all" is expected after '.'».
-    /// Before v3.2.4 its procedure body was compiled only when called while simulating.
+    /// Corpus files GHDL 6 rejects at analysis. Since v3.2.5 I (rule 26) they load and run, and the
+    /// strict validator reports GHDL's cause at GHDL's line: test14.vhdl names a record field
+    /// <c>buffer</c>, a reserved word — GHDL: «test14.vhdl:38:9: an identifier is expected instead
+    /// of 'buffer'» (until v3.2.5 I Kmila rejected it with «no field "buffer"» at line 264).
     /// </summary>
-    public static readonly Dictionary<string, string> GhdlRejects = new()
+    public static readonly Dictionary<string, (int Line, string Cause)> GhdlRejects = new()
     {
-        ["test14.vhdl"] = "no field \"buffer\"",
+        ["test14.vhdl"] = (38, "an identifier is expected instead of 'buffer'"),
     };
 
     public static TheoryData<string> CorpusFiles()
@@ -53,11 +52,9 @@ public class ParserCorpusTests
             return;
         }
 
-        if (GhdlRejects.TryGetValue(file, out var cause))
+        if (GhdlRejects.TryGetValue(file, out var rejected))
         {
-            var error = Assert.ThrowsAny<Exception>(() => EngineFixture.Parse(path));
-            Assert.True(error.Message.Contains(cause, StringComparison.Ordinal),
-                $"{file}: GHDL rejects it; Kmila must say \"{cause}\", said \"{error.Message}\"");
+            EngineFixture.AssertGhdlRejected(EngineFixture.Analyze(path), file, rejected.Line, rejected.Cause);
             return;
         }
 

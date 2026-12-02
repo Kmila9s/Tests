@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g135-package-record-formal",
+  "title": "G135: a record formal of a package type names its fields in the body",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-01",
+  "problemDescription": "The body of a package function read once at analysis gave its record formal no layout, so a.re was 'not a record' and every call read U. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

@@ -209,6 +209,11 @@ public class PermissiveSyntaxTests
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n  begin\n    variable c : integer := 5;\n    c := c + 1;\n    n <= c;\n    wait;\n  end process;\nend;\n",
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable c : integer := 5;\n  begin\n    c := c + 1;\n    n <= c;\n    wait;\n  end process;\nend;\n",
             8, "declaration not allowed within statements"),
+        // GHDL: test14.vhdl:38:9: an identifier is expected instead of 'buffer' (also b46.vhdl)
+        ["reserved words as the names of a field, a signal and a port-like signal"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  type pkt is record\n    buffer : std_logic;\n    label : std_logic;\n  end record;\n  signal p : pkt;\n  signal range, units : std_logic := '0';\nbegin\n  units <= '1' after 1 ns;\n  range <= units;\n  p.buffer <= range;\n  p.label <= not units;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  type pkt is record\n    buf : std_logic;\n    lbl : std_logic;\n  end record;\n  signal p : pkt;\n  signal rng, unt : std_logic := '0';\nbegin\n  unt <= '1' after 1 ns;\n  rng <= unt;\n  p.buf <= rng;\n  p.lbl <= not unt;\nend;\n",
+            5, "an identifier is expected instead of 'buffer'"),
     };
 
     public static TheoryData<string> CaseNames() => new(Cases.Keys);
@@ -241,6 +246,22 @@ public class PermissiveSyntaxTests
         Assert.True(design.Error is null, $"the design must load: {design.Error}");
         var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("t.vhdl")));
         Assert.True(!design.Unit.Diagnostics.Any(d => d.GhdlRejects), $"GHDL accepts this case (4 of 4 values); Kmila must not flag it:\n{shown}");
+    }
+
+    /// <summary>
+    /// C17 (v3.2.5 I4i): names VHDL does not reserve but Kmila's tokenizer read as keywords
+    /// (<c>rising_edge</c>, <c>time</c>) are names — GHDL accepts them (15_PWMGenerator) and Kmila
+    /// now runs them, without a notice.
+    /// </summary>
+    [Fact]
+    public async Task Unreserved_predefined_names_declared_as_variables_run_without_a_notice()
+    {
+        var design = TestDesigns.Load("library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable rising_edge : bit := '0';\n    variable time : integer := 3;\n  begin\n    rising_edge := '1';\n    time := time + 1;\n    n <= time;\n    wait;\n  end process;\nend;\n", "t");
+        Assert.True(design.Error is null, $"GHDL accepts the design; Kmila must load it: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("t.vhdl")));
+        Assert.True(!design.Unit.Diagnostics.Any(d => d.GhdlRejects), $"GHDL accepts these names; Kmila must not flag them:\n{shown}");
+        string got = await Vcd(design.Ir!), want = await Vcd(TestDesigns.LoadTop("library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable re : bit := '0';\n    variable tm : integer := 3;\n  begin\n    re := '1';\n    tm := tm + 1;\n    n <= tm;\n    wait;\n  end process;\nend;\n", "t"));
+        Assert.True(got == want, $"the design must run like the renamed one.\n--- renamed ---\n{want}\n--- as written ---\n{got}");
     }
 
     /// <summary>The VCD body of a 5 ns run (the header with its date left out).</summary>
