@@ -299,6 +299,60 @@ public class PermissiveSyntaxTests
             $"the strict run must stop as GHDL does; its error: {strict.EngineError ?? "(none)"}");
     }
 
+
+    /// <summary>
+    /// v3.2.5 I5 (rule 26): text with no possible meaning — the statement does nothing (or the
+    /// name reads 'U'), the rest of the design runs like the design without it, and an error at
+    /// its line says why (repros in <c>…/v325/regla26/i5/</c>).
+    /// </summary>
+    public static readonly Dictionary<string, (string Broken, string Without, int Line, string Cause)> BrokenCases = new()
+    {
+        ["a statement that is not VHDL (garbage after the value)"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\n  signal d, y : std_logic := '0';\nbegin\n  process (d) begin\n    n <= n + 1 by one;\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\n  signal d, y : std_logic := '0';\nbegin\n  process (d) begin\n    null;\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            8, "is not an expression"),
+        ["a name declared nowhere, read"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y, z : std_logic := '0';\nbegin\n  y <= enable_x;\n  z <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y, z : std_logic := '0';\nbegin\n  y <= 'U';\n  z <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            6, "no declaration for \"enable_x\""),
+        ["a target declared nowhere"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, z : std_logic := '0';\nbegin\n  counter_next <= d;\n  z <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, z : std_logic := '0';\nbegin\n  z <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            6, "no declaration for \"counter_next\""),
+        ["a stray symbol before a statement"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  @ y <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            6, "Unexpected token '@'"),
+        ["a call of a procedure declared nowhere"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  process (d) begin\n    foo(d);\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  process (d) begin\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            7, "no declaration for \"foo\""),
+        ["a name declared nowhere in a sensitivity list"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  process (d, rstn) begin\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  process (d) begin\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            6, "no declaration for \"rstn\""),
+        ["'exit' outside a loop"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  process (d) begin\n    exit;\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  process (d) begin\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            7, "must be inside a loop"),
+    };
+
+    public static TheoryData<string> BrokenCaseNames() => new(BrokenCases.Keys);
+
+    [Theory]
+    [MemberData(nameof(BrokenCaseNames))]
+    public async Task Text_with_no_meaning_does_nothing_the_rest_runs_and_an_error_says_where(string name)
+    {
+        var (broken, without, line, cause) = BrokenCases[name];
+        var design = TestDesigns.Load(broken, "t");
+        Assert.True(design.Error is null, $"{name}: rule 26 — the rest of the design must load and run; it failed: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("t.vhdl")));
+        Assert.True(design.Unit.Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error && d.Line == line && d.Message.Contains(cause, StringComparison.Ordinal)),
+            $"{name}: expected an error saying \"{cause}\" at line {line}; the unit has:\n{shown}");
+        string got = await Vcd(design.Ir!), want = await Vcd(TestDesigns.LoadTop(without, "t"));
+        Assert.True(got == want, $"{name}: the design must run like the one without that text.\n--- without ---\n{want}\n--- as written ---\n{got}");
+    }
+
     /// <summary>The VCD body of a 5 ns run (the header with its date left out).</summary>
     private static async Task<string> Vcd(Interpreter.Ir.IrDesign design)
     {

@@ -22,10 +22,11 @@ public class ElaborationTests
     }
 
     [Fact]
-    public void An_assignment_to_an_undeclared_name_is_an_analysis_error()
+    public void An_assignment_to_an_undeclared_name_runs_and_the_validator_reports_it()
     {
         // GHDL: undecl.vhdl:6:3:error: no declaration for "x"
-        ExpectError("entity undecl is\nend entity;\narchitecture rtl of undecl is\n  signal a : bit;\nbegin\n  x <= a;\nend architecture;\n",
+        // Rule 26 (v3.2.5 I5): the statement does nothing, the rest runs, the validator gives GHDL's cause.
+        EngineFixture.AssertGhdlRejected(EngineFixture.AnalyzeSource("entity undecl is\nend entity;\narchitecture rtl of undecl is\n  signal a : bit;\nbegin\n  x <= a;\nend architecture;\n"),
             "x <= a with no x", 6, "no declaration for \"x\"");
     }
 

@@ -33,16 +33,16 @@ public static class SyntaxStrictnessTests
             ("S4: missing '=>' in a case choice runs, GHDL-rejected",   Test_MissingArrowInCase),
             ("S6: ':=' on a signal (concurrent) runs as '<=', GHDL-rejected",   Test_VarAssignOnSignal),
             ("S9: missing 'end if;' runs and is reported as GHDL-rejected",               Test_MissingEndIf),
-            ("C1: undeclared case choice is rejected",          Test_UndeclaredCaseChoice),
+            ("C1: undeclared case choice runs, reported",          Test_UndeclaredCaseChoice),
             ("C7: duplicate case choice runs (first branch), GHDL-rejected",           Test_DuplicateCaseChoice),
             ("C6: non-exhaustive std_logic_vector case runs, GHDL-rejected", Test_NonExhaustiveCase),
-            ("C10: enum choice not in the type is rejected",    Test_EnumChoiceNotInType),
-            ("precise-C10: cross-enum literal rejected",        Test_C10_CrossEnum),
-            ("precise-C10: cross-enum in a '|' alt rejected",   Test_C10_CrossEnumAlt),
+            ("C10: enum choice not in the type runs, reported",    Test_EnumChoiceNotInType),
+            ("precise-C10: cross-enum literal runs, reported",        Test_C10_CrossEnum),
+            ("precise-C10: cross-enum in a '|' alt runs, reported",   Test_C10_CrossEnumAlt),
             ("precise-C10: same-enum '|' alts still parse",     Test_C10_SameEnumParses),
-            ("C2: undeclared RHS signal is rejected",           Test_UndeclaredRhsSignal),
-            ("C3: undeclared assignment target is rejected",    Test_UndeclaredLhsTarget),
-            ("C9: undefined function call is rejected",         Test_UndefinedFunctionCall),
+            ("C2: undeclared RHS signal reads 'U', reported",           Test_UndeclaredRhsSignal),
+            ("C3: undeclared assignment target does nothing, reported",    Test_UndeclaredLhsTarget),
+            ("C9: undefined function call reads 'U', reported",         Test_UndefinedFunctionCall),
             ("C8: assignment to an input port runs and is reported as GHDL-rejected",     Test_AssignToInputPort),
             ("C4: scalar <= vector type mismatch runs and is reported as GHDL-rejected",  Test_TypeMismatchScalarVector),
             ("C5: literal width mismatch runs and is reported as GHDL-rejected",          Test_WidthMismatchLiteral),
@@ -167,7 +167,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_UndeclaredCaseChoice() => ExpectThrows(Ent2, new[]
+    private static bool Test_UndeclaredCaseChoice() => ExpectGhdlRejects("no declaration for case choice", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -211,7 +211,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_EnumChoiceNotInType() => ExpectThrows(Ent2, new[]
+    private static bool Test_EnumChoiceNotInType() => ExpectGhdlRejects("STOP", Ent2, new[]
     {
         "architecture rtl of dut is",
         "    type state_t is (IDLE, RUN, DONE);",
@@ -264,7 +264,7 @@ public static class SyntaxStrictnessTests
 
     // P3 (v1.17.0): undeclared-identifier rejection.
 
-    private static bool Test_UndeclaredRhsSignal() => ExpectThrows(Ent2, new[]
+    private static bool Test_UndeclaredRhsSignal() => ExpectGhdlRejects("no declaration for", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -272,7 +272,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_UndeclaredLhsTarget() => ExpectThrows(Ent2, new[]
+    private static bool Test_UndeclaredLhsTarget() => ExpectGhdlRejects("no declaration for", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -283,7 +283,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_UndefinedFunctionCall() => ExpectThrows(Ent2, new[]
+    private static bool Test_UndefinedFunctionCall() => ExpectGhdlRejects("no declaration for", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -815,7 +815,7 @@ public static class SyntaxStrictnessTests
     };
 
     // Reject: a choice that is a literal of a DIFFERENT enum than the selector.
-    private static bool Test_C10_CrossEnum() => ExpectThrows(EntE, new[]
+    private static bool Test_C10_CrossEnum() => ExpectGhdlRejects("is not a literal of type", EntE, new[]
     {
         "architecture rtl of dute is",
         "    type t1 is (A, B);",
@@ -833,7 +833,7 @@ public static class SyntaxStrictnessTests
     });
 
     // Reject: cross-enum literal inside a '|' alternative.
-    private static bool Test_C10_CrossEnumAlt() => ExpectThrows(EntE, new[]
+    private static bool Test_C10_CrossEnumAlt() => ExpectGhdlRejects("is not a literal of type", EntE, new[]
     {
         "architecture rtl of dute is",
         "    type t1 is (A, B);",
@@ -873,8 +873,9 @@ public static class SyntaxStrictnessTests
     {
         Interpreter.Services.SkipDiagnosticLog.Instance.Clear();
         Synthesize(entityLines, archLines);   // a rejection propagates and fails the case with its message
+        // NonConforming: a form GHDL rejects that runs; Broken: text that could not be read (I5).
         var notices = Interpreter.Services.SkipDiagnosticLog.Instance.Entries
-            .Where(e => e.Severity == Interpreter.Services.SkipSeverity.NonConforming).ToList();
+            .Where(e => e.Severity is Interpreter.Services.SkipSeverity.NonConforming or Interpreter.Services.SkipSeverity.Broken).ToList();
         bool ok = notices.Any(n => n.Message.Contains(cause, StringComparison.Ordinal));
         if (!ok) Console.WriteLine($"    expected a GHDL-rejection notice saying \"{cause}\"; got: {(notices.Count == 0 ? "none" : string.Join(" | ", notices.Select(n => n.Message)))}");
         return ok;

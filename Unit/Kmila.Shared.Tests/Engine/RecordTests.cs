@@ -127,7 +127,7 @@ public class RecordTests
     }
 
     [Fact]
-    public async Task An_unknown_field_is_an_analysis_error()
+    public async Task An_unknown_field_runs_and_is_reported_at_its_line()
     {
         const string bad = """
             library ieee; use ieee.std_logic_1164.all;
@@ -144,11 +144,13 @@ public class RecordTests
         try
         {
             project.WriteFile("badfield.vhdl", bad);
-            var error = await Assert.ThrowsAsync<Parser.Models.ParserException>(() =>
-                Kmila.Shared.Services.Api.HeadlessSimulator.RunProjectAsync(project.Path,
-                    new Kmila.Shared.Services.Api.HeadlessRunOptions { EntryPoint = "badfield", TotalNs = 10 }));
-            Assert.Contains("no field \"mid\"", error.Message);
-            Assert.Equal(7, error.Line);
+            // Rule 26 (v3.2.5 I5): the statement that reads p.mid does nothing, the rest runs, and the
+            // notice (an error for kmila check) says which field at its line.
+            var run = await Kmila.Shared.Services.Api.HeadlessSimulator.RunProjectAsync(project.Path,
+                new Kmila.Shared.Services.Api.HeadlessRunOptions { EntryPoint = "badfield", TotalNs = 10 });
+            var shown = string.Join("\n", run.Notices.Select(n => n.Format("badfield.vhdl")));
+            Assert.True(run.EngineError is null && run.Notices.Any(n => n.Line == 7 && n.Message.Contains("no field \"mid\"", StringComparison.Ordinal)),
+                $"expected the run to go on with a notice of «no field \"mid\"» at line 7; error: {run.EngineError ?? "(none)"}; notices:\n{shown}");
         }
         finally { store.Delete(project.Id); }
     }

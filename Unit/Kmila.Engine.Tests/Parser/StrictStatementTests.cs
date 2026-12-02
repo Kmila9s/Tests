@@ -74,8 +74,8 @@ public class StrictStatementTests
     [Fact]
     public void A_named_aggregate_target_is_reported_as_not_supported_yet()
     {
-        var result = Analyze("agg_named.vhdl");   // (1 => a, 0 => b) <= v;
-        Assert.Contains("not supported yet", result.Error!.Message);
-        Assert.Equal(7, result.Diagnostic!.Line);
+        // Rule 26 (v3.2.5 I5): the rest of the design runs; the statement does nothing and says why (C7 → I7).
+        EngineFixture.AssertGhdlRejected(EngineFixture.Analyze(EngineFixture.FixturePath("StrictStatements", "agg_named.vhdl")),
+            "agg_named.vhdl", 7, "not supported yet");
     }
 }

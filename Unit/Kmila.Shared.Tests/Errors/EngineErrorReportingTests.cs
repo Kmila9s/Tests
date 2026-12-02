@@ -66,20 +66,22 @@ public class EngineErrorReportingTests
     }
 
     [Fact]
-    public async Task A_syntax_error_is_a_422_with_its_line()
+    public async Task A_design_with_nothing_to_run_is_a_422_with_its_line()
     {
         var root = Directory.CreateTempSubdirectory("kmila-api-").FullName;
         try
         {
             var store = new SandboxProjectStore(root);
             var project = store.Create("syntax-error", retain: false);
-            project.WriteFile("design.vhdl", "entity e is\nend entity;\narchitecture rtl of e is\n  signal a : bit;\nbegin\n  x <= a;\nend architecture;\n");
+            // Rule 26 (v3.2.5 I5): text with no meaning no longer stops a run (x <= a with no x runs
+            // and reports it); a design with nothing to run still does: an architecture of no entity.
+            project.WriteFile("design.vhdl", "library ieee;\nuse ieee.std_logic_1164.all;\n\n\n\narchitecture rtl of missing is\nbegin\nend architecture;\n");
             var response = await SimulationApiHandlers.SimulateAsync(new SimulateRequest { ProjectId = project.Id, Duration = 10, TimeScale = "NS" },
                 new HeadlessSimulator(store), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
             var error = System.Text.Json.JsonSerializer.Deserialize<ApiError>(response.Body);
             Assert.True(response.StatusCode == 422 && error is { Error: "design_error", Line: 6 },
-                $"x <= a with no x (line 6): expected 422 design_error at line 6 (as kmila check), got {response.StatusCode} {error?.Error} line {error?.Line}: {error?.Detail}");
-            Assert.True(error!.Detail!.Contains("no declaration for \"x\""), $"the detail should say what is wrong; got {error.Detail}");
+                $"an architecture of no entity (line 6): expected 422 design_error at line 6 (as kmila check), got {response.StatusCode} {error?.Error} line {error?.Line}: {error?.Detail}");
+            Assert.True(error!.Detail!.Contains("entity \"missing\" not found"), $"the detail should say what is wrong; got {error.Detail}");
         }
         finally { Directory.Delete(root, recursive: true); }
     }
