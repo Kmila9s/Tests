@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c21-enum-relational",
+  "title": "C21: relational operators between enumeration values",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325/c",
+  "license": "project",
+  "fetchedAt": "2026-12-01",
+  "problemDescription": "s > run orders by literal position; Kmila gave false. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 5
+}

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c22-range-expression-bounds",
+  "title": "C22: integer range and initial value written as expressions",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325/c",
+  "license": "project",
+  "fetchedAt": "2026-12-01",
+  "problemDescription": "range 0 to 2**N-1 := 2**N-1; Kmila read one token of each and the object started at 0. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 5
+}
