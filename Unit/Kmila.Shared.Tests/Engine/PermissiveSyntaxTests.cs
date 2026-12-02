@@ -214,6 +214,16 @@ public class PermissiveSyntaxTests
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  type pkt is record\n    buffer : std_logic;\n    label : std_logic;\n  end record;\n  signal p : pkt;\n  signal range, units : std_logic := '0';\nbegin\n  units <= '1' after 1 ns;\n  range <= units;\n  p.buffer <= range;\n  p.label <= not units;\nend;\n",
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  type pkt is record\n    buf : std_logic;\n    lbl : std_logic;\n  end record;\n  signal p : pkt;\n  signal rng, unt : std_logic := '0';\nbegin\n  unt <= '1' after 1 ns;\n  rng <= unt;\n  p.buf <= rng;\n  p.lbl <= not unt;\nend;\n",
             5, "an identifier is expected instead of 'buffer'"),
+        // GHDL: b31.vhdl:7:17 no function declarations for operator "and"
+        ["a std_logic in a boolean 'and'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal en, b, y : std_logic := '0';\nbegin\n  process (en, b) begin\n    if en = '1' and b then y <= '1'; else y <= '0'; end if;\n  end process;\n  process begin wait for 1 ns; en <= '1'; wait for 1 ns; b <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal en, b, y : std_logic := '0';\nbegin\n  process (en, b) begin\n    if en = '1' and b = '1' then y <= '1'; else y <= '0'; end if;\n  end process;\n  process begin wait for 1 ns; en <= '1'; wait for 1 ns; b <= '1'; wait; end process;\nend;\n",
+            7, "no function declarations for operator \"and\""),
+        // GHDL: b33.vhdl:7:10 no function declarations for operator "+"
+        ["a std_logic in integer arithmetic"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal s : std_logic := '0';\n  signal n : integer := 0;\nbegin\n  n <= s + 1;\n  s <= '1' after 1 ns;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal s : std_logic := '0';\n  signal n : integer := 0;\nbegin\n  n <= 1 + 1 when s = '1' else 0 + 1;\n  s <= '1' after 1 ns;\nend;\n",
+            7, "no function declarations for operator \"+\""),
     };
 
     public static TheoryData<string> CaseNames() => new(Cases.Keys);
@@ -262,6 +272,31 @@ public class PermissiveSyntaxTests
         Assert.True(!design.Unit.Diagnostics.Any(d => d.GhdlRejects), $"GHDL accepts these names; Kmila must not flag them:\n{shown}");
         string got = await Vcd(design.Ir!), want = await Vcd(TestDesigns.LoadTop("library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable re : bit := '0';\n    variable tm : integer := 3;\n  begin\n    re := '1';\n    tm := tm + 1;\n    n <= tm;\n    wait;\n  end process;\nend;\n", "t"));
         Assert.True(got == want, $"the design must run like the renamed one.\n--- renamed ---\n{want}\n--- as written ---\n{got}");
+    }
+
+    // b32: GHDL analyses `y <= a4 and b2` (4 and 2 bits) and stops the simulation there with an
+    // assertion of STD_LOGIC_1164 («arguments of overloaded 'and' operator are not of the same length»).
+    private const string AndOfDifferentWidths = "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal a4 : std_logic_vector(3 downto 0) := \"1111\";\n  signal b2 : std_logic_vector(1 downto 0) := \"01\";\n  signal y : std_logic_vector(3 downto 0);\nbegin\n  y <= a4 and b2;\nend;\n";
+
+    /// <summary>
+    /// I4j: a logical operation between vectors of different widths runs extending the shorter one
+    /// with '0' (y = 0001) and the run says so at its line; the strict run (bench, oracles) stops
+    /// as GHDL does.
+    /// </summary>
+    [Fact]
+    public async Task A_logical_operation_between_vectors_of_different_widths_runs_padded_and_the_strict_run_stops()
+    {
+        var run = await EngineHarness.RunFilesAsync(new Dictionary<string, string> { ["t.vhdl"] = AndOfDifferentWidths }, "t", 5);
+        Assert.True(run.EngineError is null, $"rule 26: the permissive run must go on; it failed: {run.EngineError}");
+        string log = string.Join("\n", run.Log);
+        Assert.True(log.Contains("not of the same length", StringComparison.Ordinal) && log.Contains(":8:", StringComparison.Ordinal),
+            $"the run must say at line 8 that it extended the shorter operand; the log is:\n{log}");
+        string vcd = run.History.ExportToVcd("t");
+        Assert.True(vcd.Contains("b0001", StringComparison.Ordinal), $"y = 1111 and 0001 = 0001; the VCD is:\n{vcd}");
+
+        var strict = await EngineHarness.RunFilesAsync(new Dictionary<string, string> { ["t.vhdl"] = AndOfDifferentWidths }, "t", 5, strict: true);
+        Assert.True(strict.EngineError?.Contains("not of the same length", StringComparison.Ordinal) == true,
+            $"the strict run must stop as GHDL does; its error: {strict.EngineError ?? "(none)"}");
     }
 
     /// <summary>The VCD body of a 5 ns run (the header with its date left out).</summary>
