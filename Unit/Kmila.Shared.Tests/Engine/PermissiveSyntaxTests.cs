@@ -174,6 +174,41 @@ public class PermissiveSyntaxTests
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  n <= 16#1FFFFFFFFFFFFFFFF# mod 7;\nend;\n",
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  n <= 3;\nend;\n",
             6, "literal beyond integer bounds"),
+        // GHDL: b5.vhdl:8:7 'then' is expected here
+        ["an 'if' without 'then'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    if d = '1'\n      q <= '1';\n    else\n      q <= '0';\n    end if;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    if d = '1' then\n      q <= '1';\n    else\n      q <= '0';\n    end if;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            8, "'then' is expected here"),
+        // GHDL: b6.vhdl:10:9
+        ["a 'while' without 'loop'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable i : integer := 0;\n  begin\n    while i < 4\n      i := i + 1;\n    end loop;\n    n <= i;\n    wait;\n  end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable i : integer := 0;\n  begin\n    while i < 4 loop\n      i := i + 1;\n    end loop;\n    n <= i;\n    wait;\n  end process;\nend;\n",
+            10, "'loop' is expected here"),
+        // GHDL: b4.vhdl:10:9
+        ["a 'for' without 'loop'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable c : integer := 0;\n  begin\n    for i in 0 to 3\n      c := c + i;\n    end loop;\n    n <= c;\n    wait;\n  end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable c : integer := 0;\n  begin\n    for i in 0 to 3 loop\n      c := c + i;\n    end loop;\n    n <= c;\n    wait;\n  end process;\nend;\n",
+            10, "'loop' is expected here"),
+        // GHDL: b48a.vhdl:5:3 object class keyword such as 'variable' is expected
+        ["an architecture without 'begin'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, q : std_logic := '0';\n  q <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, q : std_logic := '0';\nbegin\n  q <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            5, "object class keyword such as 'variable' is expected"),
+        // GHDL: b48p.vhdl:8:5
+        ["a process without 'begin'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, q : std_logic := '0';\nbegin\n  process (d)\n    variable v : std_logic;\n    v := d;\n    q <= v;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, q : std_logic := '0';\nbegin\n  process (d)\n    variable v : std_logic;\n  begin\n    v := d;\n    q <= v;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            8, "object class keyword such as 'variable' is expected"),
+        // GHDL: S10:12:1 'is' is expected instead of 'begin'
+        ["an architecture without 'is'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t\n  signal d, q : std_logic := '0';\nbegin\n  q <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, q : std_logic := '0';\nbegin\n  q <= d;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            4, "'is' is expected instead of 'signal'"),
+        // GHDL: b7.vhdl:8:5 declaration not allowed within statements
+        ["a variable declared after 'begin'"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n  begin\n    variable c : integer := 5;\n    c := c + 1;\n    n <= c;\n    wait;\n  end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal n : integer := 0;\nbegin\n  process\n    variable c : integer := 5;\n  begin\n    c := c + 1;\n    n <= c;\n    wait;\n  end process;\nend;\n",
+            8, "declaration not allowed within statements"),
     };
 
     public static TheoryData<string> CaseNames() => new(Cases.Keys);
