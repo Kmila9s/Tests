@@ -358,6 +358,22 @@ public class PermissiveSyntaxTests
         Assert.True(got == want, $"{name}: the design must run like the one without that text.\n--- without ---\n{want}\n--- as written ---\n{got}");
     }
 
+    /// <summary>
+    /// C7 (v3.2.5 I7): <c>(1 => p, 0 => q) &lt;= v;</c> runs as LRM 9.3.3.3 says — the aggregate's index
+    /// range ascends (the index subtype of std_logic_vector is natural), so its leftmost element is
+    /// the smallest choice: q takes v's leftmost bit and p the next. GHDL 6.0.0 cannot elaborate a
+    /// named aggregate target (internal error), so the reference is the positional form.
+    /// </summary>
+    [Fact]
+    public async Task A_named_aggregate_target_runs_like_its_positional_form()
+    {
+        const string head = "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal v : std_logic_vector(1 downto 0) := \"10\";\n  signal p, q : std_logic := '0';\nbegin\n";
+        var named = TestDesigns.Load(head + "  (1 => p, 0 => q) <= v;\n  v <= \"01\" after 1 ns;\nend;\n", "t");
+        Assert.True(named.Error is null, $"a named aggregate target is legal VHDL; it failed: {named.Error}");
+        string got = await Vcd(named.Ir!), want = await Vcd(TestDesigns.LoadTop(head + "  (q, p) <= v;\n  v <= \"01\" after 1 ns;\nend;\n", "t"));
+        Assert.True(got == want, $"(1 => p, 0 => q) <= v must run like (q, p) <= v.\n--- positional ---\n{want}\n--- named ---\n{got}");
+    }
+
     /// <summary>The VCD body of a 5 ns run (the header with its date left out).</summary>
     private static async Task<string> Vcd(Interpreter.Ir.IrDesign design)
     {

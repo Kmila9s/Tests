@@ -67,15 +67,17 @@ public class StrictStatementTests
     }
 
     /// <summary>
-    /// Valid VHDL that Kmila does not simulate yet is reported as such at its line
-    /// (never dropped): the named aggregate target, which GHDL 6.0.0 itself cannot
-    /// compile (internal error), so there is no reference to check it against.
+    /// The named aggregate target (valid VHDL, which GHDL 6.0.0 itself cannot compile: internal
+    /// error) analyses; its meaning is checked against the LRM in PermissiveSyntaxTests.
     /// </summary>
     [Fact]
-    public void A_named_aggregate_target_is_reported_as_not_supported_yet()
+    public void A_named_aggregate_target_analyses()
     {
-        // Rule 26 (v3.2.5 I5): the rest of the design runs; the statement does nothing and says why (C7 → I7).
-        EngineFixture.AssertGhdlRejected(EngineFixture.Analyze(EngineFixture.FixturePath("StrictStatements", "agg_named.vhdl")),
-            "agg_named.vhdl", 7, "not supported yet");
+        // C7 (v3.2.5 I7): `(1 => a, 0 => b) <= v;` is legal VHDL and now runs (LRM 9.3.3.3: the
+        // smallest choice is the leftmost element). GHDL 6.0.0 cannot elaborate it (internal error).
+        var unit = EngineFixture.Analyze(EngineFixture.FixturePath("StrictStatements", "agg_named.vhdl"));
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("agg_named.vhdl")));
+        Assert.True(unit.Error is null && !unit.Diagnostics.Any(d => d.GhdlRejects),
+            $"a named aggregate target is legal VHDL; it must analyse without a conformance diagnostic. Error: {unit.Error?.Message ?? "(none)"}; diagnostics:\n{shown}");
     }
 }
