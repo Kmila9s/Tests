@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g137-generic-package-constant",
+  "title": "G137: a generic whose default is a package constant",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-02",
+  "problemDescription": "A generic whose default value is a package constant (CLK_FREQ := SYS_CLK_FREQ) kept the constant's name as text, so CLK_FREQ / BAUD_RATE divided by 0 and every object computed from it started at 0. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
