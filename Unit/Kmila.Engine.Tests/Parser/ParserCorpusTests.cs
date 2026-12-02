@@ -67,7 +67,6 @@ public class ParserCorpusTests
 
     [Theory]
     [InlineData("test_negative_unknown_type.vhdl", "STDLOGIC")]
-    [InlineData("test_negative_missing_port_semi.vhdl", "Missing ';'")]
     [InlineData("test_negative_garbage_in_body.vhdl", "Unexpected token '$'")]
     public void Invalid_vhdl_is_rejected_with_a_specific_message(string file, string mustContain)
     {
@@ -75,4 +74,13 @@ public class ParserCorpusTests
         var ex = Assert.ThrowsAny<Exception>(() => EngineFixture.Parse(path));
         Assert.Contains(mustContain, ex.Message, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>
+    /// Rule 26 (v3.2.5 I): a form GHDL rejects but whose intent is clear runs, and the strict
+    /// validator reports GHDL's cause at GHDL's line. (Until v3.2.5 I these files were rejected.)
+    /// </summary>
+    [Theory]
+    [InlineData("test_negative_missing_port_semi.vhdl", 15, "';' or ')' expected after interface")]
+    public void Ghdl_rejected_vhdl_runs_and_the_validator_names_the_cause(string file, int line, string cause) =>
+        EngineFixture.AssertGhdlRejected(EngineFixture.Analyze(EngineFixture.FixturePath("ParserCorpus", file)), file, line, cause);
 }

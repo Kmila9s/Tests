@@ -29,10 +29,10 @@ public static class SyntaxStrictnessTests
 
         var tests = new (string Name, Func<bool> Run)[]
         {
-            ("S1: missing ';' after 'end process' is rejected", Test_MissingSemicolonEndProcess),
+            ("S1: missing ';' after 'end process' runs and is reported as GHDL-rejected", Test_MissingSemicolonEndProcess),
             ("S4: missing '=>' in a case choice is rejected",   Test_MissingArrowInCase),
             ("S6: ':=' on a signal (concurrent) is rejected",   Test_VarAssignOnSignal),
-            ("S9: missing 'end if;' is rejected",               Test_MissingEndIf),
+            ("S9: missing 'end if;' runs and is reported as GHDL-rejected",               Test_MissingEndIf),
             ("C1: undeclared case choice is rejected",          Test_UndeclaredCaseChoice),
             ("C7: duplicate case choice is rejected",           Test_DuplicateCaseChoice),
             ("C6: non-exhaustive std_logic_vector case rejected", Test_NonExhaustiveCase),
@@ -46,21 +46,21 @@ public static class SyntaxStrictnessTests
             ("C8: assignment to an input port runs and is reported as GHDL-rejected",     Test_AssignToInputPort),
             ("C4: scalar <= vector type mismatch runs and is reported as GHDL-rejected",  Test_TypeMismatchScalarVector),
             ("C5: literal width mismatch runs and is reported as GHDL-rejected",          Test_WidthMismatchLiteral),
-            ("C11: missing ';' on a signal assignment rejected",Test_MissingSemicolonConcurrent),
-            ("C11 via when…else: missing ';' rejected",         Test_MissingSemicolon_WhenElse),
-            ("C11 via with…select: missing ';' rejected",       Test_MissingSemicolon_WithSelect),
-            ("C11 via with…select: content after others rejected", Test_MissingSemicolon_WithSelectOthers),
-            ("C11 trailing-condition (no else), str operand rejected", Test_MissingSemicolon_TrailingCond_Str),
-            ("C11 trailing-condition (no else), id operand rejected", Test_MissingSemicolon_TrailingCond_Id),
-            ("C11 trailing-comparison then next stmt rejected",  Test_MissingSemicolon_TrailingCmp),
-            ("C11 in a for-generate body rejected",              Test_Gen_MissingSemicolon),
+            ("C11: missing ';' on a signal assignment runs, GHDL-rejected",Test_MissingSemicolonConcurrent),
+            ("C11 via when…else: missing ';' runs, GHDL-rejected",         Test_MissingSemicolon_WhenElse),
+            ("C11 via with…select: missing ';' runs, GHDL-rejected",       Test_MissingSemicolon_WithSelect),
+            ("C11 via with…select: content after others runs, GHDL-rejected", Test_MissingSemicolon_WithSelectOthers),
+            ("C11 trailing-condition (no else), str operand runs, GHDL-rejected", Test_MissingSemicolon_TrailingCond_Str),
+            ("C11 trailing-condition (no else), id operand runs, GHDL-rejected", Test_MissingSemicolon_TrailingCond_Id),
+            ("C11 trailing-comparison then next stmt runs, GHDL-rejected",  Test_MissingSemicolon_TrailingCmp),
+            ("C11 in a for-generate body runs, GHDL-rejected",              Test_Gen_MissingSemicolon),
             ("C8 in a generate body (assign input port) runs and is reported as GHDL-rejected", Test_Gen_AssignInputPort),
-            ("C11 on a with…select in a generate rejected",      Test_Gen_WithSelectMissingSemicolon),
+            ("C11 on a with…select in a generate runs, GHDL-rejected",      Test_Gen_WithSelectMissingSemicolon),
             ("C5 concatenation width mismatch runs and is reported as GHDL-rejected",         Test_Width_ConcatMismatch),
             ("C4 concatenation into a scalar runs and is reported as GHDL-rejected",          Test_Width_ConcatIntoScalar),
             ("C5 literal-slice width mismatch runs and is reported as GHDL-rejected",         Test_Width_SliceMismatch),
             ("C5 hex-literal width mismatch runs and is reported as GHDL-rejected",           Test_Width_HexMismatch),
-            ("C11 indexed next-target (missing ';') rejected",   Test_C11_IndexedNextTarget),
+            ("C11 indexed next-target (missing ';') runs, GHDL-rejected",   Test_C11_IndexedNextTarget),
             ("C8 via when…else: assign to input port runs and is reported as GHDL-rejected", Test_AssignToInputPort_WhenElse),
             ("C8 via with…select: assign to input port runs and is reported as GHDL-rejected", Test_AssignToInputPort_WithSelect),
             ("C4 via when…else: scalar <= vector runs and is reported as GHDL-rejected",     Test_TypeMismatch_WhenElse),
@@ -122,7 +122,7 @@ public static class SyntaxStrictnessTests
 
     // --- negative cases: synthesis must throw ---
 
-    private static bool Test_MissingSemicolonEndProcess() => ExpectThrows(Ent2, new[]
+    private static bool Test_MissingSemicolonEndProcess() => ExpectGhdlRejects("';' expected at end of process", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -155,7 +155,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_MissingEndIf() => ExpectThrows(Ent2, new[]
+    private static bool Test_MissingEndIf() => ExpectGhdlRejects("'if' is expected instead of", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -337,7 +337,7 @@ public static class SyntaxStrictnessTests
         "end architecture rtl;",
     });
 
-    private static bool Test_MissingSemicolonConcurrent() => ExpectThrows(Ent2, new[]
+    private static bool Test_MissingSemicolonConcurrent() => ExpectGhdlRejects("end of signal assignment", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -349,7 +349,7 @@ public static class SyntaxStrictnessTests
     // C11 via when…else: a missing ';' on an else-terminated conditional runs the
     // RHS past into the next statement; the depth-0 '<=' in the waveform context
     // (not inside a condition) is detected.
-    private static bool Test_MissingSemicolon_WhenElse() => ExpectThrows(Ent2, new[]
+    private static bool Test_MissingSemicolon_WhenElse() => ExpectGhdlRejects("end of signal assignment", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -360,7 +360,7 @@ public static class SyntaxStrictnessTests
 
     // C11 via with…select: a missing ';' leaks the next statement's '<=' into the
     // choice list, which is never valid there.
-    private static bool Test_MissingSemicolon_WithSelect() => ExpectThrows(Ent2, new[]
+    private static bool Test_MissingSemicolon_WithSelect() => ExpectGhdlRejects("end of signal assignment", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -370,7 +370,7 @@ public static class SyntaxStrictnessTests
     });
 
     // C11 via with…select: nothing may follow an `others` choice except ';'.
-    private static bool Test_MissingSemicolon_WithSelectOthers() => ExpectThrows(Ent2, new[]
+    private static bool Test_MissingSemicolon_WithSelectOthers() => ExpectGhdlRejects("end of signal assignment", Ent2, new[]
     {
         "architecture rtl of dut is",
         "begin",
@@ -549,7 +549,7 @@ public static class SyntaxStrictnessTests
 
     // Reject: no-else conditional, missing ';', next statement — operand before the
     // new target is a string literal.
-    private static bool Test_MissingSemicolon_TrailingCond_Str() => ExpectThrows(EntC, new[]
+    private static bool Test_MissingSemicolon_TrailingCond_Str() => ExpectGhdlRejects("end of signal assignment", EntC, new[]
     {
         "architecture rtl of dutc is",
         "begin",
@@ -559,7 +559,7 @@ public static class SyntaxStrictnessTests
     });
 
     // Reject: operand before the new target is an identifier (bare boolean condition).
-    private static bool Test_MissingSemicolon_TrailingCond_Id() => ExpectThrows(EntC, new[]
+    private static bool Test_MissingSemicolon_TrailingCond_Id() => ExpectGhdlRejects("end of signal assignment", EntC, new[]
     {
         "architecture rtl of dutc is",
         "begin",
@@ -570,7 +570,7 @@ public static class SyntaxStrictnessTests
 
     // Reject: condition ENDS in a '<=' comparison; the next statement's target is
     // still caught (it follows the operand `max`).
-    private static bool Test_MissingSemicolon_TrailingCmp() => ExpectThrows(EntC, new[]
+    private static bool Test_MissingSemicolon_TrailingCmp() => ExpectGhdlRejects("end of signal assignment", EntC, new[]
     {
         "architecture rtl of dutc is",
         "begin",
@@ -627,7 +627,7 @@ public static class SyntaxStrictnessTests
     };
 
     // Reject: missing ';' on a concurrent assignment inside a for-generate.
-    private static bool Test_Gen_MissingSemicolon() => ExpectThrows(EntG, new[]
+    private static bool Test_Gen_MissingSemicolon() => ExpectGhdlRejects("end of signal assignment", EntG, new[]
     {
         "architecture rtl of dutg is",
         "begin",
@@ -651,7 +651,7 @@ public static class SyntaxStrictnessTests
 
     // Reject: a with…select inside a generate with a missing ';' (the form now
     // dispatched to SelectedAssignment from generate bodies).
-    private static bool Test_Gen_WithSelectMissingSemicolon() => ExpectThrows(EntG, new[]
+    private static bool Test_Gen_WithSelectMissingSemicolon() => ExpectGhdlRejects("end of signal assignment", EntG, new[]
     {
         "architecture rtl of dutg is",
         "begin",
@@ -786,7 +786,7 @@ public static class SyntaxStrictnessTests
 
     // Reject: a when…else with no else, missing ';', whose next statement has an
     // INDEXED target (the stray '<=' predecessor is ')').
-    private static bool Test_C11_IndexedNextTarget() => ExpectThrows(EntW, new[]
+    private static bool Test_C11_IndexedNextTarget() => ExpectGhdlRejects("end of signal assignment", EntW, new[]
     {
         "architecture rtl of dutw is",
         "begin",

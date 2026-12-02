@@ -26,6 +26,22 @@ public static class EngineFixture
     public static ParsedUnit Analyze(string path) =>
         Frontends.ForPath(path).AnalyzeEach([path]).Single().Unit;
 
+    /// <summary>
+    /// Rule 26 (v3.2.5 I): <paramref name="unit"/> (<paramref name="name"/>) loaded without an
+    /// error and has a conformance diagnostic at <paramref name="line"/> whose message says
+    /// <paramref name="cause"/> and that the strict validator (<c>kmila check</c>) reports as an
+    /// error. Fails with every diagnostic of the unit.
+    /// </summary>
+    public static global::Parser.Models.Diagnostic AssertGhdlRejected(ParsedUnit unit, string name, int line, string cause)
+    {
+        Assert.True(unit.Error is null, $"rule 26: {name} must load and run; it failed: {unit.Error?.Message}");
+        var notice = unit.Diagnostics.FirstOrDefault(d => d.GhdlRejects && d.Line == line && d.Message.Contains(cause, StringComparison.Ordinal));
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format(name)));
+        Assert.True(notice is not null && notice.AsValidated().Severity == global::Parser.Models.DiagnosticSeverity.Error,
+            $"{name}: expected a conformance diagnostic saying \"{cause}\" at line {line} (an error for kmila check); the unit has:\n{(shown.Length == 0 ? "(none)" : shown)}");
+        return notice!;
+    }
+
     /// <summary>The IEEE <c>library</c>/<c>use</c> clauses (std_logic_1164 and numeric_std) the synthesis tests start with.</summary>
     public const string IeeeLibraries = "library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n";
 

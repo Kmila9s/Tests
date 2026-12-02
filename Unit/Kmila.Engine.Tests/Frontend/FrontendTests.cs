@@ -140,10 +140,11 @@ public sealed class FrontendTests : IDisposable
     [Fact]
     public void LoadDesign_keeps_diagnostics_when_the_parse_fails()
     {
+        // An architecture whose entity does not exist: nothing to run (rule 26 keeps it an error).
         Write("bad.vhd", """
-            entity bad is
-              port (a : in std_logic b : out std_logic);
-            end entity;
+            architecture rtl of missing is
+            begin
+            end architecture;
             """);
         var design = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
 

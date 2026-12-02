@@ -27,12 +27,7 @@ public class PartialTargetValidationTests
     [InlineData("y(3 downto 1) <= a & b;", "width mismatch")]
     public void A_bad_literal_part_target_runs_and_is_reported_at_its_line(string statement, string message)
     {
-        var unit = EngineFixture.AnalyzeSource(Design(statement));
-        Assert.True(unit.Error is null, $"rule 26: '{statement}' must load and run; it failed: {unit.Error?.Message}");
-        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("design.vhdl")));
-        Assert.True(unit.Diagnostics.Any(d => d.GhdlRejects && d.Line == 8 && d.Message.Contains(message, StringComparison.Ordinal)
-                                             && d.AsValidated().Severity == global::Parser.Models.DiagnosticSeverity.Error),
-            $"'{statement}': expected a conformance error saying \"{message}\" at the statement's line 8; the unit has:\n{shown}");
+        EngineFixture.AssertGhdlRejected(EngineFixture.AnalyzeSource(Design(statement)), $"'{statement}'", 8, message);
     }
 
     [Theory]

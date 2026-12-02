@@ -1,0 +1,125 @@
+using Interpreter.Services;
+using Kmila.Shared.Services;
+using Parser.Models;
+
+namespace Kmila.Shared.Tests.Engine;
+
+/// <summary>
+/// v3.2.5 I4d–I4j (rule 26): a form GHDL rejects but whose intent is clear runs exactly like the
+/// corrected design (the same VCD) and leaves a conformance diagnostic at GHDL's line that names
+/// GHDL's cause — a warning when simulating, an error for the strict validator (<c>kmila check</c>).
+/// The GHDL messages come from the repros in
+/// <c>Documentacion/handoffs/repros_gaps_2026-11-16/v325/regla26/</c> (GHDL 6.0.0).
+/// </summary>
+public class PermissiveSyntaxTests
+{
+    private const string Header = "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n";
+
+    /// <summary>Name → (form GHDL rejects, corrected form, 1-based line of GHDL's error, GHDL's text).</summary>
+    public static readonly Dictionary<string, (string Rejected, string Corrected, int Line, string Cause)> Cases = new()
+    {
+        // GHDL: b11.vhdl:6:9: ';' expected at end of signal assignment
+        ["missing ';' between two signal assignments"] = (
+            Header + "  signal d, q, r, s : std_logic := '0';\nbegin\n  q <= d\n  r <= s;\n  process begin s <= '1'; wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            Header + "  signal d, q, r, s : std_logic := '0';\nbegin\n  q <= d;\n  r <= s;\n  process begin s <= '1'; wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
+            6, "';' expected at end of signal assignment"),
+        // GHDL: b10.vhdl:7:11: missing ";" at end of statement
+        ["missing ';' before 'end process'"] = (
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    q <= d\n  end process;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    q <= d;\n  end process;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            7, "missing \";\" at end of statement"),
+        // GHDL reports this one on the next line (it reads `3 w` as a physical literal); Kmila at the value.
+        ["missing ';' between two variable assignments"] = (
+            Header + "  signal q : integer := 0;\nbegin\n  process\n    variable v, w : integer := 0;\n  begin\n    v := 3\n    w := v + 1;\n    q <= w;\n    wait;\n  end process;\nend;\n",
+            Header + "  signal q : integer := 0;\nbegin\n  process\n    variable v, w : integer := 0;\n  begin\n    v := 3;\n    w := v + 1;\n    q <= w;\n    wait;\n  end process;\nend;\n",
+            9, "missing \";\" at end of statement"),
+        // GHDL: b13.vhdl:6:51: ';' expected at end of signal assignment
+        ["missing ';' after a selected assignment"] = (
+            Header + "  signal s, y, z, c : std_logic := '0';\nbegin\n  with s select y <= '1' when '0', '0' when others\n  z <= c;\n  process begin c <= '1'; wait for 1 ns; s <= '1'; wait; end process;\nend;\n",
+            Header + "  signal s, y, z, c : std_logic := '0';\nbegin\n  with s select y <= '1' when '0', '0' when others;\n  z <= c;\n  process begin c <= '1'; wait for 1 ns; s <= '1'; wait; end process;\nend;\n",
+            6, "';' expected at end of signal assignment"),
+        // GHDL: b23.vhdl:8:14: ';' expected at end of process
+        ["missing ';' after 'end process'"] = (
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    q <= d;\n  end process\n  process begin d <= '1'; wait; end process;\nend;\n",
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    q <= d;\n  end process;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            8, "';' expected at end of process"),
+        // GHDL: b47.vhdl:4:15: ':' is expected instead of "std_logic"; 5:30: missing ";" at end of object declaration
+        ["missing ':' in a signal declaration"] = (
+            Header + "  signal p, q std_logic := '0';\nbegin\n  p <= '1' after 1 ns;\n  q <= p after 1 ns;\nend;\n",
+            Header + "  signal p, q : std_logic := '0';\nbegin\n  p <= '1' after 1 ns;\n  q <= p after 1 ns;\nend;\n",
+            4, "':' is expected instead of \"std_logic\""),
+        ["missing ';' at the end of a signal declaration"] = (
+            Header + "  signal r : std_logic := '1'\n  signal t : std_logic;\nbegin\n  t <= r;\nend;\n",
+            Header + "  signal r : std_logic := '1';\n  signal t : std_logic;\nbegin\n  t <= r;\nend;\n",
+            4, "missing \";\" at end of object declaration"),
+        // GHDL: b49.vhdl:6:14: ')' is expected instead of "b1"
+        ["missing ',' in a sensitivity list"] = (
+            Header + "  signal a1, b1, y : std_logic := '0';\nbegin\n  process (a1 b1) begin\n    y <= a1 xor b1;\n  end process;\n  process begin a1 <= '1'; wait for 1 ns; b1 <= '1'; wait; end process;\nend;\n",
+            Header + "  signal a1, b1, y : std_logic := '0';\nbegin\n  process (a1, b1) begin\n    y <= a1 xor b1;\n  end process;\n  process begin a1 <= '1'; wait for 1 ns; b1 <= '1'; wait; end process;\nend;\n",
+            6, "')' is expected instead of \"b1\""),
+        // GHDL: process_falta_parentesis.vhdl:6:14: ')' is expected instead of 'begin'
+        ["missing ')' of a sensitivity list"] = (
+            Header + "  signal a1, y : std_logic := '0';\nbegin\n  process (a1 begin\n    y <= not a1;\n  end process;\n  process begin a1 <= '1'; wait; end process;\nend;\n",
+            Header + "  signal a1, y : std_logic := '0';\nbegin\n  process (a1) begin\n    y <= not a1;\n  end process;\n  process begin a1 <= '1'; wait; end process;\nend;\n",
+            6, "')' is expected instead of 'begin'"),
+        // GHDL: b20.vhdl:9:7: 'if' is expected instead of 'process'
+        ["missing 'end if'"] = (
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    if d = '1' then\n      q <= '1';\n  end process;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    if d = '1' then\n      q <= '1';\n    end if;\n  end process;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            9, "'if' is expected instead of 'process'"),
+        // GHDL: b21.vhdl:9:12: end label for an unlabeled declaration or statement
+        ["a closing label on an unlabeled statement"] = (
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    if d = '1' then\n      q <= '1';\n    end if foo;\n  end process;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    if d = '1' then\n      q <= '1';\n    end if;\n  end process;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            9, "end label for an unlabeled declaration or statement"),
+        // GHDL: b22.vhdl:8:15: misspelling, "p1" expected
+        ["a closing label that is not the statement's"] = (
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  p1: process (d) begin\n    q <= d;\n  end process p2;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  p1: process (d) begin\n    q <= d;\n  end process p1;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            8, "misspelling, \"p1\" expected"),
+        // GHDL: b23b.vhdl:10:5 (it reads `q` as a label); Kmila at the 'end if' it closes.
+        ["missing ';' after 'end if'"] = (
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    if d = '1' then\n      q <= '1';\n    end if\n    q <= d;\n  end process;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            Header + "  signal d, q : std_logic := '0';\nbegin\n  process (d) begin\n    if d = '1' then\n      q <= '1';\n    end if;\n    q <= d;\n  end process;\n  process begin d <= '1'; wait; end process;\nend;\n",
+            9, "';' expected at end of if"),
+        // GHDL: b16.vhdl:11:12: no declaration for "l2"
+        ["'exit' with the label of no enclosing loop"] = (
+            Header + "  signal n : integer := 0;\nbegin\n  process\n    variable c : integer := 0;\n  begin\n    l1: for i in 0 to 9 loop\n      c := c + 1;\n      exit l2 when i = 3;\n    end loop;\n    n <= c;\n    wait;\n  end process;\nend;\n",
+            Header + "  signal n : integer := 0;\nbegin\n  process\n    variable c : integer := 0;\n  begin\n    l1: for i in 0 to 9 loop\n      c := c + 1;\n      exit when i = 3;\n    end loop;\n    n <= c;\n    wait;\n  end process;\nend;\n",
+            11, "no declaration for \"l2\""),
+        // GHDL: b2.vhdl:7:18: misspelling, "behavioral" expected
+        ["an architecture closed with another name"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture behavioral of t is\n  signal d : std_logic := '0';\nbegin\n  d <= '1' after 1 ns;\nend architecture behavoral;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture behavioral of t is\n  signal d : std_logic := '0';\nbegin\n  d <= '1' after 1 ns;\nend architecture behavioral;\n",
+            7, "misspelling, \"behavioral\" expected"),
+    };
+
+    public static TheoryData<string> CaseNames() => new(Cases.Keys);
+
+    [Theory]
+    [MemberData(nameof(CaseNames))]
+    public async Task A_form_GHDL_rejects_runs_like_the_corrected_design_and_the_validator_names_GHDLs_cause(string name)
+    {
+        var (rejected, corrected, line, cause) = Cases[name];
+        var design = TestDesigns.Load(rejected, "t");
+        Assert.True(design.Error is null, $"{name}: rule 26 — the design must load and run; it failed: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("t.vhdl")));
+        var notice = design.Unit.Diagnostics.FirstOrDefault(d => d.GhdlRejects && d.Line == line && d.Message.Contains(cause, StringComparison.Ordinal));
+        Assert.True(notice is { Severity: DiagnosticSeverity.Warning } && notice.AsValidated().Severity == DiagnosticSeverity.Error,
+            $"{name}: expected a conformance warning (an error for kmila check) saying \"{cause}\" at line {line}; the unit has:\n{shown}");
+
+        string got = await Vcd(design.Ir!), want = await Vcd(TestDesigns.LoadTop(corrected, "t"));
+        Assert.True(got == want, $"{name}: the design must run like the corrected one.\n--- corrected ---\n{want}\n--- as written ---\n{got}");
+    }
+
+    /// <summary>The VCD body of a 5 ns run (the header with its date left out).</summary>
+    private static async Task<string> Vcd(Interpreter.Ir.IrDesign design)
+    {
+        var config = StimulusBuilder.BuildConfig(design, [], totalNs: 5, systemClockMhz: 50);
+        using var runner = new SimulationRunner();
+        await runner.RunAsync(config);
+        Assert.True(runner.Error is null, $"the run failed: {runner.Error}");
+        string vcd = runner.Engine!.History.ExportToVcd("t");
+        return vcd[vcd.IndexOf("$enddefinitions", StringComparison.Ordinal)..];
+    }
+}
