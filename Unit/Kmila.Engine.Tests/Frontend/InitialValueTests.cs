@@ -93,4 +93,25 @@ public class InitialValueTests
     public void Division_by_zero_is_a_run_time_error(string op) =>
         Assert.Equal(IntegerArithmetic.DivisionByZero,
             Assert.Throws<SimulationRuntimeException>(() => IntegerArithmetic.Apply(op, 1, 0)).Reason);
+
+    [Fact]
+    public void A_range_that_cannot_be_computed_says_so_instead_of_8_bits_in_silence()
+    {
+        // C11 / rule 25 (v3.2.5 I7e): the historical width of 8 for a vector whose range cannot be
+        // computed when the design is read comes with a warning on the declaration's line.
+        var unit = EngineFixture.AnalyzeSource("""
+            library ieee;
+            use ieee.std_logic_1164.all;
+            entity w is
+            end entity;
+            architecture rtl of w is
+              signal s : std_logic_vector(mystery(3) - 1 downto 0);
+            begin
+            end architecture;
+            """);
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("w.vhdl")));
+        var notice = unit.Diagnostics.SingleOrDefault(d => d.Code == "VHD-WIDTH-UNKNOWN");
+        Assert.True(notice is not null && notice.Line == 6 && notice.Message.Contains("mystery ( 3 ) - 1 downto 0", StringComparison.Ordinal),
+            $"expected a VHD-WIDTH-UNKNOWN warning on line 6 naming the range 'mystery ( 3 ) - 1 downto 0'; the unit has:\n{(shown.Length == 0 ? "(none)" : shown)}");
+    }
 }
