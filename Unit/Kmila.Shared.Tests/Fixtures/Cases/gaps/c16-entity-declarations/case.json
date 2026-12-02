@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c16-entity-declarations",
+  "title": "C16: declarations and passive statements in an entity",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325/c",
+  "license": "project",
+  "fetchedAt": "2026-12-01",
+  "problemDescription": "constant K after the entity header and a concurrent assertion in its statement part; Kmila rejected anything but generic and port clauses. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 3
+}
