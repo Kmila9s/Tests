@@ -1,0 +1,43 @@
+$date
+  Fri Dec  4 15:08:40 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module cplx_pkg $end
+$upscope $end
+$scope module user_ops $end
+$comment a is not handled $end
+$comment b is not handled $end
+$comment s is not handled $end
+$var integer 32 ! sre $end
+$var integer 32 " sim2 $end
+$var integer 32 # cre $end
+$var integer 32 $ cim $end
+$var integer 32 % dre $end
+$var integer 32 & mag $end
+$var reg 1 ' same $end
+$upscope $end
+$enddefinitions $end
+#0
+b100 !
+b10 "
+b0 #
+b0 $
+b0 %
+b0 &
+0'
+#1000000
+b1010 #
+b1010 $
+b1000 %
+b11001 &
+1'
+#2000000
+b110 !
+b11 "
