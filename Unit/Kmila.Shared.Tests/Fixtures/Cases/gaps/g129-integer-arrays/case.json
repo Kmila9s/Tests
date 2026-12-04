@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g129-integer-arrays",
+  "title": "G129: arrays of integers (constant, signal, function result with a parameter-sized local, ranged elements)",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "Each element of an array of integers was one character (0..1), a local sized by a parameter kept no range and an index subtype written natural range L to R did not fold. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
