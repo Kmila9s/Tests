@@ -1,0 +1,48 @@
+$date
+  Fri Dec  4 09:52:36 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std_unsigned $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module std_logic_textio $end
+$upscope $end
+$scope module c24a $end
+$var reg 8 ! a[7:0] $end
+$var reg 8 " b[7:0] $end
+$var reg 8 # s[7:0] $end
+$var reg 16 $ p[15:0] $end
+$var reg 1 % lt $end
+$var integer 32 & n $end
+$var reg 8 ' c[7:0] $end
+$var reg 8 ( sh[7:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b00001111 !
+b00000001 "
+b00010000 #
+b0000000000001111 $
+0%
+b1111 &
+b11001000 '
+b00111100 (
+#1000000
+b11110000 !
+b00010001 "
+b00000001 #
+b0000111111110000 $
+b11110000 &
+b11000000 (

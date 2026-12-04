@@ -1,0 +1,47 @@
+$date
+  Fri Dec  4 09:52:37 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module numeric_bit $end
+$upscope $end
+$scope module c24b $end
+$var reg 8 ! a[7:0] $end
+$var reg 8 " b[7:0] $end
+$var reg 8 # sa[7:0] $end
+$var reg 8 $ s[7:0] $end
+$var reg 8 % d[7:0] $end
+$var integer 32 & n $end
+$var integer 32 ' i $end
+$var reg 4 ( r[3:0] $end
+$var reg 4 ) u[3:0] $end
+$var reg 1 * e $end
+$upscope $end
+$enddefinitions $end
+#0
+b00001111 !
+b00000001 "
+b11110000 #
+b00010000 $
+b11101111 %
+b1111 &
+b11111111111111111111111111110000 '
+b1111 (
+b0000 )
+0*
+#1000000
+b11110000 !
+b00000101 #
+b11110001 $
+b00000100 %
+b11110000 &
+b101 '
+b0000 (

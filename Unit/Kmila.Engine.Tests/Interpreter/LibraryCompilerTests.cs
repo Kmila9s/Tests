@@ -25,6 +25,7 @@ public static class LibraryCompilerTests
             ("Resolver unregisters by name",                                Test_ResolverUnregister),
             ("Builder reads bytes via host callback",                       Test_BuilderUsesHostCallback),
             ("Builder falls back to embedded IEEE resources",               Test_BuilderEmbeddedFallback),
+            ("Resolver and builder know the VHDL-2008 IEEE packages (C24a)", Test_Vhdl2008Packages),
             ("Builder hard-coded fallback when no source available",        Test_BuilderHardCodedFallback),
             ("Compiler rejects null OpenLibrarySource",                     Test_CompilerRejectsNullOpener),
             ("Linear build is deterministic",                               Test_LinearBuildDeterministic),
@@ -144,6 +145,37 @@ public static class LibraryCompilerTests
             "Builtins/IEEE/std_logic_1164.vhd", Array.Empty<string>());
         var lib = b.BuildAsync(src).GetAwaiter().GetResult();
         return lib.Functions.Any(s => s.Name == "rising_edge");
+    }
+
+    private static bool Test_Vhdl2008Packages()
+    {
+        // C24a (v3.2.5): `use ieee.numeric_std_unsigned/numeric_bit/numeric_bit_unsigned/std_logic_textio.all`
+        // resolve in the App's library preparation (before: «Library '…' not found»), and each stub
+        // declares the conversions the design calls.
+        var opts = new LibraryCompilerOptions(OpenLibrarySource: (_, _) => Task.FromResult<Stream?>(null));
+        var resolver = new LibraryResolver();
+        var expected = new (string Package, string? Function)[]
+        {
+            ("numeric_std_unsigned", "to_slv"), ("numeric_bit", "to_unsigned"),
+            ("numeric_bit_unsigned", "to_bv"), ("std_logic_textio", null),
+        };
+        bool ok = true;
+        foreach (var (package, function) in expected)
+        {
+            if (resolver.Resolve(package) is not { } source)
+            {
+                Console.WriteLine($"    the resolver does not know ieee.{package}");
+                ok = false;
+                continue;
+            }
+            var lib = new LibraryBuilder(opts).BuildAsync(source).GetAwaiter().GetResult();
+            if (function is not null && !lib.Functions.Any(f => f.Name.Equals(function, StringComparison.OrdinalIgnoreCase)))
+            {
+                Console.WriteLine($"    ieee.{package}: expected the function {function}; it declares {string.Join(", ", lib.Functions.Select(f => f.Name).Distinct())}");
+                ok = false;
+            }
+        }
+        return ok;
     }
 
     private static bool Test_BuilderHardCodedFallback()
