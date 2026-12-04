@@ -97,4 +97,19 @@ public class ResourceEstimatorTests
         Expect(0, r.FlipFlops, "flip-flops of dout <= mem(addr) in the clocked process (ghdl synth: 0)", r);
         Expect(1.0, r.BRAMBlocks, "18 Kb blocks of the 1024 x 18 memory", r);
     }
+
+    // v3.2.5 G: LUTs packed into the devices' 4-input LUTs (LutMapper), counted by hand.
+    [Theory]
+    [InlineData("a : in std_logic_vector(5 downto 0); y : out std_logic_vector(5 downto 0)", "y <= not a;", 6, "a 6-bit inverter: one LUT per bit")]
+    [InlineData("s : in std_logic_vector(2 downto 0); y : out std_logic_vector(7 downto 0)",
+        "with s select y <= \"00000001\" when \"000\", \"00000010\" when \"001\", \"00000100\" when \"010\", \"00001000\" when \"011\", \"00010000\" when \"100\", \"00100000\" when \"101\", \"01000000\" when \"110\", \"10000000\" when others;",
+        8, "a 3-to-8 decoder: each output a function of the 3 selector bits")]
+    [InlineData("a, b : in std_logic_vector(3 downto 0); y : out std_logic", "y <= '1' when a = b else '0';", 3, "a 4-bit equality: 8 inputs, a tree of ⌈7/3⌉ = 3 LUTs")]
+    [InlineData("a, b : in unsigned(3 downto 0); y : out unsigned(3 downto 0)", "y <= a + b;", 4, "a 4-bit adder on the carry chain: one LUT per bit")]
+    [InlineData("a : in unsigned(7 downto 0); y : out unsigned(7 downto 0)", "y <= shift_right(a, 2);", 0, "a shift by a constant is wiring")]
+    public void Logic_is_packed_into_four_input_luts(string ports, string body, int luts, string what)
+    {
+        var r = Estimate(DesignOf(ports, body));
+        Expect(luts, r.LUTs, what, r);
+    }
 }
