@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c8-textio-files",
+  "title": "C8-C10: textio on files the design writes and reads back",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "write_mode files, writeline to the design's own file, file_open/file_close, hread/oread/owrite/bwrite were rejected; the written file goes outside the project and the values read back drive signals. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
