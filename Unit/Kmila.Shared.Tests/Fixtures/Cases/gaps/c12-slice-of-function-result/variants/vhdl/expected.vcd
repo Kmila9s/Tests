@@ -1,0 +1,47 @@
+$date
+  Wed Dec  2 14:49:21 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module c12 $end
+$var reg 4 ! a[3:0] $end
+$var reg 8 " w[7:0] $end
+$var integer 32 # i $end
+$var reg 1 $ bit3 $end
+$var reg 2 % mid[1:0] $end
+$var reg 4 & lo[3:0] $end
+$var reg 3 ' win[2:0] $end
+$var reg 4 ( num[3:0] $end
+$var reg 2 ) dyn[1:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b0001 !
+b11010010 "
+b10 #
+0$
+b00 %
+b0010 &
+b010 '
+b1101 (
+b00 )
+#1000000
+b1000 !
+b00101101 "
+b100 #
+1$
+b1101 &
+b101 '
+b10 )
