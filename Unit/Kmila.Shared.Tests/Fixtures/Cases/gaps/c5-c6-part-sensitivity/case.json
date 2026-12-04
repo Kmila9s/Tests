@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c5-c6-part-sensitivity",
+  "title": "C5/C6: sensitivity to a part of a signal",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "wait on v(0), wait on a slice/record field/whole signal, wait on ... until, and process sensitivity lists with selected names: only a change of the named part resumes the process (LRM 10.2, 11.3).",
+  "ports": [],
+  "durationNs": 20
+}

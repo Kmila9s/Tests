@@ -1,0 +1,65 @@
+$date
+  Fri Dec  4 12:50:58 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module partattr $end
+$var reg 4 ! v[3:0] $end
+$var integer 32 " n $end
+$var integer 32 # m $end
+$var integer 32 $ k $end
+$var reg 1 % lv $end
+$var reg 2 & clk_in[1:0] $end
+$var reg 2 ' q[1:0] $end
+$scope module g(0) $end
+$upscope $end
+$scope module g(1) $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+b0000 !
+b0 "
+b0 #
+b0 $
+0%
+b00 &
+b00 '
+#1000000
+b0001 !
+b1 "
+b01 &
+#2000000
+b0011 !
+b1 #
+b00 &
+b01 '
+#3000000
+b0010 !
+b10 "
+1%
+b10 &
+#4000000
+b1110 !
+b1 $
+b00 &
+b11 '
+#5000000
+b0101 !
+b11 "
+b10 $
+0%
+b11 &
+#6000000
+b01 &
+b01 '

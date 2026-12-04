@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "partattr.vhdl"
+  ],
+  "top": "partattr",
+  "entity": "partattr"
+}
