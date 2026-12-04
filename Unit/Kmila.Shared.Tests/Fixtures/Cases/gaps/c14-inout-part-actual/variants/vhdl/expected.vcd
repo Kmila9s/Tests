@@ -1,0 +1,53 @@
+$date
+  Fri Dec  4 12:33:41 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module c14 $end
+$var reg 8 ! data[7:0] $end
+$var reg 1 " en1 $end
+$var reg 1 # s1 $end
+$var reg 1 $ s2 $end
+$scope module u1 $end
+$var reg 1 % en $end
+$var reg 4 & bus4[3:0] $end
+$var reg 1 ' seen $end
+$upscope $end
+$scope module u2 $end
+$var reg 1 ( en $end
+$var reg 4 ) bus4[3:0] $end
+$var reg 1 * seen $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+bZZZZ10Z1 !
+0"
+X#
+1$
+0%
+bZZZZ &
+X'
+1(
+b10Z1 )
+1*
+#1000000
+b10Z110Z1 !
+1"
+1#
+1%
+b10Z1 &
+1'
+#2000000
+b100110Z1 !
+b1001 &
