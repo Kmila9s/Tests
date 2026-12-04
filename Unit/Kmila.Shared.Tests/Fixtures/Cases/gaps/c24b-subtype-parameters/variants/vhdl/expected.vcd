@@ -1,0 +1,39 @@
+$date
+  Fri Dec  4 14:15:57 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module lp $end
+$upscope $end
+$scope module subtype_params $end
+$var integer 32 ! a1 $end
+$var integer 32 " a2 $end
+$var integer 32 # a3 $end
+$var integer 32 $ n $end
+$var integer 32 % n8 $end
+$var reg 8 & w[7:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b0 !
+b0 "
+b0 #
+b0 $
+b0 %
+b00000000 &
+#1000000
+b1000 $
+b1000 %
+b00000011 &
