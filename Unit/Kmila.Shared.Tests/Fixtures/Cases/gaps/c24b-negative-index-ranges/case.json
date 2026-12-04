@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-negative-index-ranges",
+  "title": "C24b: negative index ranges",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "Arrays declared with a negative index range (sf(3 downto -4), sf(-2 to 1)): element and slice reads and writes by literal, constant and variable indices, a loop over 'range and a named aggregate. Before, a negative index was taken as 'not resolved' and read 'U'.",
+  "ports": [],
+  "durationNs": 20
+}
