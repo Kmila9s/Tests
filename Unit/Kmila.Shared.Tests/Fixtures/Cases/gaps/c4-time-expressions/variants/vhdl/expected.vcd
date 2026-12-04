@@ -1,0 +1,23 @@
+$date
+  Fri Dec  4 10:46:00 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module c4_time $end
+$var reg 1 ! s $end
+$upscope $end
+$enddefinitions $end
+#0
+0!
+#6666666
+1!
+#9416666
+0!
+#9559523
+1!
