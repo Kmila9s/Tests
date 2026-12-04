@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-package-constant-expressions",
+  "title": "C24b: pkg_constants",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "Package constants initialised by integer expressions over earlier constants (2 ** WIDTH - 1, WIDTH * 2, C2 + 1): before, only a literal value was read and every such constant read as 0.",
+  "ports": [],
+  "durationNs": 20
+}

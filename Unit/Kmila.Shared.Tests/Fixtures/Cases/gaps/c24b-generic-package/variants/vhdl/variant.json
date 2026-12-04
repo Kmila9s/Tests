@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "generic_pkg.vhdl"
+  ],
+  "top": "generic_pkg",
+  "entity": "generic_pkg"
+}
