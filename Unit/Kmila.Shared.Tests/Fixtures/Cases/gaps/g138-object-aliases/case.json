@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g138-object-aliases",
+  "title": "G138: aliases of objects (slices renumbered or not, reversed direction, record field, variable, sensitivity)",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "An alias of an object was a constant placeholder (it read 0 and wrote nothing). Every reference now reads and writes its target. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
