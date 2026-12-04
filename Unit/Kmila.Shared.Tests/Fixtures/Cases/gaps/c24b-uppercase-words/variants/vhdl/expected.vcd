@@ -1,0 +1,28 @@
+$date
+  Fri Dec  4 15:24:27 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module upper_words $end
+$var real 64 ! a $end
+$var real 64 " b $end
+$var real 64 # c $end
+$var reg 1 $ t $end
+$upscope $end
+$enddefinitions $end
+#0
+r0.0 !
+r0.0 "
+r0.0 #
+0$
+#1000000
+r-2.5e-1 !
+r5.0e-1 "
+r2.5 #
+1$

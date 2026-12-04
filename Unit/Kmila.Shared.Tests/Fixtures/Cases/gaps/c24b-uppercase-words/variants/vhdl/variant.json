@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "upper_words.vhdl"
+  ],
+  "top": "upper_words",
+  "entity": "upper_words"
+}

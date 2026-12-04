@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-package-array-constants",
+  "title": "C24b: package constants that are arrays",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "Package constants of an array type (an array of reals, an array of integers: ROM tables) indexed with a literal and a variable. Before, only scalar package constants were read in the front-end path, and a package constant followed by ( was taken for a function call: every element read 0.",
+  "ports": [],
+  "durationNs": 20
+}

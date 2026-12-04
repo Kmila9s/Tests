@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "exponent_literals.vhdl"
+  ],
+  "top": "exponent_literals",
+  "entity": "exponent_literals"
+}

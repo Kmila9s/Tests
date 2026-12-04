@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-local-initial-values",
+  "title": "C24b: subprogram locals initialised with the parameters",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "Variables and constants of a function initialised with an expression of its parameters (v : real := abs(y), constant c : boolean := y < 0.0, v : integer := abs(n)) are elaborated at each call (LRM 14.4.2). Before, only a literal initial value worked; the others kept the value read with the body (0).",
+  "ports": [],
+  "durationNs": 20
+}

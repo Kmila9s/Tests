@@ -1,0 +1,25 @@
+$date
+  Fri Dec  4 15:24:31 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module exponent_literals $end
+$var real 64 ! a $end
+$var real 64 " b $end
+$var real 64 # c $end
+$var real 64 $ d $end
+$var integer 32 % n $end
+$upscope $end
+$enddefinitions $end
+#0
+r6.072529350088814e-1 !
+r2.5e3 "
+r5.0e-3 #
+r6.99e2 $
+b1111111100 %
