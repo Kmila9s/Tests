@@ -375,4 +375,22 @@ end architecture;
         Assert.True(unit.Error is null && unit.Diagnostics.All(d => d.Code == "VHD-CASE-GENERATE"),
             $"expected only the case-generate info; error: {unit.Error?.Message}; diagnostics:\n{(shown.Length == 0 ? "(none)" : shown)}");
     }
+
+    [Fact]
+    public void An_entity_whose_end_closes_the_port_line_is_found_by_its_architecture()
+    {
+        // v3.2.5 (strict_scan of the I closure): `y : out std_logic); end ci;` closed the entity on the port's
+        // line and the line scanner missed it — the architecture then reported «entity "ci" not found».
+        var unit = EngineFixture.AnalyzeSource("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity ci is port (a : in std_logic;
+              y : out std_logic); end ci;
+            architecture aa of ci is begin
+              y <= a;
+            end aa;
+            """);
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("ci.vhdl")));
+        Assert.True(unit.Error is null && unit.Entities.Any(e => e.Name == "ci" && e.Architecture is not null),
+            $"the entity ci and its architecture must load; error: {unit.Error?.Message ?? "none"}; diagnostics:\n{(shown.Length == 0 ? "(none)" : shown)}");
+    }
 }
