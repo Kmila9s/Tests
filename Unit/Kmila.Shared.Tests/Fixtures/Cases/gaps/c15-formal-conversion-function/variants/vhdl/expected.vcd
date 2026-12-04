@@ -1,0 +1,38 @@
+$date
+  Fri Dec  4 09:28:58 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module p15 $end
+$upscope $end
+$scope module c15 $end
+$var integer 32 ! n $end
+$var reg 4 " dst[3:0] $end
+$scope module u1 $end
+$var integer 32 # a $end
+$var integer 32 $ y $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+b101 !
+b0110 "
+b101 #
+b110 $
+#1000000
+b1001 !
+b1010 "
+b1001 #
+b1010 $
