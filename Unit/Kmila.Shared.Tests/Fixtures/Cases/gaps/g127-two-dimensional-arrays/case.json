@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g127-two-dimensional-arrays",
+  "title": "G127: two-dimensional arrays read and written with m(i, j)",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "An index list m(i, j) was not implemented (the run stopped). A matrix is an array of rows; m(i, j) is element j of row i. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
