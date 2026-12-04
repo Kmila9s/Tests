@@ -1,0 +1,42 @@
+$date
+  Fri Dec  4 15:49:11 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module math_real $end
+$upscope $end
+$scope module ieee_math_real $end
+$var real 64 ! a1 $end
+$var real 64 " a2 $end
+$var real 64 # a3 $end
+$var real 64 $ s1 $end
+$var real 64 % c1 $end
+$var real 64 & e1 $end
+$var real 64 ' l1 $end
+$var real 64 ( q1 $end
+$upscope $end
+$enddefinitions $end
+#0
+r0.0 !
+r0.0 "
+r0.0 #
+r0.0 $
+r0.0 %
+r0.0 &
+r0.0 '
+r0.0 (
+#1000000
+r9.27295213940237e-1 !
+r9.27295213940237e-1 "
+r4.636476129880501e-1 #
+r8.414709860430155e-1 $
+r5.403023039445566e-1 %
+r4.481689070338064 &
+r2.302585092994046 '
+r1.414213562373095 (

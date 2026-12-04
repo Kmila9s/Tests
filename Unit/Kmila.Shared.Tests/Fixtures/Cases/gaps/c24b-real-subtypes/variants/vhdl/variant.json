@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "real_subtypes.vhdl"
+  ],
+  "top": "real_subtypes",
+  "entity": "real_subtypes"
+}

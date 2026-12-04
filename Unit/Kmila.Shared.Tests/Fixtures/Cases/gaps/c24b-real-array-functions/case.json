@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-real-array-functions",
+  "title": "C24b: functions returning arrays of reals",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "A function returning a constrained array of reals (an aggregate or a local), its result assigned and indexed directly (h(4.0)(0)). Before, the aggregate was packed without the element slots and the indexed result read one bit.",
+  "ports": [],
+  "durationNs": 20
+}

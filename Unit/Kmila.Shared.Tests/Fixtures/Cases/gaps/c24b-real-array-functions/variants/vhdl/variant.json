@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "real_array_functions.vhdl"
+  ],
+  "top": "real_array_functions",
+  "entity": "real_array_functions"
+}

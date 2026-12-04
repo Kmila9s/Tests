@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-unconstrained-array-constants",
+  "title": "C24b: package body constants of unconstrained array types",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "A package-body constant of an unconstrained array type initialised by a function with a qualified aggregate argument (natural_vector'(100, 90)), and an array subtype (real_vector(0 to 3)), as math_real's TWO_AT_MINUS and EPSILON.",
+  "ports": [],
+  "durationNs": 20
+}

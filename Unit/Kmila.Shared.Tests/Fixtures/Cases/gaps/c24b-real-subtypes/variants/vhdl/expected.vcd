@@ -1,0 +1,27 @@
+$date
+  Fri Dec  4 15:49:14 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module real_subtypes $end
+$var real 64 ! a $end
+$var real 64 " b $end
+$var real 64 # c $end
+$var real 64 $ s $end
+$upscope $end
+$enddefinitions $end
+#0
+r0.0 !
+r0.0 "
+r0.0 #
+r1.25 $
+#1000000
+r7.5e-1 !
+r1.0 "
+r2.5 #

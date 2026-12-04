@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "unconstrained_array_constants.vhdl"
+  ],
+  "top": "unconstrained_array_constants",
+  "entity": "unconstrained_array_constants"
+}
