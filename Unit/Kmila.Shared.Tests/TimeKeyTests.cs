@@ -32,12 +32,12 @@ public class TimeKeyTests
     {
         var s = new IrSignal { Name = "s", Kind = IrObjectKind.Signal, Type = IrTypeKind.Logic, Width = 1 };
         var history = new SignalHistory();
-        history.RegisterSignal(s, "0");
-        history.RecordChange(s, new SimTime(10 * Ns, 1000), "1");
-        history.RecordChange(s, new SimTime(11 * Ns, 0), "0");
+        history.RegisterSignal(s, IrValues.Of("0", IrTypeKind.Logic));
+        history.RecordChange(s, new SimTime(10 * Ns, 1000), IrValues.Of("1", IrTypeKind.Logic));
+        history.RecordChange(s, new SimTime(11 * Ns, 0), IrValues.Of("0", IrTypeKind.Logic));
 
-        Assert.Equal("1", history.GetValueAtTime(s, SimTime.Settled(10 * Ns)));
-        Assert.Equal("0", history.GetValueAtTime(s, SimTime.Settled(11 * Ns)));
+        Assert.Equal("1", history.GetValueAtTime(s, SimTime.Settled(10 * Ns))?.ToString());
+        Assert.Equal("0", history.GetValueAtTime(s, SimTime.Settled(11 * Ns))?.ToString());
     }
 
     [Fact]
@@ -47,11 +47,11 @@ public class TimeKeyTests
         ulong twentySeconds = 20_000_000UL * 1_000_000_000UL;
         var s = new IrSignal { Name = "s", Kind = IrObjectKind.Signal, Type = IrTypeKind.Logic, Width = 1 };
         var history = new SignalHistory();
-        history.RegisterSignal(s, "0");
-        history.RecordChange(s, new SimTime(twentySeconds + 1, 0), "1");
+        history.RegisterSignal(s, IrValues.Of("0", IrTypeKind.Logic));
+        history.RecordChange(s, new SimTime(twentySeconds + 1, 0), IrValues.Of("1", IrTypeKind.Logic));
 
-        Assert.Equal("0", history.GetValueAtTime(s, SimTime.Settled(twentySeconds)));
-        Assert.Equal("1", history.GetValueAtTime(s, SimTime.Settled(twentySeconds + 1)));
+        Assert.Equal("0", history.GetValueAtTime(s, SimTime.Settled(twentySeconds))?.ToString());
+        Assert.Equal("1", history.GetValueAtTime(s, SimTime.Settled(twentySeconds + 1))?.ToString());
     }
 
     [Theory]

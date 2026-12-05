@@ -169,11 +169,11 @@ end rtl;";
 
         // Guard TRUE, enable TRUE → dout should track din.
         await Settle(1, (din, "1010"), (en, "1"), (g, "1"));
-        string doutWhenGuarded = engine.Read(dout)?.ToString() ?? "";
+        string doutWhenGuarded = engine.Read(dout).ToString();
 
         // Guard FALSE → driver disconnected → dout must NOT still equal din.
         await Settle(2, (g, "0"));
-        string doutWhenBlocked = engine.Read(dout)?.ToString() ?? "";
+        string doutWhenBlocked = engine.Read(dout).ToString();
 
         bool trackedWhenGuarded = doutWhenGuarded == "1010";
         bool disconnectedWhenBlocked = doutWhenBlocked != "1010";

@@ -41,14 +41,14 @@ public class IrValueRoundTripTests
                         if (ir.Kind != IrValueKind.Text) packed++;
                         else
                         {
-                            string key = $"{signal.Type}/{value?.GetType().Name ?? "null"}";
+                            string key = $"{signal.Type}/{value.GetType().Name}";
                             var (count, example) = unpacked.GetValueOrDefault(key);
                             unpacked[key] = (count + 1, example ?? $"{signal.Name}='{value}'");
                         }
                         string expected = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
                         if (ir.ToString() != expected && problems.Count < 20)
                             problems.Add($"{c.Spec.Id}/{language.Id}: {signal.Name} ({signal.Type}) at {time.Fs} fs delta {time.Delta}: " +
-                                         $"boxed {value?.GetType().Name ?? "null"} '{expected}' → {ir.Kind} '{ir}'");
+                                         $"boxed {value.GetType().Name} '{expected}' → {ir.Kind} '{ir}'");
                     }
             }
         Assert.True(cases > 0, $"no case found under {Root}");
