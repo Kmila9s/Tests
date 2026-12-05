@@ -155,10 +155,8 @@ end rtl;";
         var design = VhdlDesignAdapter.From(entity);
         Interpreter.Ir.IrSignal Sig(string n) => design.Objects.First(s => s.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
 
-        InitialValueSeeder.Seed(design, InitialValuePolicy.Didactic, [], []);
-
         using var engine = new DeltaCycleEngine();
-        engine.Initialize(design);
+        engine.Initialize(design, new RunSeed(InitialValuePolicy.Didactic));
 
         async Task Settle(ulong t, params (Interpreter.Ir.IrSignal Signal, string Value)[] inputs)
         {

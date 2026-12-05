@@ -45,7 +45,7 @@ public class SignalAttributeTests
                 cells[ir] = v;
                 rig._signals[v] = ir;
             }
-            rig._h.Attach(new SignalStore(cells, [], cells.Keys));
+            rig._h.Attach(SignalStore.Start(new DesignCells(cells, [], cells.Keys), []));
             return (rig._h, rig);
         }
 

@@ -170,20 +170,16 @@ end architecture behavioral;";
                      ?? throw new InvalidOperationException("No entity with architecture parsed");
 
         var design = VhdlDesignAdapter.From(entity);
-        InitialValueSeeder.Seed(design, InitialValuePolicy.Didactic, [], []);
+        Interpreter.Ir.IrSignal Port(string n) => design.Ports.Single(p => p.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
         // run=1, reset=0 so the counter free-runs.
-        foreach (var p in entity.Ports)
-        {
-            if (p.Name.Equals("run", StringComparison.OrdinalIgnoreCase)) p.Value = "1";
-            if (p.Name.Equals("reset", StringComparison.OrdinalIgnoreCase)) p.Value = "0";
-        }
+        var seed = new RunSeed(InitialValuePolicy.Didactic) { Initials = [(Port("run"), "1", null), (Port("reset"), "0", null)] };
 
         var clk = design.Ports.FirstOrDefault(p => p.Name.Equals("clk", StringComparison.OrdinalIgnoreCase));
         var segments = entity.Ports.FirstOrDefault(p => p.Name.Equals("segments", StringComparison.OrdinalIgnoreCase))
                        ?? throw new InvalidOperationException("no segments port");
 
         using var engine = new DeltaCycleEngine();
-        engine.Initialize(design);
+        engine.Initialize(design, seed);
 
         var seen = new HashSet<string>();
 

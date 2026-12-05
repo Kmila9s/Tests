@@ -24,7 +24,7 @@ public class DeltaCycleEngineTests
         var engine = new DeltaCycleEngine();
         engine.Initialize(ir);
         Interpreter.Ir.IrSignal Signal(string name) => ir.Objects.Single(o => o.Name == name);
-        return (engine, name => ir.Store.Cell(Signal(name)), Signal);
+        return (engine, name => ir.Cells.Cell(Signal(name)), Signal);
     }
 
     /// <summary>A signal of the IR for a hand-built history.</summary>
