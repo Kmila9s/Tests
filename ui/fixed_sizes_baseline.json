@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-05T05:54:44.848Z",
-  "root": "App/Kmila/Kmila.Shared @ v3.2.4-46-g42a64ce",
+  "generated": "2026-12-05T06:22:14.106Z",
+  "root": "App/Kmila/Kmila.Shared @ v3.2.4-47-g4983fdc",
   "files": {
     "Components/EditorDock.razor": 1,
     "Components/FilesCard.razor": 7,
@@ -25,9 +25,8 @@
     "Components/VisualRun/VisualPanel.razor": 4,
     "Components/WaveformViewer.razor": 10,
     "Components/WaveformViewer.razor.css": 15,
-    "Layout/MainLayout.razor.css": 1,
     "Modals/MarkdownModal.razor.css": 6,
     "wwwroot/app.css": 15,
-    "wwwroot/css/pages.css": 1195
+    "wwwroot/css/pages.css": 1141
   }
 }
