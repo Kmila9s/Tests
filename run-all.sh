@@ -13,6 +13,8 @@ zsh $ROOT/Tests/baseline/silent_catches.sh
 
 step "unit tests (Kmila.Engine.Tests: front-end, parser, Interpreter suites)"
 dotnet test $ROOT/Tests/Unit/Kmila.Engine.Tests -c Release -f net10.0 -p:TargetFrameworks=net10.0
+step "Interpreter smoke (the Interpreter CI job: corpus parse + synthesis, IEEE/GHDL rejections reported)"
+(setopt pipefail; cd $ROOT/Interpreter && dotnet run -c Release -f net10.0 -p:TargetFrameworks=net10.0 | grep -E "\[FAIL\]|\[OK\]|Test Results")
 step "unit tests (Kmila.Shared.Tests: engine, TestKit, fixture cases, content)"
 dotnet test $ROOT/Tests/Unit/Kmila.Shared.Tests -c Release -f net10.0 -p:TargetFrameworks=net10.0
 
