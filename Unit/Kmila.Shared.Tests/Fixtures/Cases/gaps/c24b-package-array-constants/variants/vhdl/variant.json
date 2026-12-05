@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "pkg_array_constants.vhdl"
+  ],
+  "top": "pkg_array_constants",
+  "entity": "pkg_array_constants"
+}

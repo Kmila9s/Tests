@@ -1,0 +1,39 @@
+$date
+  Fri Dec  4 12:29:51 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module c3 $end
+$var reg 4 ! s[3:0] $end
+$comment r is not handled $end
+$var reg 1 " ra $end
+$var reg 2 # rb[1:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b0010 !
+0"
+b00 #
+#1000000
+b0000 !
+#2000000
+b0010 !
+#3000000
+b0000 !
+#4000000
+b1000 !
+b11 #
+#5000000
+1"
+#6000000
+0"

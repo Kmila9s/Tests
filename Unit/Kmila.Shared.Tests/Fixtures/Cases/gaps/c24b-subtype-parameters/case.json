@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-subtype-parameters",
+  "title": "C24b: function parameters of a package subtype",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "A function parameter whose type is a package subtype of unsigned (word is unsigned(WIDTH - 1 downto 0)) was read with an unknown type: v + 3 failed with 'the operator + is arithmetic on integers'. The parameter now takes the subtype's base type, mark and range.",
+  "ports": [],
+  "durationNs": 20
+}

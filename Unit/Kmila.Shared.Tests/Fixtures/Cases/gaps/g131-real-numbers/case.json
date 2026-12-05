@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g131-real-numbers",
+  "title": "G131 + C20: real objects, arithmetic, conversions, abs and time x real",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "Real objects were integers (0), integer(x)/real(x) were undeclared names, abs of a real failed and a time times a real lost the fraction. Must match GHDL 6.0.0, reals compared as GHDL dumps them.",
+  "ports": [],
+  "durationNs": 20
+}

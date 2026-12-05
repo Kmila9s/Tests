@@ -1,0 +1,34 @@
+$date
+  Fri Dec  4 09:44:18 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module c8 $end
+$var reg 8 ! h[7:0] $end
+$var reg 6 " o[5:0] $end
+$var reg 4 # b[3:0] $end
+$var integer 32 $ n $end
+$var reg 1 % ok $end
+$upscope $end
+$enddefinitions $end
+#0
+bUUUUUUUU !
+bUUUUUU "
+bUUUU #
+b0 $
+1%
+#1000000
+b10100111 !
+b101011 "
+b0110 #
+b101010 $

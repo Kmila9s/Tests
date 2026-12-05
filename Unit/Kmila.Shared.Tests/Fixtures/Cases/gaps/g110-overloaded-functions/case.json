@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g110-overloaded-functions",
+  "title": "G110: two functions with one name and different parameter types",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "dbl(integer) and dbl(std_logic_vector) coexist; each call takes the overload whose parameter type matches its actual (the last declared one won: n stayed 0). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

@@ -1,0 +1,29 @@
+$date
+  Fri Dec  4 15:03:45 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module pcp $end
+$upscope $end
+$scope module pkg_constants $end
+$var integer 32 ! s1 $end
+$var integer 32 " s2 $end
+$var integer 32 # s3 $end
+$var integer 32 $ s4 $end
+$var integer 32 % s5 $end
+$var integer 32 & s6 $end
+$upscope $end
+$enddefinitions $end
+#0
+b11111111 !
+b10000 "
+b11111111 #
+b100000000 $
+b111 %
+b10001 &

@@ -1,0 +1,36 @@
+$date
+  Fri Dec  4 20:04:26 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module rap $end
+$upscope $end
+$scope module range_attr $end
+$var integer 32 ! a $end
+$var integer 32 " b $end
+$var integer 32 # c $end
+$var real 64 $ mn $end
+$upscope $end
+$enddefinitions $end
+#0
+b0 !
+b0 "
+b0 #
+r0.0 $
+#1000000
+b110011000 !
+b1000000000011 "
+b101010 #
+r1.75 $

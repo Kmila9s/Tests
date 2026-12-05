@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24c-ieee-numeric-bit-unsigned",
+  "title": "C24a: ieee.numeric_bit_unsigned",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "A VHDL-2008 IEEE package Kmila did not include (the App's library preparation rejected it; to_slv/to_bv were undeclared; numeric_bit's unsigned started at U instead of 0). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

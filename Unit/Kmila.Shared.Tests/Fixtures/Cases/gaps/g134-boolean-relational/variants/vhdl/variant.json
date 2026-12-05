@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "bool_rel.vhdl"
+  ],
+  "top": "bool_rel",
+  "entity": "bool_rel"
+}

@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "ieee_math_complex.vhdl"
+  ],
+  "top": "ieee_math_complex",
+  "entity": "ieee_math_complex"
+}

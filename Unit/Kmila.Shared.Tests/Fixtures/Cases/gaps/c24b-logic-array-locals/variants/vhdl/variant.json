@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "logic_array_locals.vhdl"
+  ],
+  "top": "logic_array_locals",
+  "entity": "logic_array_locals"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-call-argument-groups",
+  "title": "C24b: parenthesised groups in standard call arguments",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "integer(real(n) * (g - 1.0)), integer(g * (g + 1.0)): the group was skipped and the argument lost its operand (Stack empty).",
+  "ports": [],
+  "durationNs": 20
+}

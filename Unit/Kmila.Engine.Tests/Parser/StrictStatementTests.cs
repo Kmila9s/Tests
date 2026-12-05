@@ -3,9 +3,10 @@ using Parser.Models;
 namespace Kmila.Engine.Tests.Parser;
 
 /// <summary>
-/// v3.1.3 (G25–G33): every statement GHDL 6.0.0 rejects is an analysis error at
-/// GHDL's line — never a silently dropped statement — and every valid one
-/// analyses. The designs are the repros of
+/// v3.1.3 (G25–G33): every statement GHDL 6.0.0 rejects is reported at GHDL's line — never a
+/// silently dropped statement — and every valid one analyses. Since v3.2.5 I (rule 26) the report
+/// is an error of the strict validator (<c>kmila check</c>): either the analysis still stops there,
+/// or the design runs with a conformance diagnostic (<see cref="Diagnostic.GhdlRejects"/>) at that line. The designs are the repros of
 /// <c>Documentacion/handoffs/repros_gaps_2026-11-16/parser/</c> (table in its
 /// <c>EXPECTED.md</c>) and the invalid ones of <c>v313/</c>, verbatim
 /// (<c>Fixtures/StrictStatements</c>).
@@ -15,10 +16,11 @@ public class StrictStatementTests
     private static ParsedUnitResult Analyze(string file)
     {
         var unit = EngineFixture.Analyze(Path.Combine(AppContext.BaseDirectory, "Fixtures", "StrictStatements", file));
-        return new(unit.Error, unit.Error is null ? null : Diagnostic.FromAnyException(unit.Error, unit.Source, "PARSE-ERROR"));
+        return new(unit.Error, unit.Error is null ? null : Diagnostic.FromAnyException(unit.Error, unit.Source, "PARSE-ERROR"),
+            [.. unit.Diagnostics.Where(d => d.GhdlRejects)]);
     }
 
-    private sealed record ParsedUnitResult(Exception? Error, Diagnostic? Diagnostic);
+    private sealed record ParsedUnitResult(Exception? Error, Diagnostic? Diagnostic, IReadOnlyList<Diagnostic> Conformance);
 
     /// <summary>file → GHDL's error line.</summary>
     public static TheoryData<string, int> Rejected => new()
@@ -42,8 +44,14 @@ public class StrictStatementTests
     public void An_invalid_statement_is_an_error_at_GHDLs_line(string file, int line)
     {
         var result = Analyze(file);
-        Assert.NotNull(result.Error);
-        Assert.Equal(line, result.Diagnostic!.Line);
+        if (result.Error is not null)
+        {
+            Assert.True(result.Diagnostic!.Line == line, $"{file}: the analysis stops at line {result.Diagnostic.Line}, GHDL at {line}: {result.Error.Message}");
+            return;
+        }
+        Assert.True(result.Conformance.Any(d => d.Line == line && d.AsValidated().Severity == DiagnosticSeverity.Error),
+            $"{file}: it runs (rule 26), so the validator needs a conformance error at GHDL's line {line}; it has: "
+            + (result.Conformance.Count == 0 ? "none" : string.Join(" | ", result.Conformance.Select(d => d.Format(file)))));
     }
 
     [Theory]
@@ -59,15 +67,17 @@ public class StrictStatementTests
     }
 
     /// <summary>
-    /// Valid VHDL that Kmila does not simulate yet is reported as such at its line
-    /// (never dropped): the named aggregate target, which GHDL 6.0.0 itself cannot
-    /// compile (internal error), so there is no reference to check it against.
+    /// The named aggregate target (valid VHDL, which GHDL 6.0.0 itself cannot compile: internal
+    /// error) analyses; its meaning is checked against the LRM in PermissiveSyntaxTests.
     /// </summary>
     [Fact]
-    public void A_named_aggregate_target_is_reported_as_not_supported_yet()
+    public void A_named_aggregate_target_analyses()
     {
-        var result = Analyze("agg_named.vhdl");   // (1 => a, 0 => b) <= v;
-        Assert.Contains("not supported yet", result.Error!.Message);
-        Assert.Equal(7, result.Diagnostic!.Line);
+        // C7 (v3.2.5 I7): `(1 => a, 0 => b) <= v;` is legal VHDL and now runs (LRM 9.3.3.3: the
+        // smallest choice is the leftmost element). GHDL 6.0.0 cannot elaborate it (internal error).
+        var unit = EngineFixture.Analyze(EngineFixture.FixturePath("StrictStatements", "agg_named.vhdl"));
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("agg_named.vhdl")));
+        Assert.True(unit.Error is null && !unit.Diagnostics.Any(d => d.GhdlRejects),
+            $"a named aggregate target is legal VHDL; it must analyse without a conformance diagnostic. Error: {unit.Error?.Message ?? "(none)"}; diagnostics:\n{shown}");
     }
 }

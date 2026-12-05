@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-range-attributes",
+  "title": "C24b: 'range ranges, numeric_std 2008 names and minimum/maximum",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "A local declared t (arg'range), a slice x(arg'range), a local sized by expressions of the formal's attributes, UNRESOLVED_UNSIGNED, and VHDL-2008's predefined minimum/maximum of integers and reals; the formal of an unconstrained array of std_ulogic takes its actual's range.",
+  "ports": [],
+  "durationNs": 20
+}

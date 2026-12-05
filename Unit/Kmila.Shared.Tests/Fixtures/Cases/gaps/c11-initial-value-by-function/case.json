@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c11-initial-value-by-function",
+  "title": "C11: initial values and bounds computed by user functions",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-02",
+  "problemDescription": "A record returned by a function, a field of a record constant, a function called without parentheses (default argument or no parameters) and a range bound that calls a function gave 0 or 8 bits without a warning. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

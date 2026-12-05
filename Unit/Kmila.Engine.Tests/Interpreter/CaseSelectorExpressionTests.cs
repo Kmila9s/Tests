@@ -170,20 +170,16 @@ end architecture behavioral;";
                      ?? throw new InvalidOperationException("No entity with architecture parsed");
 
         var design = VhdlDesignAdapter.From(entity);
-        InitialValueSeeder.Seed(design, InitialValuePolicy.Didactic, [], []);
+        Interpreter.Ir.IrSignal Port(string n) => design.Ports.Single(p => p.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
         // run=1, reset=0 so the counter free-runs.
-        foreach (var p in entity.Ports)
-        {
-            if (p.Name.Equals("run", StringComparison.OrdinalIgnoreCase)) p.Value = "1";
-            if (p.Name.Equals("reset", StringComparison.OrdinalIgnoreCase)) p.Value = "0";
-        }
+        var seed = new RunSeed(InitialValuePolicy.Didactic) { Initials = [(Port("run"), Interpreter.Ir.IrValue.Logic('1'), null), (Port("reset"), Interpreter.Ir.IrValue.Logic('0'), null)] };
 
         var clk = design.Ports.FirstOrDefault(p => p.Name.Equals("clk", StringComparison.OrdinalIgnoreCase));
-        var segments = entity.Ports.FirstOrDefault(p => p.Name.Equals("segments", StringComparison.OrdinalIgnoreCase))
+        var segments = design.Ports.FirstOrDefault(p => p.Name.Equals("segments", StringComparison.OrdinalIgnoreCase))
                        ?? throw new InvalidOperationException("no segments port");
 
         using var engine = new DeltaCycleEngine();
-        engine.Initialize(design);
+        engine.Initialize(design, seed);
 
         var seen = new HashSet<string>();
 
@@ -191,18 +187,18 @@ end architecture behavioral;";
         // BEFORE the first clock edge so the decode of 0 is captured too.
         engine.AdvanceTime(0);
         await engine.RunTimeStepAsync();
-        var initial = segments.Value?.ToString();
+        var initial = engine.Read(segments).ToString();
         if (!string.IsNullOrEmpty(initial)) seen.Add(initial);
 
         for (int cycle = 0; cycle < 12; cycle++)
         {
             if (clk is not null)
             {
-                engine.AdvanceTime((ulong)(cycle * 2 + 1)); engine.Deposit(clk, "1"); await engine.RunTimeStepAsync();
-                engine.AdvanceTime((ulong)(cycle * 2 + 2)); engine.Deposit(clk, "0"); await engine.RunTimeStepAsync();
+                engine.AdvanceTime((ulong)(cycle * 2 + 1)); engine.Deposit(clk, Interpreter.Ir.IrValue.Logic('1')); await engine.RunTimeStepAsync();
+                engine.AdvanceTime((ulong)(cycle * 2 + 2)); engine.Deposit(clk, Interpreter.Ir.IrValue.Logic('0')); await engine.RunTimeStepAsync();
             }
             else { engine.AdvanceTime((ulong)(cycle + 1)); await engine.RunTimeStepAsync(); }
-            var v = segments.Value?.ToString();
+            var v = engine.Read(segments).ToString();
             if (!string.IsNullOrEmpty(v)) seen.Add(v);
         }
         return seen;

@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "c4_time.vhdl"
+  ],
+  "top": "c4_time",
+  "entity": "c4_time"
+}

@@ -60,20 +60,23 @@ public class InitialValueTests
     public void Didactic_policy_seeds_zero_without_touching_initializers()
     {
         var entity = Parse("signal v : std_logic_vector(3 downto 0); signal w : std_logic := '1'; signal r : integer range 1 to 4; signal en : std_logic;");
-        InitialValueSeeder.Seed(VhdlDesignAdapter.From(entity), InitialValuePolicy.Didactic, [], []);
-        var sig = entity.Architecture!.Signals.ToDictionary(s => s.Name);
-        Assert.Equal("0000", sig["v"].Value.ToString());
-        Assert.Equal("1", sig["w"].Value.ToString());
-        Assert.Equal("1", sig["r"].Value.ToString()); // 0 clamped into 1 to 4
-        Assert.Equal("1", sig["en"].Value.ToString());
+        var design = VhdlDesignAdapter.From(entity);
+        // The run's values are in its store (v3.2.5 D9), not in the parsed objects.
+        var store = InitialValueSeeder.Seed(design, new RunSeed(InitialValuePolicy.Didactic));
+        string Value(string name) => store.Read(design.Objects.Single(o => o.Name == name)).ToString();
+        Assert.Equal("0000", Value("v"));
+        Assert.Equal("1", Value("w"));
+        Assert.Equal("1", Value("r")); // 0 clamped into 1 to 4
+        Assert.Equal("1", Value("en"));
     }
 
     [Fact]
     public void Lrm_policy_leaves_every_object_alone()
     {
         var entity = Parse("signal v : std_logic_vector(3 downto 0);");
-        InitialValueSeeder.Seed(VhdlDesignAdapter.From(entity), InitialValuePolicy.Lrm, [], []);
-        Assert.Equal("UUUU", entity.Architecture!.Signals.Single(s => s.Name == "v").Value.ToString());
+        var design = VhdlDesignAdapter.From(entity);
+        var store = InitialValueSeeder.Seed(design, new RunSeed(InitialValuePolicy.Lrm));
+        Assert.Equal("UUUU", store.Read(design.Objects.Single(o => o.Name == "v")).ToString());
     }
 
     [Theory]
@@ -93,4 +96,25 @@ public class InitialValueTests
     public void Division_by_zero_is_a_run_time_error(string op) =>
         Assert.Equal(IntegerArithmetic.DivisionByZero,
             Assert.Throws<SimulationRuntimeException>(() => IntegerArithmetic.Apply(op, 1, 0)).Reason);
+
+    [Fact]
+    public void A_range_that_cannot_be_computed_says_so_instead_of_8_bits_in_silence()
+    {
+        // C11 / rule 25 (v3.2.5 I7e): the historical width of 8 for a vector whose range cannot be
+        // computed when the design is read comes with a warning on the declaration's line.
+        var unit = EngineFixture.AnalyzeSource("""
+            library ieee;
+            use ieee.std_logic_1164.all;
+            entity w is
+            end entity;
+            architecture rtl of w is
+              signal s : std_logic_vector(mystery(3) - 1 downto 0);
+            begin
+            end architecture;
+            """);
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("w.vhdl")));
+        var notice = unit.Diagnostics.SingleOrDefault(d => d.Code == "VHD-WIDTH-UNKNOWN");
+        Assert.True(notice is not null && notice.Line == 6 && notice.Message.Contains("mystery ( 3 ) - 1 downto 0", StringComparison.Ordinal),
+            $"expected a VHD-WIDTH-UNKNOWN warning on line 6 naming the range 'mystery ( 3 ) - 1 downto 0'; the unit has:\n{(shown.Length == 0 ? "(none)" : shown)}");
+    }
 }

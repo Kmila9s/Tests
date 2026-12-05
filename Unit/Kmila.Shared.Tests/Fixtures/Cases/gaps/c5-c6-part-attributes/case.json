@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c5-c6-part-attributes",
+  "title": "C5/C6: signal attributes of an element or a slice",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "v(0)'event, v(1)'event and v(1) = '1', not v(3 downto 2)'stable, v(0)'last_value and a clock idiom on an element of a generate: an event of the part is an event of the signal that changed that part (LRM 16.2).",
+  "ports": [],
+  "durationNs": 20
+}

@@ -1,0 +1,31 @@
+$date
+  Fri Dec  4 20:04:24 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module logic_array_locals_pkg $end
+$upscope $end
+$scope module logic_array_locals $end
+$var integer 32 ! a $end
+$var integer 32 " b $end
+$var integer 32 # c $end
+$upscope $end
+$enddefinitions $end
+#0
+b0 !
+b0 "
+b0 #
+#1000000
+b100 !
+b100 "
+b100 #

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g133-architecture-subtype",
+  "title": "G133: a vector subtype declared in an architecture",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "Signals of a constrained vector subtype declared in the architecture have its width and initial value (the subtype was skipped: 32 bits of U). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

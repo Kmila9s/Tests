@@ -12,7 +12,7 @@ public sealed class FrontendTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
+        try { Directory.Delete(_dir, recursive: true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
     }
 
     private string Write(string name, string text)
@@ -140,10 +140,11 @@ public sealed class FrontendTests : IDisposable
     [Fact]
     public void LoadDesign_keeps_diagnostics_when_the_parse_fails()
     {
+        // An architecture whose entity does not exist: nothing to run (rule 26 keeps it an error).
         Write("bad.vhd", """
-            entity bad is
-              port (a : in std_logic b : out std_logic);
-            end entity;
+            architecture rtl of missing is
+            begin
+            end architecture;
             """);
         var design = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
 
@@ -240,5 +241,156 @@ public sealed class FrontendTests : IDisposable
         var unit = Frontends.ForPath(path).AnalyzeEach([path]).Single().Unit;
         Assert.Null(unit.Error);
         Assert.NotNull(Assert.Single(unit.Entities, e => e.Name == "top").Architecture);
+    }
+
+    [Fact]
+    public void What_the_parser_skips_reaches_the_diagnostics_at_its_line_and_name()
+    {
+        // v3.2.5 H: a construct the parser only stubs (a subtype, an attribute) is reported in the
+        // unit's diagnostics — the editor's markers and kmila check — placed on its name.
+        const string source = """
+            library ieee;
+            use ieee.std_logic_1164.all;
+            entity skipdemo is
+              port (a : in std_logic; y : out std_logic);
+            end entity;
+            architecture rtl of skipdemo is
+              subtype small_t is integer range 0 to 7;
+              signal s : std_logic;
+            begin
+              s <= a;
+              y <= s;
+            end architecture;
+            """;
+        var path = Write("skipdemo.vhdl", source);
+        var unit = Frontends.ForPath(path).AnalyzeEach([path]).Single().Unit;
+        Assert.True(unit.Error is null, $"the design should parse: {unit.Error}");
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("skipdemo.vhdl")));
+        var notice = unit.Diagnostics.SingleOrDefault(d => d.Code == "VHD-SUBTYPE-DROPPED");
+        Assert.True(notice is not null, $"expected one VHD-SUBTYPE-DROPPED diagnostic; the unit has:\n{shown}");
+        int expectedColumn = source.Split('\n')[6].IndexOf("small_t", StringComparison.Ordinal) + 1;
+        Assert.True(notice!.Severity == global::Parser.Models.DiagnosticSeverity.Info && notice.Line == 7 && notice.StartColumn == expectedColumn,
+            $"expected an info at 7:{expectedColumn} (on 'small_t'), got {notice.Severity} at {notice.Line}:{notice.StartColumn}\n{shown}");
+    }
+
+    [Fact]
+    public void A_call_no_overload_accepts_runs_and_says_GHDL_rejects_it_listing_the_candidates()
+    {
+        // G110 + rule 26 (v3.2.5): dbl(integer) and dbl(std_logic_vector) exist; dbl(true) matches
+        // neither. GHDL: «no overloaded function found matching "dbl"»; Kmila runs the last one of
+        // the call's arity and says so (an error only for the strict validator).
+        const string source = """
+            library ieee;
+            use ieee.std_logic_1164.all;
+            entity g110x is
+            end entity;
+            architecture sim of g110x is
+              function dbl(x : integer) return integer is
+              begin
+                return 2 * x;
+              end function;
+              function dbl(x : std_logic_vector(3 downto 0)) return std_logic_vector is
+              begin
+                return x(2 downto 0) & '0';
+              end function;
+              signal n : integer := 0;
+            begin
+              n <= dbl(true);
+            end architecture;
+            """;
+        var path = Write("g110x.vhdl", source);
+        var unit = Frontends.ForPath(path).AnalyzeEach([path]).Single().Unit;
+        Assert.True(unit.Error is null, $"rule 26: the design must load and run; it failed with: {unit.Error?.Message}");
+        var notice = unit.Diagnostics.SingleOrDefault(d => d.Code == "GHDL-OVERLOAD");
+        string shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("g110x.vhdl")));
+        Assert.True(notice is { GhdlRejects: true }, $"expected one GHDL-OVERLOAD notice marked GhdlRejects; the unit has:\n{shown}");
+        string message = notice!.Message;
+        Assert.True(message.Contains("no overloaded function found matching \"dbl\"", StringComparison.Ordinal) && message.Contains("dbl(INTEGER)", StringComparison.Ordinal)
+                    && message.Contains("dbl(STD_LOGIC_VECTOR)", StringComparison.Ordinal),
+            $"the notice should quote GHDL and name both declared overloads; it says: {message}");
+        Assert.True(notice.AsValidated().Severity == global::Parser.Models.DiagnosticSeverity.Error,
+            $"kmila check must report it as an error, got {notice.AsValidated().Severity}");
+    }
+
+    [Fact]
+    public void Every_declaration_of_a_generate_and_a_block_inside_it_is_read()
+    {
+        // C2 (v3.2.5 I7i): a generate's subtype, constant, function and signal, and a block with its own
+        // signal inside the generate, are read by the analysis (kmila check, synthesis) — before, the
+        // subtype was left out (VHD-LEFT-OUT) and the function read as broken text.
+        var unit = EngineFixture.AnalyzeSource(""""
+-- C2: declarations inside a generate, a block inside a generate, and case-generate.
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity c2 is
+  generic (MODE : natural := 1);
+end entity;
+
+architecture sim of c2 is
+  type nibbles_t is array (0 to 1) of std_logic_vector(3 downto 0);
+  signal a   : std_logic_vector(7 downto 0) := x"3C";
+  signal y   : nibbles_t;
+  signal z   : std_logic_vector(1 downto 0);
+  signal sel : std_logic_vector(3 downto 0);
+begin
+  g : for i in 0 to 1 generate
+    subtype nib_t is std_logic_vector(3 downto 0);
+    constant K : natural := i + 1;
+    function inc(v : nib_t) return nib_t is
+    begin
+      return std_logic_vector(unsigned(v) + K);
+    end function;
+    signal t : nib_t;
+  begin
+    t <= inc(a(4 * i + 3 downto 4 * i));
+    b : block
+      signal u : std_logic;
+    begin
+      u <= t(0);
+      z(i) <= u;
+    end block;
+    y(i) <= t;
+  end generate;
+
+  c : case MODE generate
+    when 0 =>
+      sel <= a(3 downto 0);
+    when 1 =>
+      sel <= a(7 downto 4);
+    when others =>
+      sel <= (others => '0');
+  end generate;
+
+  process
+  begin
+    wait for 1 ns;
+    a <= x"A5";
+    wait;
+  end process;
+end architecture;
+"""");
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("c2.vhdl")));
+        Assert.True(unit.Error is null && unit.Diagnostics.All(d => d.Code == "VHD-CASE-GENERATE"),
+            $"expected only the case-generate info; error: {unit.Error?.Message}; diagnostics:\n{(shown.Length == 0 ? "(none)" : shown)}");
+    }
+
+    [Fact]
+    public void An_entity_whose_end_closes_the_port_line_is_found_by_its_architecture()
+    {
+        // v3.2.5 (strict_scan of the I closure): `y : out std_logic); end ci;` closed the entity on the port's
+        // line and the line scanner missed it — the architecture then reported «entity "ci" not found».
+        var unit = EngineFixture.AnalyzeSource("""
+            library ieee; use ieee.std_logic_1164.all;
+            entity ci is port (a : in std_logic;
+              y : out std_logic); end ci;
+            architecture aa of ci is begin
+              y <= a;
+            end aa;
+            """);
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("ci.vhdl")));
+        Assert.True(unit.Error is null && unit.Entities.Any(e => e.Name == "ci" && e.Architecture is not null),
+            $"the entity ci and its architecture must load; error: {unit.Error?.Message ?? "none"}; diagnostics:\n{(shown.Length == 0 ? "(none)" : shown)}");
     }
 }

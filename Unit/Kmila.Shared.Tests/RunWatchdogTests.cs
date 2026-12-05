@@ -69,7 +69,7 @@ public class RunWatchdogTests
         }
         finally
         {
-            try { Directory.Delete(dir, true); } catch { /* best effort */ }
+            try { Directory.Delete(dir, true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 
@@ -144,7 +144,7 @@ public class RunWatchdogTests
         finally
         {
             trace?.Dispose();
-            try { Directory.Delete(dir, true); } catch { /* best effort */ }
+            try { Directory.Delete(dir, true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 
@@ -184,7 +184,7 @@ public class RunWatchdogTests
         }
         finally
         {
-            try { Directory.Delete(project, true); } catch { /* best effort */ }
+            try { Directory.Delete(project, true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 }

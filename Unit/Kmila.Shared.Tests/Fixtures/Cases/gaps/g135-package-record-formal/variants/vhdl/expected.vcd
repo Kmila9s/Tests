@@ -1,0 +1,28 @@
+$date
+  Tue Dec  1 20:18:39 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module p135 $end
+$upscope $end
+$scope module g135 $end
+$comment c is not handled $end
+$var reg 8 ! m[7:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b00000111 !
+#5000000
+b11111111 !

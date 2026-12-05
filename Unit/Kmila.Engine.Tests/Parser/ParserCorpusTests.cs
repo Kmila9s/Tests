@@ -19,15 +19,14 @@ public class ParserCorpusTests
     };
 
     /// <summary>
-    /// Corpus files GHDL 6 rejects at analysis: Kmila must reject them too, with the cause GHDL
-    /// names. v3.2.4 E (errors at analysis, as GHDL): test14.vhdl names a record field
-    /// <c>buffer</c>, a reserved word — GHDL: «test14.vhdl:38:9: an identifier is expected
-    /// instead of 'buffer'» and «test14.vhdl:264:19: identifier or "all" is expected after '.'».
-    /// Before v3.2.4 its procedure body was compiled only when called while simulating.
+    /// Corpus files GHDL 6 rejects at analysis. Since v3.2.5 I (rule 26) they load and run, and the
+    /// strict validator reports GHDL's cause at GHDL's line: test14.vhdl names a record field
+    /// <c>buffer</c>, a reserved word — GHDL: «test14.vhdl:38:9: an identifier is expected instead
+    /// of 'buffer'» (until v3.2.5 I Kmila rejected it with «no field "buffer"» at line 264).
     /// </summary>
-    public static readonly Dictionary<string, string> GhdlRejects = new()
+    public static readonly Dictionary<string, (int Line, string Cause)> GhdlRejects = new()
     {
-        ["test14.vhdl"] = "no field \"buffer\"",
+        ["test14.vhdl"] = (38, "an identifier is expected instead of 'buffer'"),
     };
 
     public static TheoryData<string> CorpusFiles()
@@ -53,11 +52,9 @@ public class ParserCorpusTests
             return;
         }
 
-        if (GhdlRejects.TryGetValue(file, out var cause))
+        if (GhdlRejects.TryGetValue(file, out var rejected))
         {
-            var error = Assert.ThrowsAny<Exception>(() => EngineFixture.Parse(path));
-            Assert.True(error.Message.Contains(cause, StringComparison.Ordinal),
-                $"{file}: GHDL rejects it; Kmila must say \"{cause}\", said \"{error.Message}\"");
+            EngineFixture.AssertGhdlRejected(EngineFixture.Analyze(path), file, rejected.Line, rejected.Cause);
             return;
         }
 
@@ -65,14 +62,14 @@ public class ParserCorpusTests
         Assert.NotEmpty(parser.Entities);
     }
 
+    /// <summary>
+    /// Rule 26 (v3.2.5 I): a form GHDL rejects but whose intent is clear runs, and the strict
+    /// validator reports GHDL's cause at GHDL's line. (Until v3.2.5 I these files were rejected.)
+    /// </summary>
     [Theory]
-    [InlineData("test_negative_unknown_type.vhdl", "STDLOGIC")]
-    [InlineData("test_negative_missing_port_semi.vhdl", "Missing ';'")]
-    [InlineData("test_negative_garbage_in_body.vhdl", "Unexpected token '$'")]
-    public void Invalid_vhdl_is_rejected_with_a_specific_message(string file, string mustContain)
-    {
-        var path = EngineFixture.FixturePath("ParserCorpus", file);
-        var ex = Assert.ThrowsAny<Exception>(() => EngineFixture.Parse(path));
-        Assert.Contains(mustContain, ex.Message, StringComparison.OrdinalIgnoreCase);
-    }
+    [InlineData("test_negative_missing_port_semi.vhdl", 15, "';' or ')' expected after interface")]
+    [InlineData("test_negative_unknown_type.vhdl", 15, "no declaration for \"stdlogic\"")]
+    [InlineData("test_negative_garbage_in_body.vhdl", 22, "Unexpected token '$'")]
+    public void Ghdl_rejected_vhdl_runs_and_the_validator_names_the_cause(string file, int line, string cause) =>
+        EngineFixture.AssertGhdlRejected(EngineFixture.Analyze(EngineFixture.FixturePath("ParserCorpus", file)), file, line, cause);
 }

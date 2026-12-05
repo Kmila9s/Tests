@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "local_initials.vhdl"
+  ],
+  "top": "local_initials",
+  "entity": "local_initials"
+}

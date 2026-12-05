@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-logic-array-locals",
+  "title": "C24b: per-call locals of an array of std_ulogic",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "A function local of a user array of std_ulogic sized by the actual (copy : uf (arg'range)): its size was set before its value and shrank to 1; its 'range loop direction came from the text, not from the actual.",
+  "ports": [],
+  "durationNs": 20
+}

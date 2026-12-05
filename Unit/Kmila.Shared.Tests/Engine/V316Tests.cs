@@ -69,18 +69,35 @@ public class V316Tests
         AssertSamples(run, "tb_inout.expected.txt", "io", "pad q1 q2 bus4 q4");
     }
 
-    /// <summary>G53: a design assigning its own input port is rejected, as GHDL does («port "a" can't be assigned»).</summary>
+    /// <summary>
+    /// G66 + rule 26: in a permissive run (the App, <c>kmila sim</c>) a vector of another width is
+    /// aligned to the right instead of stopping, and the run's log says what GHDL stops with.
+    /// </summary>
     [Fact]
-    public async Task Assigning_an_input_port_is_an_error()
+    public async Task A_width_mismatch_at_run_time_is_aligned_with_a_notice_in_a_permissive_run()
     {
-        string? error;
-        try
-        {
-            error = (await RunFilesAsync(new Dictionary<string, string> { ["in_write.vhdl"] = Fixture("in_write.vhdl") }, "in_write", 10,
-                moments: [Port("a", At(0, "0"))])).EngineError;
-        }
-        catch (Exception e) { error = e.Message; }
-        Assert.Contains("cannot assign to input port \"a\"", error);
+        var run = await RunFilesAsync(new Dictionary<string, string> { ["widths.vhdl"] = Fixture("widths.vhdl") }, "len_err", 30,
+            moments: [Port("a", At(0, "0001"), At(10, "0010"))]);
+        Assert.True(run.EngineError is null, $"a permissive run must go on: {run.EngineError}");
+        Assert.True(run.Log.Any(l => l.Contains("bound check failure", StringComparison.Ordinal) && l.Contains("aligns it to the right", StringComparison.Ordinal)),
+            "the log must say what GHDL stops with and how Kmila wrote it:\n" + string.Join("\n", run.Log));
+    }
+
+    /// <summary>
+    /// G53 + rule 26: a design assigning its own input port runs (the port acts as an inout,
+    /// resolved with the outside stimulus) and says what GHDL rejects («port "a" can't be
+    /// assigned»), which the strict validator (<c>kmila check</c>) reports as an error.
+    /// </summary>
+    [Fact]
+    public async Task Assigning_an_input_port_runs_and_says_GHDL_rejects_it()
+    {
+        var run = await RunFilesAsync(new Dictionary<string, string> { ["in_write.vhdl"] = Fixture("in_write.vhdl") }, "in_write", 10,
+            moments: [Port("a", At(0, "0"))]);
+        Assert.True(run.EngineError is null, $"rule 26: the design must run: {run.EngineError}");
+        var notice = run.Notices.SingleOrDefault(n => n.Code == "GHDL-ASSIGN");
+        Assert.True(notice is { GhdlRejects: true } && notice.Message.Contains("port \"a\" can't be assigned", StringComparison.Ordinal),
+            "expected a GHDL-ASSIGN notice quoting GHDL; the run's notices:\n" + string.Join("\n", run.Notices.Select(n => n.Format("in_write.vhdl"))));
+        Assert.True(notice!.AsValidated().Severity == Parser.Models.DiagnosticSeverity.Error, "kmila check must report it as an error");
     }
 
     /// <summary>
@@ -173,7 +190,8 @@ public class V316Tests
     [InlineData("len_err", "widths.vhdl", "a", "0010", "widths.vhdl:31:")]
     public async Task Bound_check_failures_stop_the_run(string entity, string design, string input, string value, string line)
     {
-        var run = await RunFilesAsync(new Dictionary<string, string> { [design] = Fixture(design) }, entity, 30,
+        // A strict run (rule 26): the bench and the oracles compare with GHDL's run-time checks.
+        var run = await RunFilesAsync(new Dictionary<string, string> { [design] = Fixture(design) }, entity, 30, strict: true,
             moments: [Port(input, At(0, input == "go" ? "0" : "0001"), At(10, value))]);
         Assert.NotNull(run.EngineError);
         Assert.True(run.EngineError.Contains("bound check failure") && run.EngineError.Contains(line), run.EngineError);

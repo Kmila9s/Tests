@@ -1,0 +1,28 @@
+$date
+  Fri Dec  4 15:24:29 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module epp2 $end
+$upscope $end
+$scope module pkg_array_constants $end
+$var real 64 ! a $end
+$var real 64 " c $end
+$var integer 32 # b $end
+$var integer 32 $ d $end
+$upscope $end
+$enddefinitions $end
+#0
+r5.0e-1 !
+r0.0 "
+b110 #
+b0 $
+#1000000
+r2.5e-1 "
+b101 $

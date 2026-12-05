@@ -5,7 +5,8 @@ namespace Kmila.Shared.Tests;
 // Regression coverage for the Debugger line-scanner's architecture/entity end
 // handling (2026-10-20 follow-up). Three previously-wrong behaviors:
 //   * a mismatched explicit `end architecture <label>;` was silently accepted
-//     (the label was ignored) — now a clear error;
+//     (the label was ignored) — then a clear error; since v3.2.5 I (rule 26) it
+//     runs and the validator reports GHDL's «misspelling» at the end line;
 //   * a valid bare `end;` was wrongly rejected ("no entity parsed");
 //   * a valid end line with a trailing `-- comment` was not recognized (the
 //     ';' the scanner keys on was hidden by the comment).
@@ -19,13 +20,17 @@ public class ScannerEndHandlingTests
         "entity dut is\n    port (a : in std_logic; y : out std_logic);\nend entity dut;\n";
 
     [Fact]
-    public void MismatchedExplicitEndLabel_IsRejected()
+    public void MismatchedExplicitEndLabel_RunsAndIsReportedAsGhdlRejected()
     {
         var vhdl = Ent +
             "architecture Behavioral of dut is\nbegin\n    y <= a;\n" +
-            "end architecture Behavoral;\n";   // misspelled label
-        var ex = Assert.Throws<ParserException>(() => ParseSource(vhdl));
-        Assert.Contains("end label", ex.Message);
+            "end architecture Behavoral;\n";   // misspelled label, line 9
+        var unit = ParseSource(vhdl);
+        Assert.Contains(unit.Entities, e => e.Architecture != null);
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("dut.vhdl")));
+        Assert.True(unit.Diagnostics.Any(d => d.GhdlRejects && d.Line == 9 && d.Message.Contains("misspelling, \"Behavioral\" expected")
+                                              && d.AsValidated().Severity == DiagnosticSeverity.Error),
+            $"expected GHDL's «misspelling, \"Behavioral\" expected» at line 9 as a conformance error; the unit has:\n{shown}");
     }
 
     [Fact]

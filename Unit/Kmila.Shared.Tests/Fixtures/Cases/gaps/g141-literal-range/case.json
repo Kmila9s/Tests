@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g141-literal-range",
+  "title": "G141: rango de un literal pasado a un formal sin restricción",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "Un literal (\"1010\") pasado a un formal sin rango fijo toma el subtipo del tipo índice, ascendente desde su izquierda: (0 to 3) (LRM 9.3.2). Kmila daba (3 downto 0): 'ascending false y 'left 3.",
+  "ports": [],
+  "durationNs": 20
+}

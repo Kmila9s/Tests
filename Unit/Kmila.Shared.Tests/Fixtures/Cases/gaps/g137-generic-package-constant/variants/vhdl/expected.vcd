@@ -1,0 +1,27 @@
+$date
+  Wed Dec  2 14:31:32 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module p137 $end
+$upscope $end
+$scope module g137 $end
+$var reg 8 ! d[7:0] $end
+$var integer 32 " f $end
+$upscope $end
+$enddefinitions $end
+#0
+b01100100 !
+b1111101000 "

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c15-formal-conversion-function",
+  "title": "C15: a conversion function on the formal of an output port map",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "An output's formal written with a conversion function (to_slv4(y) => dst) was rejected as not supported; the function converts the value the port drives (LRM 6.5.7.1). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

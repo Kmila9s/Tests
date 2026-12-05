@@ -25,7 +25,7 @@ namespace Kmila.Shared.Tests;
 // Drives the real SimulationRunner + ReplayState + WaveformData pipeline — the
 // exact code the Editor live-run uses — with no UI.
 // ─────────────────────────────────────────────────────────────────────────────
-public class LongRunMemoryStressTests
+public class LongRunMemoryStressTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     // Clock-edge counts for the two-length ratio checks. Both must exceed the
     // per-signal retention cap so a bounded implementation plateaus (ratio ~1)
@@ -38,7 +38,8 @@ public class LongRunMemoryStressTests
         int SignalCount,
         int WaveformTotalTransitions,
         int ReplayStepCount,
-        double ReplayLateAvgSignalsPerStep);
+        double ReplayLateAvgSignalsPerStep,
+        long AllocatedBytes);
 
     // Parse the stress fixture and run it for `clockEdges` rising edges through
     // the reference SimulationRunner, optionally with a live ReplayState attached
@@ -81,7 +82,9 @@ public class LongRunMemoryStressTests
                     }
                 };
             };
+            long before = GC.GetTotalAllocatedBytes(precise: true);
             await runner.RunAsync(config);
+            long allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
 
             var history = runner.Engine!.History;
             lock (history) { wf.MergeFrom(history); }   // final catch-up merge
@@ -104,7 +107,7 @@ public class LongRunMemoryStressTests
 
             return new StressResult(
                 history.TotalSamples, history.SignalCount, wfTransitions,
-                replaySteps, lateAvg);
+                replaySteps, lateAvg, allocated);
         }
         finally
         {
@@ -118,6 +121,8 @@ public class LongRunMemoryStressTests
     {
         var small = await RunStressAsync(EdgesSmall, attachReplay: false);
         var large = await RunStressAsync(EdgesLarge, attachReplay: false);
+        // The engine's allocation cost of a long run (v3.2.5: the packed values must lower it): reported, not asserted.
+        output.WriteLine($"allocated: {small.AllocatedBytes / 1048576.0:F1} MB at {EdgesSmall} edges, {large.AllocatedBytes / 1048576.0:F1} MB at {EdgesLarge}");
 
         Assert.True(small.HistoryTotalSamples > 0, "fixture produced no history");
         Assert.True(
@@ -203,7 +208,7 @@ public class LongRunMemoryStressTests
                 {
                     foreach (var s in args.ChangedSignals)
                         if (!string.IsNullOrEmpty(s.Name))
-                            running[s.Name] = args.Values.GetValueOrDefault(s)?.ToString() ?? "U";
+                            running[s.Name] = args.Values.TryGetValue(s, out var v) ? v.ToString() : "U";
                     frameNo++;
                     if (frameNo % 37 == 0)
                         expected[frameNo] = new Dictionary<string, string>(running, StringComparer.OrdinalIgnoreCase);

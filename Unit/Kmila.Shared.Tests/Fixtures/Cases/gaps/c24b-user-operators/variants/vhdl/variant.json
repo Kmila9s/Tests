@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "user_ops.vhdl"
+  ],
+  "top": "user_ops",
+  "entity": "user_ops"
+}

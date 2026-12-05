@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-call-ranged-slice",
+  "title": "G143: fixed slice of a local ranged at each call",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "result (7 downto 0) := … on a local float (exponent_width downto -fraction_width) whose range each call computes (float_pkg's normalize pattern); before, kmila check reported GHDL-ASSIGN 'range 7..0 out of range' and the write was dropped; now equal to GHDL.",
+  "ports": [],
+  "durationNs": 20
+}

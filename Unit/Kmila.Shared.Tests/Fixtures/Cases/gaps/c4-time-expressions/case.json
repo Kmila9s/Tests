@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c4-time-expressions",
+  "title": "C4/C26: time expressions by the one expression evaluator",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "TimeExpr evaluated time in doubles and rounded (T / 3 gave 6666667 fs, GHDL truncates to 6666666); real x time and n x time are times. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

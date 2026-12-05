@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c18-type-attributes",
+  "title": "C18: attributes of a type (pos, val, high)",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325/c",
+  "license": "project",
+  "fetchedAt": "2026-12-01",
+  "problemDescription": "T'pos, T'val, T'high on enumerations, bit, boolean, character, integer; Kmila read st'pos as an unknown token. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 5
+}

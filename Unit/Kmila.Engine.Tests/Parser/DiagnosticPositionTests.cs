@@ -24,12 +24,9 @@ public class DiagnosticPositionTests
     [Fact]
     public void An_undeclared_name_is_reported_at_its_line_and_column()
     {
-        var unit = EngineFixture.AnalyzeSource(Undeclared);
-        Assert.NotNull(unit.Error);
-        var d = Diagnostic.FromAnyException(unit.Error!, unit.Source, "PARSE-ERROR");
-        Assert.Equal(9, d.Line);
-        Assert.Equal(8, d.StartColumn);   // `foo` in "  y <= foo;"
-        Assert.DoesNotContain(":0", unit.Error!.Message);
+        // Rule 26 (v3.2.5 I5): the design runs (foo reads 'U') and the error is a diagnostic at foo.
+        var d = EngineFixture.AssertGhdlRejected(EngineFixture.AnalyzeSource(Undeclared), "e.vhdl", 9, "no declaration for \"foo\"");
+        Assert.True(d.StartColumn == 8, $"the error must point at `foo` in \"  y <= foo;\" (column 8), got column {d.StartColumn}");
     }
 
     private sealed class PositionedException(int line, int column) : Exception("positioned"), ISourcePosition

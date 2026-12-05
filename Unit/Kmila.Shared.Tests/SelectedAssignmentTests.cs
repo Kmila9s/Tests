@@ -46,7 +46,7 @@ public class SelectedAssignmentTests
             ("\"0001\"", new[] { "1" }),
             ("\"0000\"", new[] { "others" }));
 
-        a.Assign(scheduler: null);
+        new Interpreter.Ir.IrAssign(a).Run(scheduler: null);
 
         // "1" branch should have matched sel="0001" (both = 1).
         Assert.Equal("0001", y.Value);
@@ -65,7 +65,7 @@ public class SelectedAssignmentTests
             ("\"1010\"", new[] { "\"0000\"", "\"0001\"", "\"0111\"" }),
             ("\"0000\"", new[] { "others" }));
 
-        a.Assign(scheduler: null);
+        new Interpreter.Ir.IrAssign(a).Run(scheduler: null);
 
         Assert.Equal("1010", y.Value);
     }
@@ -80,7 +80,7 @@ public class SelectedAssignmentTests
             ("\"1010\"", new[] { "0", "1", "7" }),
             ("\"0011\"", new[] { "others" }));
 
-        a.Assign(scheduler: null);
+        new Interpreter.Ir.IrAssign(a).Run(scheduler: null);
 
         Assert.Equal("0011", y.Value);
     }
@@ -96,7 +96,7 @@ public class SelectedAssignmentTests
             ("'1'", new[] { "\"01\"" }),
             ("'0'", new[] { "others" }));
 
-        a.Assign(scheduler: null);
+        new Interpreter.Ir.IrAssign(a).Run(scheduler: null);
 
         Assert.Equal("1", y.Value);
     }

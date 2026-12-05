@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c1-postponed-assignment",
+  "title": "C1: postponed before a concurrent assignment",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325/c",
+  "license": "project",
+  "fetchedAt": "2026-12-01",
+  "problemDescription": "postponed y <= d; is legal VHDL; Kmila rejected it (only postponed process/assert). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 5
+}

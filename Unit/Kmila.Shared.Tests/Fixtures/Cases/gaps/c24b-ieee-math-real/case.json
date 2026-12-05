@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-ieee-math-real",
+  "title": "C24b: ieee.math_real read verbatim",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "arctan (one and two arguments), sin, cos, exp, log, sqrt of IEEE 1076-2008 math_real, run from the package's own source (GHDL 6, Apache-2.0), so the values are GHDL's exactly (sqrt(2.0) = 1.414213562373095).",
+  "ports": [],
+  "durationNs": 20
+}

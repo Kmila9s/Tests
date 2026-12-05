@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "object_hides_function.vhdl"
+  ],
+  "top": "object_hides_function",
+  "entity": "object_hides_function"
+}

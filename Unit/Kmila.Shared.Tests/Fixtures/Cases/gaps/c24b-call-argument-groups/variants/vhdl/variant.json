@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "arg_groups.vhdl"
+  ],
+  "top": "arg_groups",
+  "entity": "arg_groups"
+}

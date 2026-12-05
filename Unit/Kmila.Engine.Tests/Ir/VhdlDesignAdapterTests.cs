@@ -150,11 +150,15 @@ public class VhdlDesignAdapterTests
         var top = unit.Entities.Single(e => e.Architecture != null);
         foreach (var port in ir.Ports)
         {
-            Assert.Same(top.Ports.Single(p => p.Name == port.Name), ir.Store.Cell(port));
-            Assert.Same(port, ir.Store.SignalOf(ir.Store.Cell(port)));
+            Assert.Same(top.Ports.Single(p => p.Name == port.Name), ir.Cells.Cell(port));
+            Assert.Same(port, ir.Cells.SignalOf(ir.Cells.Cell(port)));
         }
+        // Each object has its own number in the design (v3.2.5 D1): where a run keeps its value.
+        var indexes = ir.Objects.Concat(ir.Generics).Concat(ir.Processes.SelectMany(p => p.Variables)).Select(o => o.Index).ToList();
+        Assert.True(indexes.All(i => i >= 0) && indexes.Distinct().Count() == indexes.Count,
+            $"every object should have its own index from 0; got {string.Join(", ", ir.Objects.Concat(ir.Generics).Select(o => $"{o.Name}={o.Index}"))}");
         // What a run registers and traces: the ports and the body objects, in that order.
-        Assert.Equal(ir.Objects.Select(o => o.Name), ir.Store.Objects.Select(o => o.Name));
+        Assert.Equal(ir.Objects.Select(o => o.Name), ir.Cells.Objects.Select(o => o.Name));
         Assert.Same(ir, unit.IrOf(top));   // lowered once per unit
     }
 

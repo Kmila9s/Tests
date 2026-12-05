@@ -1,0 +1,54 @@
+$date
+  Fri Dec  4 20:33:40 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module fixed_float_types $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module math_real $end
+$upscope $end
+$scope module ieee_fixed_pkg $end
+$var reg 8 ! a[3:-4] $end
+$var reg 8 " b[3:-4] $end
+$var reg 9 # s[4:-4] $end
+$var reg 16 $ p[7:-8] $end
+$var reg 6 % u[3:-2] $end
+$var real 64 & r $end
+$var integer 32 ' i $end
+$var reg 1 ( gt $end
+$var reg 9 ) v[8:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b00101000 !
+b11101100 "
+b000010100 #
+b1111110011100000 $
+b010111 %
+r0.0 &
+b0 '
+0(
+bUUUUUUUUU )
+#1000000
+b11001000 !
+b110110100 #
+b0000010001100000 $
+#2000000
+b01111111 "
+b001000111 #
+b1110010000111000 $
+r-4.75 &
+b110 '
+b000111000 )

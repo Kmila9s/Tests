@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-real-subtypes",
+  "title": "C24b: subtypes of real",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "subtype pv is real range ...: objects, record fields and arithmetic of a real subtype (math_complex's PRINCIPAL_VALUE). Before, the subtype was dropped and its objects read U.",
+  "ports": [],
+  "durationNs": 20
+}

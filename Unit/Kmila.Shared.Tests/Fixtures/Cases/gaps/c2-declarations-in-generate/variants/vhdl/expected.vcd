@@ -1,0 +1,52 @@
+$date
+  Fri Dec  4 09:36:03 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module c2 $end
+$var reg 8 ! a[7:0] $end
+$comment y is not handled $end
+$var reg 2 " z[1:0] $end
+$var reg 4 # sel[3:0] $end
+$scope module g(0) $end
+$var reg 4 $ t[3:0] $end
+$scope module b $end
+$var reg 1 % u $end
+$upscope $end
+$upscope $end
+$scope module g(1) $end
+$var reg 4 & t[3:0] $end
+$scope module b $end
+$var reg 1 ' u $end
+$upscope $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+b00111100 !
+b11 "
+b0011 #
+b1101 $
+1%
+b0101 &
+1'
+#1000000
+b10100101 !
+b00 "
+b1010 #
+b0110 $
+0%
+b1100 &
+0'

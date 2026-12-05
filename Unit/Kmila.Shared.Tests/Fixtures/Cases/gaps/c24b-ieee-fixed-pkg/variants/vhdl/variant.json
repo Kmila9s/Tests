@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "ieee_fixed_pkg.vhdl"
+  ],
+  "top": "ieee_fixed_pkg",
+  "entity": "ieee_fixed_pkg"
+}

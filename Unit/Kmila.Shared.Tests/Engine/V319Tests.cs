@@ -62,10 +62,13 @@ public class V319Tests
     [Fact]
     public async Task Parse_error_in_a_child_names_its_file_and_line()
     {
+        // Rule 26 (v3.2.5 I5): w is declared nowhere; it reads 'U', the run goes on, and the notice
+        // names the child's file and line (not the flattened text's).
         var child = Child.Replace("y <= v(to_integer(unsigned(sel)));", "y <= w(0);");
-        var error = await Assert.ThrowsAnyAsync<ParserException>(() => RunFilesAsync(Design(child), "tb", 5, order: ["hijo.vhdl", "tb.vhdl"]));
-        Assert.Equal(14, error.Line);
-        Assert.EndsWith("hijo.vhdl", error.File);
-        Assert.Contains("in hijo.vhdl", error.Message);
+        var run = await RunFilesAsync(Design(child), "tb", 5, order: ["hijo.vhdl", "tb.vhdl"]);
+        var shown = string.Join("\n", run.Notices.Select(n => n.Format(n.File ?? "tb.vhdl")));
+        Assert.True(run.EngineError is null && run.Notices.Any(n => n.Line == 14 && n.File?.EndsWith("hijo.vhdl", StringComparison.Ordinal) == true
+                                                                    && n.Message.Contains("no declaration for \"w\"", StringComparison.Ordinal)),
+            $"expected the run to go on with «no declaration for \"w\"» at hijo.vhdl:14; error: {run.EngineError ?? "(none)"}; notices:\n{shown}");
     }
 }

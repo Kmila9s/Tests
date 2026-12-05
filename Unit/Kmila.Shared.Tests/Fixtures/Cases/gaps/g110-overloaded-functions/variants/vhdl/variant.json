@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "g110.vhdl"
+  ],
+  "top": "g110",
+  "entity": "g110"
+}

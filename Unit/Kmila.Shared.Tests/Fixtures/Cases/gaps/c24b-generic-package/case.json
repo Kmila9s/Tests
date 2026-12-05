@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-generic-package",
+  "title": "C24b: generic_pkg",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "A generic package (VHDL-2008: package counter_gp is generic (WIDTH : natural; STEP : integer := 1)) with a body, instantiated as package c8 is new work.counter_gp generic map (WIDTH => 8, STEP => 3) and used through use work.c8.all: its subtype, constant and function take the instance's generics. Before, Kmila did not read generic packages or their instances.",
+  "ports": [],
+  "durationNs": 20
+}

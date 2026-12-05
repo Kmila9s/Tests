@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c12-slice-of-function-result",
+  "title": "C12 (G125c): an element and a slice of a function result, with the result's index range",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-02",
+  "problemDescription": "A slice of a function result was rejected and an unconstrained result was always indexed (length-1 downto 0): a returned concatenation is ascending from 0 (LRM 9.2.5) and a returned object keeps its range. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

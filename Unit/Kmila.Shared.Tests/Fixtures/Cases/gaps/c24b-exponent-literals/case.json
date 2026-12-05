@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-exponent-literals",
+  "title": "C24b: decimal literals with an exponent",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "6.0725293500888142e-01, 2.5E+3, 1.25e-3, 1e3: the sign of the exponent was split from the literal by the tokenizer (e - 01). The literal is now written positionally, with the same value.",
+  "ports": [],
+  "durationNs": 20
+}

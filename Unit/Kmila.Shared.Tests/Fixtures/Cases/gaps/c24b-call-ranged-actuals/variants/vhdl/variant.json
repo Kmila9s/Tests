@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "call_ranged_actuals.vhdl"
+  ],
+  "top": "call_ranged_actuals",
+  "entity": "call_ranged_actuals"
+}

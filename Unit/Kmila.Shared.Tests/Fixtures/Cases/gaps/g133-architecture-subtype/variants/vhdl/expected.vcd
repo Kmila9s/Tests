@@ -1,0 +1,23 @@
+$date
+  Mon Nov 30 10:37:28 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module subw $end
+$var reg 4 ! z[3:0] $end
+$var reg 4 " y[3:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b0101 !
+b1010 "

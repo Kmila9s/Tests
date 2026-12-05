@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-call-ranged-actuals",
+  "title": "C24b: locals ranged at each call as actuals",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "Locals whose range each call computes passed to unconstrained formals of a procedure and a function, an aggregate choice fr'range, and resize(e, e'length) with e ranged at the call; before, the formal took the local's analysis shape (index -1 out of bounds), the choice failed and the lone attribute was read as text.",
+  "ports": [],
+  "durationNs": 20
+}

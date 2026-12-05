@@ -1,0 +1,28 @@
+$date
+  Fri Dec  4 15:49:16 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module real_array_functions $end
+$var real 64 ! a $end
+$var real 64 " b $end
+$var real 64 # c $end
+$var real 64 $ d $end
+$upscope $end
+$enddefinitions $end
+#0
+r0.0 !
+r0.0 "
+r0.0 #
+r0.0 $
+#1000000
+r1.5 !
+r2.0 "
+r4.5 #
+r4.0 $

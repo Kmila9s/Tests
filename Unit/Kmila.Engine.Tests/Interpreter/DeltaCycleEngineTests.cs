@@ -16,7 +16,7 @@ public class DeltaCycleEngineTests
     /// An engine initialised with the design <paramref name="vhdl"/> (through the front-end and
     /// its IR), and a lookup of the objects that hold its signals' values.
     /// </summary>
-    private static (DeltaCycleEngine Engine, Func<string, Variable> Cell, Func<string, Interpreter.Ir.IrSignal> Signal) Engine(string vhdl)
+    private static (DeltaCycleEngine Engine, Func<string, Reading> Cell, Func<string, Interpreter.Ir.IrSignal> Signal) Engine(string vhdl)
     {
         var unit = EngineFixture.AnalyzeSource(vhdl);
         unit.ThrowIfFailed();
@@ -24,8 +24,18 @@ public class DeltaCycleEngineTests
         var engine = new DeltaCycleEngine();
         engine.Initialize(ir);
         Interpreter.Ir.IrSignal Signal(string name) => ir.Objects.Single(o => o.Name == name);
-        return (engine, name => ir.Store.Cell(Signal(name)), Signal);
+        return (engine, name => new Reading(() => engine.Read(Signal(name))), Signal);
     }
+
+    /// <summary>A signal's current value read from the engine (v3.2.5 D9: the parsed objects hold no run's values).</summary>
+    private sealed record Reading(Func<Interpreter.Ir.IrValue> Read)
+    {
+        public object Value => Read().ToString();
+    }
+
+    /// <summary>A logic value (one character) or vector for a hand-built history.</summary>
+    private static Interpreter.Ir.IrValue V(string bits) =>
+        Interpreter.Ir.IrValues.Of(bits, bits.Length == 1 ? Interpreter.Ir.IrTypeKind.Logic : Interpreter.Ir.IrTypeKind.LogicVector);
 
     /// <summary>A signal of the IR for a hand-built history.</summary>
     private static Interpreter.Ir.IrSignal Sig(string name, int width) =>
@@ -169,7 +179,7 @@ public class DeltaCycleEngineTests
         Console.WriteLine($"Before: result = {result.Value}, input1 = {input1.Value}");
 
         // The assignment through the scheduler
-        op.Assign(scheduler);
+        new Interpreter.Ir.IrAssign(op).Run(scheduler);
 
         Console.WriteLine($"After execute (before apply): result = {result.Value}");
         Console.WriteLine($"Pending updates: {scheduler.PendingCount}");
@@ -244,10 +254,10 @@ public class DeltaCycleEngineTests
         }
 
         // Verify history was recorded
-        bool hasInitialA = historyA.Any(h => h.Time == default && h.Value?.ToString() == "0");
-        bool hasFinalA = historyA.Any(h => h.Value?.ToString() == "1");
-        bool hasInitialB = historyB.Any(h => h.Time == default && h.Value?.ToString() == "1");
-        bool bUnchanged = historyB.All(h => h.Value?.ToString() == "1");
+        bool hasInitialA = historyA.Any(h => h.Time == default && h.Value.ToString() == "0");
+        bool hasFinalA = historyA.Any(h => h.Value.ToString() == "1");
+        bool hasInitialB = historyB.Any(h => h.Time == default && h.Value.ToString() == "1");
+        bool bUnchanged = historyB.All(h => h.Value.ToString() == "1");
 
         if (hasInitialA && hasFinalA && hasInitialB && bUnchanged)
         {
@@ -282,14 +292,14 @@ public class DeltaCycleEngineTests
 
         // We'll manually record values to simulate multiple time steps
         SignalHistory history = new();
-        history.RegisterSignal(counter, "00");
-        history.RegisterSignal(enable, "1");
+        history.RegisterSignal(counter, V("00"));
+        history.RegisterSignal(enable, V("1"));
 
         // Simulate multiple time steps
-        history.RecordChange(counter, At(0), "00");
-        history.RecordChange(counter, At(1), "01");  // t=1
-        history.RecordChange(counter, At(2), "10");  // t=2
-        history.RecordChange(counter, At(3), "11");  // t=3
+        history.RecordChange(counter, At(0), V("00"));
+        history.RecordChange(counter, At(1), V("01"));  // t=1
+        history.RecordChange(counter, At(2), V("10"));  // t=2
+        history.RecordChange(counter, At(3), V("11"));  // t=3
 
         Console.WriteLine($"Total samples: {history.TotalSamples}");
         Console.WriteLine($"Time range: {history.GetTimeRange()}");
@@ -347,33 +357,33 @@ public class DeltaCycleEngineTests
 
         // Create history and register signals
         SignalHistory history = new();
-        history.RegisterSignal(clk, "0");
-        history.RegisterSignal(counter, "0000");
-        history.RegisterSignal(enable, "1");
+        history.RegisterSignal(clk, V("0"));
+        history.RegisterSignal(counter, V("0000"));
+        history.RegisterSignal(enable, V("1"));
 
         // Simulate a simple clock and counter pattern
         // Time 0: clk=0, counter=0000, enable=1
-        history.RecordChange(clk, At(0), "0");
-        history.RecordChange(counter, At(0), "0000");
-        history.RecordChange(enable, At(0), "1");
+        history.RecordChange(clk, At(0), V("0"));
+        history.RecordChange(counter, At(0), V("0000"));
+        history.RecordChange(enable, At(0), V("1"));
 
         // Time 1000: clk rises
-        history.RecordChange(clk, At(1), "1");
-        history.RecordChange(counter, At(1), "0001");
+        history.RecordChange(clk, At(1), V("1"));
+        history.RecordChange(counter, At(1), V("0001"));
 
         // Time 2000: clk falls
-        history.RecordChange(clk, At(2), "0");
+        history.RecordChange(clk, At(2), V("0"));
 
         // Time 3000: clk rises
-        history.RecordChange(clk, At(3), "1");
-        history.RecordChange(counter, At(3), "0010");
+        history.RecordChange(clk, At(3), V("1"));
+        history.RecordChange(counter, At(3), V("0010"));
 
         // Time 4000: clk falls
-        history.RecordChange(clk, At(4), "0");
+        history.RecordChange(clk, At(4), V("0"));
 
         // Time 5000: clk rises
-        history.RecordChange(clk, At(5), "1");
-        history.RecordChange(counter, At(5), "0011");
+        history.RecordChange(clk, At(5), V("1"));
+        history.RecordChange(counter, At(5), V("0011"));
 
         // Export to VCD
         string vcd = history.ExportToVcd("TestModule");
@@ -429,7 +439,7 @@ public class DeltaCycleEngineTests
             """);
         await engine.RunTimeStepAsync();
         engine.Dispose();
-        var after = engine.Read(signal("s"))?.ToString();
+        var after = engine.Read(signal("s")).ToString();
         engine.Dispose();
 
         bool ok = after == "1";

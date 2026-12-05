@@ -27,7 +27,7 @@ public class LongRunTraceStoreTests
     // cap (0 = unbounded) and, optionally, a trace session attached the way
     // ProgramBuilder does it. Returns the (post-run) history + waveform.
     private static async Task<RunResult> RunAsync(int clockEdges, int historyCap, TraceStorage? storage,
-        Action<Interpreter.Ir.IrSignal, IReadOnlyList<(Interpreter.Models.SimTime, object, int)>>? extraSpill = null)
+        Action<Interpreter.Ir.IrSignal, IReadOnlyList<(Interpreter.Models.SimTime, Interpreter.Ir.IrValue, int)>>? extraSpill = null)
     {
         var design = TestDesigns.SelfRetriggeringClock();
         var config = StimulusBuilder.BuildConfig(design, portMoments: null,
@@ -74,7 +74,7 @@ public class LongRunTraceStoreTests
         var capped = await RunAsync(12000, historyCap: 5000, storage: null, extraSpill: (v, batch) =>
         {
             if (!spilled.TryGetValue(v.Name, out var l)) spilled[v.Name] = l = new();
-            foreach (var (t, val, _) in batch) l.Add((t, val?.ToString() ?? ""));
+            foreach (var (t, val, _) in batch) l.Add((t, val.ToString()));
         });
         var full = await RunAsync(12000, historyCap: 0, storage: null);
 
@@ -82,11 +82,11 @@ public class LongRunTraceStoreTests
         foreach (var sig in full.History.GetTrackedSignals())
         {
             var expected = full.History.GetSignalHistoryDetailed(sig)
-                .Select(e => (e.Time, e.Value?.ToString() ?? "")).ToList();
+                .Select(e => (e.Time, e.Value.ToString())).ToList();
             var cappedSig = capped.History.GetTrackedSignals().Single(s => s.Name == sig.Name);
             var actual = (spilled.TryGetValue(sig.Name, out var s) ? s : new())
                 .Concat(capped.History.GetSignalHistoryDetailed(cappedSig)
-                    .Select(e => (e.Time, e.Value?.ToString() ?? ""))).ToList();
+                    .Select(e => (e.Time, e.Value.ToString()))).ToList();
             Assert.Equal(expected, actual);
         }
     }
@@ -125,7 +125,7 @@ public class LongRunTraceStoreTests
         finally
         {
             capped.Trace?.Dispose();
-            try { Directory.Delete(dir, true); } catch { /* best effort */ }
+            try { Directory.Delete(dir, true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 
@@ -163,7 +163,7 @@ public class LongRunTraceStoreTests
         finally
         {
             capped.Trace?.Dispose();
-            try { Directory.Delete(dir, true); } catch { /* best effort */ }
+            try { Directory.Delete(dir, true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 
@@ -237,7 +237,7 @@ public class LongRunTraceStoreTests
         }
         finally
         {
-            try { Directory.Delete(dir, true); } catch { /* best effort */ }
+            try { Directory.Delete(dir, true); } catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary file is harmless */ }
         }
     }
 }

@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "return_others.vhdl"
+  ],
+  "top": "return_others",
+  "entity": "return_others"
+}

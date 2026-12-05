@@ -94,7 +94,9 @@ public class SynthesisFixtureTests
     public void R1_luts_count_every_branch()
     {
         var r = SynthFixture.Resources("r1_lut_branches.vhdl", "r1_lut_branches");
-        SynthFixture.Holds(r.LUTs >= 24, $"at least 24 LUTs (the 8-bit adder in the elsif branch), got {r.LUTs}",
+        // v3.2.5 G (authorized 2026-12-01): with the 4-input LUT mapping the 8-bit adder takes one LUT per bit on
+        // the carry chain (it was 3 per bit with the per-cell weights); yosys verifies the counts in CI (lutcheck).
+        SynthFixture.Holds(r.LUTs >= 8, $"at least 8 LUTs (the 8-bit adder in the elsif branch, one per bit on the carry chain), got {r.LUTs}",
             "r1_lut_branches", SynthFixture.Describe(r));
     }
 

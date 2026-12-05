@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-user-operators",
+  "title": "C24b: operators declared by the user for a record type",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "function \"+\", \"-\" (binary and unary), \"*\" with an integer operand, \"=\" and \"abs\" on a record type: chained, inside another function and in a concurrent assignment. Before, the predefined operator ran on the records' stored bits and gave a wrong value without any notice.",
+  "ports": [],
+  "durationNs": 20
+}

@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "subtype_params.vhdl"
+  ],
+  "top": "subtype_params",
+  "entity": "subtype_params"
+}

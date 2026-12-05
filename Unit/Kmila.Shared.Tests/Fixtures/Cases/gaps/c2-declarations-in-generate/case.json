@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c2-declarations-in-generate",
+  "title": "C2: declarations, a block and a function inside a generate, and a case generate",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "A generate's own subtype, constant, function and signal, a block inside it and a case generate; the analysis left the subtype out and read the function as broken text. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

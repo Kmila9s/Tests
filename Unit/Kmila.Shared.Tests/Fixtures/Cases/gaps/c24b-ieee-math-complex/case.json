@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-ieee-math-complex",
+  "title": "C24b: ieee.math_complex read verbatim",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "complex records, +, *, /, abs and complex_to_polar of IEEE 1076-2008 math_complex, run from the package's own source: records of reals, user operators, overloads on COMPLEX and COMPLEX_POLAR, real subtypes, package body constants and types.",
+  "ports": [],
+  "durationNs": 20
+}

@@ -1,0 +1,28 @@
+$date
+  Mon Nov 30 06:54:32 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module g110 $end
+$var integer 32 ! n $end
+$var reg 4 " v[3:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b101010 !
+b0110 "
+#1000000
+b1010100 !
+b1100 "

@@ -1,0 +1,29 @@
+$date
+  Mon Nov 30 07:23:36 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module s9_inline_function $end
+$var reg 4 ! my_function_in[3:0] $end
+$var integer 32 " function_out $end
+$upscope $end
+$enddefinitions $end
+#0
+b0000 !
+b100 "
+#1000000
+b0100 !
+b10 "
+#2000000
+b0011 !
+b0 "

@@ -1,0 +1,1 @@
+[sim] entity=counter signals=4 durationFs=200000000 212ms → 003-counter-8bit.vcd

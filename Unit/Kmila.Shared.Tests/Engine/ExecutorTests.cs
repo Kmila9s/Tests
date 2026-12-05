@@ -42,22 +42,34 @@ public class ExecutorTests
     }
 
     [Fact]
-    public async Task A_function_that_waits_is_an_error()
+    public async Task A_function_that_waits_runs_in_one_instant_and_says_GHDL_rejects_it()
     {
         // GHDL (analysis): exec_fwait.vhdl:13:5: function "f" must not contain wait statement, but calls pause.
-        // v3.2.4 E (R2, told to the user): Kmila now rejects it at analysis too, at GHDL's line; before, the
-        // run failed when f was first called. The text the test pinned ("a function cannot wait") stays.
-        var error = await Assert.ThrowsAnyAsync<Exception>(() => RunAllowingEngineErrorAsync(Fixture("exec_fwait"), "exec_fwait", 5));
-        Assert.True(error.Message.Contains("a function cannot wait", StringComparison.Ordinal) && error.Message.Contains("Line 13", StringComparison.Ordinal),
-            $"exec_fwait: expected R2 at line 13 (GHDL), got: {error.Message}");
+        // v3.2.4 E rejected it at analysis; v3.2.5 I (rule 26, decided with the user): it runs — the wait
+        // does nothing, the function evaluates in one instant — and the notice keeps the pinned text.
+        var run = await RunAllowingEngineErrorAsync(Fixture("exec_fwait"), "exec_fwait", 5);
+        Assert.True(run.EngineError is null, $"exec_fwait must run (rule 26): {run.EngineError}");
+        AssertWaitNotice(run, "exec_fwait", "a function cannot wait", 13);
+    }
+
+    // A conformance notice saying <paramref name="message"/> at <paramref name="line"/>, an error for the strict validator.
+    private static void AssertWaitNotice(Kmila.Shared.Services.Api.HeadlessRunResult run, string design, string message, int line)
+    {
+        var shown = string.Join("\n", run.Notices.Select(n => n.Format(design + ".vhdl")));
+        Assert.True(run.Notices.Any(n => n.Message.Contains(message, StringComparison.Ordinal) && n.Line == line
+                                         && n.AsValidated().Severity == Parser.Models.DiagnosticSeverity.Error),
+            $"{design}: expected a conformance notice \"{message}\" at line {line} (GHDL's), an error for kmila check; the run's notices:\n{shown}");
     }
 
     [Fact]
-    public async Task A_process_with_a_sensitivity_list_that_waits_is_rejected_at_analysis()
+    public async Task A_process_with_a_sensitivity_list_that_waits_runs_and_says_GHDL_rejects_it()
     {
-        // G118. GHDL (analysis): process must not contain wait statement, but calls pause.
-        var error = await Assert.ThrowsAnyAsync<Exception>(() => RunAllowingEngineErrorAsync(Fixture("exec_swait"), "exec_swait", 5));
-        Assert.Contains("a process with a sensitivity list cannot contain a wait statement", error.ToString());
+        // G118. GHDL (analysis): process must not contain wait statement, but calls pause. Rule 26: the
+        // process suspends at the wait and, at its end, waits for its list.
+        var run = await RunAllowingEngineErrorAsync(Fixture("exec_swait"), "exec_swait", 5);
+        Assert.True(run.EngineError is null, $"exec_swait must run (rule 26): {run.EngineError}");
+        Assert.True(run.Notices.Any(n => n.Message.Contains("a process with a sensitivity list cannot contain a wait statement", StringComparison.Ordinal)),
+            "exec_swait: expected the R1 conformance notice; got:\n" + string.Join("\n", run.Notices.Select(n => n.Format("exec_swait.vhdl"))));
     }
 
     // v3.2.4 E: the LRM wait rules at analysis, each at the line GHDL 6 cites (repros in
@@ -66,11 +78,12 @@ public class ExecutorTests
     [InlineData("exec_swait_direct", "wait statement not allowed in a process with a sensitivity list", 15)]
     [InlineData("exec_swait_indirect", "but calls \"a_calls\", which has (indirectly) a wait statement", 26)]
     [InlineData("exec_fwait_direct", "wait statement not allowed in a function subprogram (\"slow\")", 13)]
-    public async Task A_wait_rule_is_an_analysis_error_at_the_line_ghdl_cites(string design, string message, int line)
+    public async Task A_wait_rule_runs_and_is_reported_at_the_line_ghdl_cites(string design, string message, int line)
     {
-        var error = await Assert.ThrowsAnyAsync<Exception>(() => RunAllowingEngineErrorAsync(Fixture(design), design, 5));
-        Assert.True(error.Message.Contains(message, StringComparison.Ordinal) && error.Message.Contains($"Line {line}", StringComparison.Ordinal),
-            $"{design}: expected \"{message}\" at Line {line} (GHDL), got: {error.Message}");
+        // v3.2.5 I (rule 26): the design runs; the validator reports the rule at GHDL's line.
+        var run = await RunAllowingEngineErrorAsync(Fixture(design), design, 5);
+        Assert.True(run.EngineError is null, $"{design} must run (rule 26): {run.EngineError}");
+        AssertWaitNotice(run, design, message, line);
     }
 
     [Fact]

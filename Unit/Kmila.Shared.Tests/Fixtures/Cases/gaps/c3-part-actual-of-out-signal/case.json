@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c3-part-actual-of-out-signal",
+  "title": "C3: an out signal formal associated with a part of a signal",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "The actual of an out signal formal had to be a whole signal (analysis error). An assignment to the formal now drives the part (index, slice, record field). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

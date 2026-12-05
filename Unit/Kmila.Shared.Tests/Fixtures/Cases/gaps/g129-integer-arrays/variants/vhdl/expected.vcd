@@ -1,0 +1,35 @@
+$date
+  Fri Dec  4 12:14:53 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module g129 $end
+$var integer 32 ! a $end
+$comment t is not handled $end
+$var integer 32 " b $end
+$comment small is not handled $end
+$var integer 32 # c $end
+$var integer 32 $ d $end
+$var integer 32 % e $end
+$upscope $end
+$enddefinitions $end
+#0
+b1001 !
+b10000 "
+b10001 #
+b1100 $
+b100000 %
+#1000000
+b11111111111111111111111111111011 "
+b110 $
+b11111111111111111111111111110110 %

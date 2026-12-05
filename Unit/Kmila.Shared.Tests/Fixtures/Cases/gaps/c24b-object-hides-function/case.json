@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-object-hides-function",
+  "title": "C24b: an object hides a function of its name",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "A formal and a local named arg are sliced and indexed while math_complex's ARG is visible, also inside conversions and reductions and with bounds that are constants of each call; before, arg(2 downto 0) was taken for a call of ARG (internal error).",
+  "ports": [],
+  "durationNs": 20
+}

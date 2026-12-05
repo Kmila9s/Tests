@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c6-return-others",
+  "title": "C6: return (others => c) from a function returning a constrained subtype",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-11-30",
+  "problemDescription": "return (others => c) takes the width of the function's return subtype (the aggregate stayed a marker and the result read UUUU; the subtype also had no width, G133). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

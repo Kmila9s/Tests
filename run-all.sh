@@ -8,8 +8,13 @@ set -e
 ROOT=${0:A:h:h}
 step() { print -P "\n%B== $1%b"; }
 
+step "silent catches: no catch swallows an exception without a type/filter and a reason (rule 25)"
+zsh $ROOT/Tests/baseline/silent_catches.sh
+
 step "unit tests (Kmila.Engine.Tests: front-end, parser, Interpreter suites)"
 dotnet test $ROOT/Tests/Unit/Kmila.Engine.Tests -c Release -f net10.0 -p:TargetFrameworks=net10.0
+step "Interpreter smoke (the Interpreter CI job: corpus parse + synthesis, IEEE/GHDL rejections reported)"
+(setopt pipefail; cd $ROOT/Interpreter && dotnet run -c Release -f net10.0 -p:TargetFrameworks=net10.0 | grep -E "\[FAIL\]|\[OK\]|Test Results")
 step "unit tests (Kmila.Shared.Tests: engine, TestKit, fixture cases, content)"
 dotnet test $ROOT/Tests/Unit/Kmila.Shared.Tests -c Release -f net10.0 -p:TargetFrameworks=net10.0
 
@@ -23,6 +28,9 @@ dotnet run -c Release --no-build -- hash --check "$BASELINE"
 step "shape: synthesis, resources and flow of every design, against the newest shape baseline"
 SHAPE=$(ls $ROOT/Tests/baseline/*/shape.sha256 | sort | tail -1)
 dotnet run -c Release --no-build -- shape --skip shape-skip.tsv --check "$SHAPE"
+
+step "ffcheck: register bits of the synthesis fixtures equal ghdl synth's"
+dotnet run -c Release --no-build -- ffcheck --fixtures --strict
 
 step "practices: solutions, GHDL oracle (ratchet), starters"
 cd $ROOT/PracticeValidator

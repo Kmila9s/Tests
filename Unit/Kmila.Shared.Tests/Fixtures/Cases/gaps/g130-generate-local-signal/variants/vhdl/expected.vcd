@@ -1,0 +1,40 @@
+$date
+  Mon Nov 30 01:06:41 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module genlocal_tb $end
+$var reg 4 ! a[3:0] $end
+$var reg 4 " y[3:0] $end
+$scope module g(0) $end
+$var reg 1 # t $end
+$upscope $end
+$scope module g(1) $end
+$var reg 1 $ t $end
+$upscope $end
+$scope module g(2) $end
+$var reg 1 % t $end
+$upscope $end
+$scope module g(3) $end
+$var reg 1 & t $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+b0101 !
+b1010 "
+0#
+1$
+0%
+1&
+#1000000
+b1100 !
+b0011 "
+1#
+0&

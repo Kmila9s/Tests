@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-uppercase-words",
+  "title": "C24b: upper-case reserved words and boolean literals",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "TRUE and FALSE in upper case (VHDL is case-insensitive) read as the boolean literals; before, 'no declaration for TRUE'. With upper-case keywords, ABS and a local REAL initialised from a parameter.",
+  "ports": [],
+  "durationNs": 20
+}
