@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-ieee-float-pkg",
+  "title": "C24b: ieee.float_pkg read verbatim",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "IEEE 1076-2008 float_pkg (an instance of float_generic_pkg) run from GHDL 6's sources: float32 from real and integer, + - * /, abs, negation, comparisons, to_real, to_integer and to_slv; results equal to GHDL's. Needs procedure overloads by named association (break_number), locals ranged at each call as actuals, nested subprograms of a package that do not see the caller's objects (a signal named gt), and numeric_std 2008 find_leftmost.",
+  "ports": [],
+  "durationNs": 20
+}

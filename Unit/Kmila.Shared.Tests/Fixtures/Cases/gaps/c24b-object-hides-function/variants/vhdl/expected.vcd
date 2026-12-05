@@ -1,0 +1,39 @@
+$date
+  Fri Dec  4 21:13:26 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module math_real $end
+$upscope $end
+$scope module math_complex $end
+$upscope $end
+$scope module object_hides_function $end
+$var reg 4 ! p[3:0] $end
+$var reg 4 " r[3:0] $end
+$var reg 4 # s[3:0] $end
+$var reg 4 $ t[3:0] $end
+$var reg 1 % y1 $end
+$var reg 1 & y2 $end
+$var reg 1 ' y3 $end
+$var reg 1 ( y4 $end
+$upscope $end
+$enddefinitions $end
+#0
+b1010 !
+b1000 "
+b1110 #
+b0110 $
+1%
+0&
+1'
+1(

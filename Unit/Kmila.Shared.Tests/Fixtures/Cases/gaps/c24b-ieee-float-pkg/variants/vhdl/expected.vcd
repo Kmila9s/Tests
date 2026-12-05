@@ -1,0 +1,73 @@
+$date
+  Fri Dec  4 21:13:24 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module fixed_float_types $end
+$upscope $end
+$scope module math_real $end
+$upscope $end
+$scope module ieee_float_pkg $end
+$var reg 32 ! a[8:-23] $end
+$var reg 32 " b[8:-23] $end
+$var reg 32 # c[8:-23] $end
+$var reg 32 $ s[8:-23] $end
+$var reg 32 % p[8:-23] $end
+$var reg 32 & q[8:-23] $end
+$var reg 32 ' d[8:-23] $end
+$var reg 32 ( n[8:-23] $end
+$var reg 32 ) m[8:-23] $end
+$var reg 32 * i3[8:-23] $end
+$var real 64 + r1 $end
+$var real 64 , r2 $end
+$var real 64 - r3 $end
+$var real 64 . rd $end
+$var integer 32 / ci $end
+$var reg 1 0 gt $end
+$var reg 1 1 lt $end
+$var reg 1 2 eq $end
+$var reg 32 3 bits[31:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b01000000001000000000000000000000 !
+b10111111101000000000000000000000 "
+b01000000110110000000000000000000 #
+b00111111101000000000000000000000 $
+b11000000010010000000000000000000 %
+b11000000000000000000000000000000 &
+b01000001000000000000000000000000 '
+b00111111101000000000000000000000 (
+b11000000110110000000000000000000 )
+b01000001010100000000000000000000 *
+r0.0 +
+r0.0 ,
+r0.0 -
+r0.0 .
+b0 /
+00
+01
+02
+bUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU 3
+#1000000
+r1.25 +
+r-3.125 ,
+r-2.0 -
+r-1.625e1 .
+b111 /
+10
+11
+12
+b01000001000000000000000000000000 3

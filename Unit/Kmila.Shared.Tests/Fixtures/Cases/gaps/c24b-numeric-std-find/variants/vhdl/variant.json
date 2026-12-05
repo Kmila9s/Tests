@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "numeric_std_find.vhdl"
+  ],
+  "top": "numeric_std_find",
+  "entity": "numeric_std_find"
+}

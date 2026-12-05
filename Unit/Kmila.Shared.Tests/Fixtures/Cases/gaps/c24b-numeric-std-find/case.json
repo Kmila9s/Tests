@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-numeric-std-find",
+  "title": "C24b: numeric_std find_leftmost/find_rightmost",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "numeric_std 2008 find_leftmost and find_rightmost on unsigned and signed (ascending, with '-' and 'H'), and resize(\"0\" & signed(...), n) that stays numeric_std's although float_pkg declares a resize with a body; before, Kmila ran float_pkg's find_leftmost with a GHDL-OVERLOAD error and float_pkg's resize.",
+  "ports": [],
+  "durationNs": 20
+}
