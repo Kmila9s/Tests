@@ -60,20 +60,23 @@ public class InitialValueTests
     public void Didactic_policy_seeds_zero_without_touching_initializers()
     {
         var entity = Parse("signal v : std_logic_vector(3 downto 0); signal w : std_logic := '1'; signal r : integer range 1 to 4; signal en : std_logic;");
-        InitialValueSeeder.Seed(VhdlDesignAdapter.From(entity), new RunSeed(InitialValuePolicy.Didactic));
-        var sig = entity.Architecture!.Signals.ToDictionary(s => s.Name);
-        Assert.Equal("0000", sig["v"].Value.ToString());
-        Assert.Equal("1", sig["w"].Value.ToString());
-        Assert.Equal("1", sig["r"].Value.ToString()); // 0 clamped into 1 to 4
-        Assert.Equal("1", sig["en"].Value.ToString());
+        var design = VhdlDesignAdapter.From(entity);
+        // The run's values are in its store (v3.2.5 D9), not in the parsed objects.
+        var store = InitialValueSeeder.Seed(design, new RunSeed(InitialValuePolicy.Didactic));
+        string Value(string name) => store.Read(design.Objects.Single(o => o.Name == name)).ToString();
+        Assert.Equal("0000", Value("v"));
+        Assert.Equal("1", Value("w"));
+        Assert.Equal("1", Value("r")); // 0 clamped into 1 to 4
+        Assert.Equal("1", Value("en"));
     }
 
     [Fact]
     public void Lrm_policy_leaves_every_object_alone()
     {
         var entity = Parse("signal v : std_logic_vector(3 downto 0);");
-        InitialValueSeeder.Seed(VhdlDesignAdapter.From(entity), new RunSeed(InitialValuePolicy.Lrm));
-        Assert.Equal("UUUU", entity.Architecture!.Signals.Single(s => s.Name == "v").Value.ToString());
+        var design = VhdlDesignAdapter.From(entity);
+        var store = InitialValueSeeder.Seed(design, new RunSeed(InitialValuePolicy.Lrm));
+        Assert.Equal("UUUU", store.Read(design.Objects.Single(o => o.Name == "v")).ToString());
     }
 
     [Theory]

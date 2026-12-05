@@ -89,7 +89,7 @@ public class ProcedureFrameTests
             slot.Value = "1";
             Assert.Equal("1", state.Value);
             activation.Leave(0);
-            Assert.Null(slot.BoundCell);
+            Assert.Null(slot.ValueCell);   // outside the call the slot has no cell (v3.2.5 D7/D9)
         }
         finally { FunctionRegistry.Instance.Clear(); }
     }

@@ -16,7 +16,7 @@ public class DeltaCycleEngineTests
     /// An engine initialised with the design <paramref name="vhdl"/> (through the front-end and
     /// its IR), and a lookup of the objects that hold its signals' values.
     /// </summary>
-    private static (DeltaCycleEngine Engine, Func<string, Variable> Cell, Func<string, Interpreter.Ir.IrSignal> Signal) Engine(string vhdl)
+    private static (DeltaCycleEngine Engine, Func<string, Reading> Cell, Func<string, Interpreter.Ir.IrSignal> Signal) Engine(string vhdl)
     {
         var unit = EngineFixture.AnalyzeSource(vhdl);
         unit.ThrowIfFailed();
@@ -24,7 +24,13 @@ public class DeltaCycleEngineTests
         var engine = new DeltaCycleEngine();
         engine.Initialize(ir);
         Interpreter.Ir.IrSignal Signal(string name) => ir.Objects.Single(o => o.Name == name);
-        return (engine, name => ir.Cells.Cell(Signal(name)), Signal);
+        return (engine, name => new Reading(() => engine.Read(Signal(name))), Signal);
+    }
+
+    /// <summary>A signal's current value read from the engine (v3.2.5 D9: the parsed objects hold no run's values).</summary>
+    private sealed record Reading(Func<Interpreter.Ir.IrValue> Read)
+    {
+        public object Value => Read().ToString();
     }
 
     /// <summary>A logic value (one character) or vector for a hand-built history.</summary>
