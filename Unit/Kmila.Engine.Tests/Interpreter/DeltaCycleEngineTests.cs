@@ -173,7 +173,7 @@ public class DeltaCycleEngineTests
         Console.WriteLine($"Before: result = {result.Value}, input1 = {input1.Value}");
 
         // The assignment through the scheduler
-        op.Assign(scheduler);
+        new Interpreter.Ir.IrAssign(op).Run(scheduler);
 
         Console.WriteLine($"After execute (before apply): result = {result.Value}");
         Console.WriteLine($"Pending updates: {scheduler.PendingCount}");
