@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "range_attr.vhdl"
+  ],
+  "top": "range_attr",
+  "entity": "range_attr"
+}
