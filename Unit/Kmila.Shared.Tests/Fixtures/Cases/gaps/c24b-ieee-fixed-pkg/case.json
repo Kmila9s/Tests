@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c24b-ieee-fixed-pkg",
+  "title": "C24b: ieee.fixed_pkg read verbatim",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325",
+  "license": "project",
+  "fetchedAt": "2026-12-04",
+  "problemDescription": "IEEE 1076-2008 fixed_pkg (an instance of fixed_generic_pkg) run from GHDL 6's sources: sfixed and ufixed signals with negative index ranges, to_sfixed/to_ufixed from real and integer, size_res, +, *, abs, resize with saturation, comparisons, to_real, to_integer and to_slv; results equal to GHDL's.",
+  "ports": [],
+  "durationNs": 20
+}
