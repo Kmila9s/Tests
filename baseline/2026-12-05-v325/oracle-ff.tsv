@@ -1,0 +1,559 @@
+key	ghdl	kmila
+bench/000-smoke-and/and_gate	0	0
+bench/001-and-gate/and_gate	0	0
+bench/002-decoder-3to8/dec3x8_concurrent	0	0
+bench/003-counter-8bit/counter	8	8
+bench/004-dff/DFF	1	1
+bench/005-encoder-8to3/enc8x3_sel	0	0
+bench/006-demux-1to8/Demux1x8	0	0
+bench/007-boolfn-4bit/problem_5_2_1	0	0
+bench/008-seqdet-fsm/fsm	4	4
+bench/009-boolfn-minset/problem_5_2_3	0	0
+bench/010-mux-8to1/mux8x1_concurrent	0	0
+bench/011-decoder-cond/dec3x8_conditional	0	0
+bench/012-decoder-sel/dec3x8_sel	0	0
+bench/013-mux-cond/mux8x1_conditional	0	0
+bench/014-mux-sel/mux8x1_sel	0	0
+bench/015-encoder-16to4/enc16x4	n/a:ghdl: enc16x4.vhd:9:9:error: latch infered for net "y" (use --latches)	0
+bench/016-demux-1to32/Demux1x32	0	0
+bench/017-fsm-2state/problem_9_2_3	3	3
+bench/018-or-gate/or_gate	0	0
+bench/019-not-gate/not_gate	0	0
+bench/020-xor-gate/xor_gate	0	0
+bench/021-adder/adder	0	0
+bench/022-mux4x1/mux4x1	0	0
+bench/023-flipflop-d/flip_flop	1	1
+bench/024-flipflop-jk/jk_flip_flop	1	1
+bench/025-counter-pmas/counter	10	10
+bench/026-shift-register/shift_register	5	5
+bench/027-add-sub/adder_subtractor	0	0
+bench/028-state-machine/state_machine	2	2
+bench/029-lfsr/lsfr	8	8
+bench/030-half-adder/half_adder	0	0
+bench/031-full-adder/full_adder	0	0
+bench/032-parity/parity	0	0
+bench/033-priority/priority	0	0
+bench/034-hamming/hamming	0	0
+bench/035-fsm-fcayci/fsm	4	4
+bench/036-fsm-counter/fsm_counter	10	10
+bench/037-adder4/adder4	0	0
+bench/042-prio4/priority_encoder_4in	0	0
+bench/045-compar/compar	0	0
+bench/046-dff-lemur/dff	1	1
+bench/047-counter-lemur/counter	4	4
+bench/048-ring-counter/ring_counter	8	8
+bench/049-grey/grey	0	0
+bench/050-one-hot/one_hot	0	0
+bench/051-mux1-lemur/multiplex_1	0	0
+bench/052-piso/piso	4	4
+bench/053-sipo/sipo	4	4
+bench/054-abs1/abs_1	0	0
+bench/055-seqdet-lemur/seq_det	3	3
+bench/056-code-det/code_det	3	3
+bench/057-barrel/barrel	8	8
+bench/059-reg-adder/reg_adder	14	14
+bench/060-trans/trans	11	11
+bench/061-compar-fsm/compar_fsm	4	4
+bench/062-cod4a2/Cod4a2	0	0
+bench/063-comp-n/CompEntN	0	0
+bench/065-mux4-suc/Mux4	0	0
+bench/066-gray2bin/Gray2BinN	0	0
+bench/067-paridad/ParidadN	0	0
+bench/068-summag/SumMagN	0	0
+bench/071-nat2aik/Nat2Aik	0	0
+bench/072-ffd-susi/FFD	1	1
+bench/073-ffd-clen/FFD_cl_en	1	1
+bench/074-contm/ContM	4	4
+bench/075-cont-anillo/ContAnillo	4	4
+bench/076-johnson8/Johnson	4	4
+bench/077-contsec/ContadorSec	3	3
+bench/079-ffjk/FFJK_cl_ps	1	1
+bench/080-contmpot2/ContMpot2Q_rs	3	3
+bench/081-latch-d/LatchD	n/a:ghdl: LatchD.vhdl:10:9:error: latch infered for net "q_o" (use --latches)	0
+bench/082-latch-sr/LatchSR_rstPr	n/a:ghdl: LatchSR_rstPr.vhdl:10:9:error: latch infered for net "q_o" (use --latches)	0
+bench/084-and2ecu/AND2ecu	0	0
+bench/085-compnandn/CompNANDn	0	0
+bench/086-sec-moore/Sec1011MooreCS	3	3
+bench/087-deco3a8/Deco3a8	0	0
+bench/088-decon/DecoN	0	0
+bench/089-muxn/MuxN	0	0
+bench/091-compnorn/CompNORn	0	0
+bench/092-sec-mealy/Sec1011MealyCS	2	2
+bench/093-sec-mooress/Sec1011MooreSS	3	3
+bench/095-regsinc/RegSinc	4	4
+bench/097-bidir/contmpot2bidir	3	3
+bench/098-tcqrs/ContMpot2TcQ_rs_en	3	3
+bench/099-sec-mealyss/Sec1011MealySS	2	2
+bench/100-traffic/traffic_light_system_moore	2	2
+bench/101-johnson7/Johnson	4	4
+bench/102-counter-arst/counter	8	8
+bench/103-dff-qbar/d_ff	2	2
+bench/105-ha-marq/Exercici_2	0	0
+bench/106-comb-marq/Exercici_3	0	0
+bench/107-deco-marq/Exercici_4	0	0
+bench/108-demux-marq/Exercici_5	0	0
+bench/109-cnt9-marq/Exercici_6	9	9
+bench/112-ser-fsm/Serializador	n/a:ghdl: ex09_serializer_fsm.vhd:38:19:error: latch infered for net "next_state" (use --latches)	12
+bench/113-edges-det/edges_detection	4	4
+bench/114-seven-seg/Seven_Segment	0	0
+bench/115-ud-cnt8/experiment_2_3	8	8
+bench/116-7seg-mux/experiment_2_2	9	9
+bench/117-buffer/Exercici_1	0	0
+bench/118-comparator2/comparator	0	0
+bench/119-demorgan/demorgan	0	0
+bench/120-multi-hop-pure/multi_hop_pure	8	8
+bench/121-multi-hop-synced-rom/multi_hop_synced_rom	27	27
+bench/122-rom-array-lookup/rom_array_lookup	8	8
+bench/123-rom-literal-lookup/rom_literal_lookup	8	8
+bench/124-named-aggregate-funcs/named_aggregate_funcs	8	8
+bench/125-case-ident-match/case_ident_match	8	8
+bench/126-case-ident-hex/case_ident_hex	8	8
+bench/127-case-slice-selector/case_slice_selector	8	8
+bench/128-unsigned-slice-assign/unsigned_slice_assign	27	27
+bench/129-enum-eq-conditional/enum_eq_conditional	2	2
+bench/130-arith-in-vector-range/arith_range	8	8
+bench/131-indexed-lhs-write/indexed_lhs_write	0	0
+bench/132-entity-work-inst/counter8	8	8
+bench/132-entity-work-inst/ent_inst_top	8	8
+bench/133-others-init-readback/others_init_readback	8	8
+bench/134-others-rhs-clocked-reset/others_rhs_clocked_reset	8	8
+bench/135-mul-width-tripwire/mul_width_tripwire	0	0
+bench/136-fn-multi-caller-scope/sub	0	0
+bench/136-fn-multi-caller-scope/multi_caller_top	0	0
+bench/137-entity-work-generic-map/counter_n	4	4
+bench/137-entity-work-generic-map/gen_inst_top	8	8
+bench/138-multi-level-elab/counter_leaf	8	8
+bench/138-multi-level-elab/wrapper_mid	8	8
+bench/138-multi-level-elab/two_stage_top	8	8
+bench/139-lfsr-through-fn/lfsr_fn	8	8
+bench/140-multiarg-userfn/multiarg_fn	4	4
+bench/141-wait-in-if-body/if_wait	n/a:ghdl: if_wait.vhd:19:17:error: wait statement not allowed for synthesis	0
+bench/142-wait-in-case-arm/case_wait	n/a:ghdl: case_wait.vhd:19:17:error: wait statement not allowed for synthesis	0
+bench/143-wait-in-nested-loop/nested_loop_wait	n/a:ghdl: nested_loop_wait.vhd:20:17:error: wait statement not allowed for synthesis	0
+bench/144-procedure-wait/procedure_wait	n/a:ghdl: procedure_wait.vhd:18:13:error: wait statement not allowed for synthesis	0
+bench/145-procedure-if-branch/procedure_if_branch	n/a:ghdl: procedure_if_branch.vhd:21:17:error: wait statement not allowed for synthesis	0
+bench/146-procedure-time-formal/procedure_time_formal	n/a:ghdl: procedure_time_formal.vhd:21:13:error: wait statement not allowed for synthesis	0
+bench/147-case-matching/case_matching	2	2
+bench/148-signal-event-in-wait/event_in_wait	4	4
+bench/149-signal-last-value/last_value_write	n/a:ghdl: last_value_write.vhdl:21:29:error: last_value attribute not allowed	3
+bench/150-signal-stable-time-arg/stable_gate	n/a:ghdl: stable_gate.vhdl:17:21:error: signal attribute not supported	1
+bench/151-fn-inline-and2/fn_inline_and2	0	0
+bench/152-fn-inline-mux2/fn_inline_mux2	0	0
+bench/153-proc-inline-signal-assign/proc_inline_signal_assign	1	1
+bench/154-fn-local-var/fn_local_var	0	0
+bench/155-fn-case-mux/fn_case_mux	0	0
+bench/156-proc-in-fn/proc_in_fn	0	0
+bench/157-fn-two-callsites/fn_two_callsites	0	0
+bench/158-process-local-ram/process_local_ram	0	8
+bench/159-fn-early-return-simple/fn_early_return_simple	0	0
+bench/160-fn-early-return-chain/fn_early_return_chain	0	0
+bench/161-fn-branch-local-var/fn_branch_local_var	0	0
+bench/162-fn-case-arm-local-var/fn_case_arm_local_var	0	0
+bench/163-fn-early-return-with-tail-ops/fn_early_return_tail_ops	0	0
+bench/164-fn-xor-literal-vector/fn_xor_literal_vector	0	0
+bench/165-fn-for-loop-count-ones/fn_for_loop_count_ones	0	0
+bench/166-case-expr-selector/case_expr_selector	0	0
+practice/m1-half-adder/half_adder	0	0
+practice/m1-and-gate/and_gate	0	0
+practice/m1-or-gate/or_gate	0	0
+practice/m1-xor-gate/xor_gate	0	0
+practice/m1-not-gate/not_gate	0	0
+practice/m1-nand-gate/nand_gate	0	0
+practice/m1-nor-gate/nor_gate	0	0
+practice/m1-xnor-gate/xnor_gate	0	0
+practice/m1-mux-2to1/mux2to1	0	0
+practice/m1-mux-4to1/mux4to1	0	0
+practice/m1-decoder-2to4/decoder2to4	0	0
+practice/m1-comparator-eq/comparator_eq	0	0
+practice/m1-parity-even/parity_even	0	0
+practice/m1-majority/majority	0	0
+practice/m1-half-subtractor/half_subtractor	0	0
+practice/m1-full-adder/full_adder	0	0
+practice/m1-adder-4bit/adder4	0	0
+practice/m1-shift-reg-8/shift_reg8	8	8
+practice/m1-counter-4bit/counter4	4	4
+practice/m1-tff/tff	1	1
+practice/m1-comparator-gle/comparator_gle	0	0
+practice/m1-edge-detector/edge_detector	1	1
+practice/m1-mux-4to1-en/mux4to1_en	0	0
+practice/m1-load-register/load_register	4	4
+practice/m1-up-down-counter/up_down_counter4	4	4
+practice/m1-clk-divider-4/clk_divider4	2	2
+practice/m1-2bit-encoder/priority_encoder42	0	0
+practice/m1-onehot-to-bin/onehot_to_bin	0	0
+practice/m1-toggle-reg/toggle_reg	1	1
+practice/m1-graycode-3bit/gray3	0	0
+practice/m1-traffic-fsm/traffic_fsm	2	2
+practice/m1-debouncer/debouncer	4	4
+practice/m1-alu-8bit/alu8	0	0
+practice/m1-pwm/pwm	4	4
+practice/m1-fifo-depth4/fifo_flags	3	3
+practice/m1-crc8/crc8_serial	8	8
+practice/m1-uart-rx-state/uart_rx_state	2	2
+practice/m1-spi-master/spi_master	13	13
+practice/m1-multiplier-4bit/mult4	0	0
+practice/m1-stack-4word/stack_flags	3	3
+practice/m1-arbiter-rr/arbiter_rr	6	6
+practice/m1-lfsr-8bit/lfsr8	8	8
+practice/m1-hamming74-enc/hamming74	0	0
+practice/m1-manchester-enc/manchester_enc	1	1
+practice/m1-cordic-step/cordic_step	0	0
+practice/m2-full-adder-fix/full_adder	0	0
+practice/m2-mux-sel-inverted/mux_sel_inv	0	0
+practice/m2-and-vs-or/and_vs_or	0	0
+practice/m2-sum-cout-swapped/ha_swap	0	0
+practice/m2-comparator-1bit/cmp_eq_buggy	0	0
+practice/m2-not-or-buffer/inv_buggy	0	0
+practice/m2-3input-and-missing/and3_buggy	0	0
+practice/m2-parity-nand/parity_buggy	0	0
+practice/m2-mux-input-flipped/mux_flip	0	0
+practice/m2-decoder-missing/dec_missing	0	0
+practice/m2-encoder-priority/enc_buggy	0	0
+practice/m2-nor-using-and/nor_buggy	0	0
+practice/m2-2bit-no-carry/add2_buggy	0	0
+practice/m2-eq-using-xor/eq_buggy	0	0
+practice/m2-mux-default-x/mux_def_x	0	0
+practice/m2-counter-no-reset/counter_noreset	4	4
+practice/m2-shift-wrong-dir/shift_wrong	8	8
+practice/m2-fsm-unreachable/fsm_unreach	2	2
+practice/m2-async-as-sync/reg_async_as_sync	1	1
+practice/m2-alu-op-missing/alu_op_missing	0	0
+practice/m2-adder-sign-ext/adder_signext	0	0
+practice/m2-bcd-missing-digit/bcd7seg_buggy	0	0
+practice/m2-tff-no-enable/tff_noen	1	1
+practice/m2-edge-falling/edge_falling	1	1
+practice/m2-mux-sel-narrow/mux4_narrow	0	0
+practice/m2-comparator-eq-bug/cmp_eq_bug	0	0
+practice/m2-up-down-ignore-dir/udcounter_buggy	4	4
+practice/m2-load-wrong-edge/load_falling	4	4
+practice/m2-divider-by-8/divider_buggy	3	3
+practice/m2-graycode-double/gray_buggy	0	0
+practice/m2-handshake-race/handshake_race	2	2
+practice/m2-alu-overflow/alu_ovf	0	0
+practice/m2-fifo-pointer-wrap/fifo_wrap	3	7
+practice/m2-uart-start-bit/uart_start	7	7
+practice/m2-spi-misclock/spi_clk	5	5
+practice/m2-mult-sign-ext/mult_signext	0	0
+practice/m2-stack-pop-off/stack_off	4	4
+practice/m2-arbiter-starve/arbiter_starve	6	6
+practice/m2-lfsr-tap/lfsr_tap	8	8
+practice/m2-crc-poly/crc_poly	8	8
+practice/m2-manchester-sample/manchester_buggy	1	1
+practice/m2-booth-shift/booth_shift	16	16
+practice/m2-hamming-parity/hamming_swap	0	0
+practice/m2-pwm-off-by-one/pwm_off	4	4
+practice/m2-cordic-dir/cordic_dir_buggy	0	0
+practice/m3-counter-fill/counter4	4	4
+practice/m3-and-fill/and_fill	0	0
+practice/m3-or-fill/or_fill	0	0
+practice/m3-xor-fill/xor_fill	0	0
+practice/m3-not-fill/not_fill	0	0
+practice/m3-mux-fill/mux_fill	0	0
+practice/m3-comparator-fill/cmp_eq_fill	0	0
+practice/m3-parity-fill/parity_fill	0	0
+practice/m3-half-cout-fill/ha_cout_fill	0	0
+practice/m3-half-sum-fill/ha_sum_fill	0	0
+practice/m3-nand-fill/nand_fill	0	0
+practice/m3-nor-fill/nor_fill	0	0
+practice/m3-xnor-fill/xnor_fill	0	0
+practice/m3-decoder-fill/decoder_y0_fill	0	0
+practice/m3-buffer-fill/tristate_fill	0	0
+practice/m3-counter-wrap/counter_wrap_fill	3	3
+practice/m3-shift-fill-bit/shift_fill	8	8
+practice/m3-fsm-next/fsm_next_fill	2	2
+practice/m3-edge-pulse/edge_pulse_fill	2	2
+practice/m3-adder-carry-link/adder2_carry_fill	0	0
+practice/m3-bcd-digit5/bcd5_fill	0	0
+practice/m3-tff-toggle/tff_toggle_fill	1	1
+practice/m3-mux-block/mux4_fill	0	0
+practice/m3-load-line/load_branch_fill	4	4
+practice/m3-comp-gt/cmp_gt_fill	0	0
+practice/m3-up-down-dir/udcounter_fill	4	4
+practice/m3-clk-divider-toggle/divider_fill	5	5
+practice/m3-graycode-next/gray_next_fill	3	3
+practice/m3-toggle-feedback/toggle_fb_fill	1	1
+practice/m3-prio-default/prio_default_fill	0	0
+practice/m3-traffic-table/traffic_table_fill	2	2
+practice/m3-alu-shift/alu_shift_fill	0	0
+practice/m3-pwm-comp/pwm_comp_fill	4	4
+practice/m3-fifo-rd-ptr/fifo_rd_fill	8	8
+practice/m3-crc-update/crc_update_fill	8	8
+practice/m3-uart-sample/uart_sample_fill	1	1
+practice/m3-spi-edge/spi_edge_fill	1	1
+practice/m3-booth-step/booth_step_fill	18	18
+practice/m3-stack-pop/stack_pop_fill	4	4
+practice/m3-arbiter-grant/arbiter_grant_fill	6	6
+practice/m3-lfsr-tap/lfsr_tap_fill	8	8
+practice/m3-hamming-syndrome/hamming_syndrome_fill	0	0
+practice/m3-manchester-trans/manchester_trans_fill	0	0
+practice/m3-cordic-step/cordic_x_fill	0	0
+practice/m3-rr-token/rr_token_fill	4	4
+cli/001-and-gate/and_gate	0	0
+cli/002-decoder-3to8/dec3x8_concurrent	0	0
+cli/003-counter-8bit/counter	8	8
+cli/128-unsigned-slice-assign/unsigned_slice_assign	27	27
+cli/166-case-expr-selector/case_expr_selector	0	0
+projects/cat1_digital_logic/01_BitManipulator.vhdl/BitManipulator	0	0
+projects/cat1_digital_logic/02_LogicUnit.vhdl/LogicUnit	n/a:ghdl: 02_LogicUnit.vhdl:163:21:error: '=>' is expected instead of 'when'	0
+projects/cat1_digital_logic/02_LogicUnit.vhdl/LogicUnit8Bit	n/a:ghdl: 02_LogicUnit.vhdl:163:21:error: '=>' is expected instead of 'when'	0
+projects/cat1_digital_logic/03_Comparator8Bit.vhdl/Comparator8Bit	0	0
+projects/cat1_digital_logic/03_Comparator8Bit.vhdl/Comparator16Bit	0	0
+projects/cat1_digital_logic/03_Comparator8Bit.vhdl/SignedComparator8Bit	0	0
+projects/cat1_digital_logic/04_Decoder4to16.vhdl/Decoder4to16	0	0
+projects/cat1_digital_logic/04_Decoder4to16.vhdl/Decoder2to4	0	0
+projects/cat1_digital_logic/04_Decoder4to16.vhdl/Decoder3to8	0	0
+projects/cat1_digital_logic/04_Decoder4to16.vhdl/Decoder4to16_Hierarchical	0	0
+projects/cat1_digital_logic/04_Decoder4to16.vhdl/BCDtoDecimal	0	0
+projects/cat1_digital_logic/05_PriorityArbiter.vhdl/PriorityArbiter	0	0
+projects/cat1_digital_logic/05_PriorityArbiter.vhdl/ProgrammablePriorityArbiter	0	0
+projects/cat1_digital_logic/05_PriorityArbiter.vhdl/RoundRobinArbiter	15	15
+projects/cat1_digital_logic/06_BarrelShifter.vhdl/BarrelShifter	0	0
+projects/cat1_digital_logic/06_BarrelShifter.vhdl/BarrelShifter8	0	0
+projects/cat1_digital_logic/07_GrayCodec.vhdl/GrayCodec	0	0
+projects/cat1_digital_logic/07_GrayCodec.vhdl/GrayCounter	8	8
+projects/cat1_digital_logic/07_GrayCodec.vhdl/GraySequenceGen	7	7
+projects/cat1_digital_logic/07_GrayCodec.vhdl/JohnsonCounter	8	8
+projects/cat1_digital_logic/08_SevenSegController.vhdl/SevenSegController	20	20
+projects/cat1_digital_logic/08_SevenSegController.vhdl/SevenSegDecoder	0	0
+projects/cat1_digital_logic/09_LookupTableGen.vhdl/LookupTableGen	34	34
+projects/cat1_digital_logic/09_LookupTableGen.vhdl/LUT6	0	0
+projects/cat1_digital_logic/09_LookupTableGen.vhdl/CascadedLUT	256	256
+projects/cat1_digital_logic/09_LookupTableGen.vhdl/MultiFunctionGen	0	0
+projects/cat1_digital_logic/10_ReconfigurableLogic.vhdl/ReconfigurableLogic	n/a:ghdl: 10_ReconfigurableLogic.vhdl:39:12:error: latch infered for net "use_carry" (use --latches)	38
+projects/cat1_digital_logic/10_ReconfigurableLogic.vhdl/CLBSlice	1	0
+projects/cat1_digital_logic/10_ReconfigurableLogic.vhdl/SwitchMatrix	0	0
+projects/cat1_digital_logic/10_ReconfigurableLogic.vhdl/MiniFPGA	n/a:ghdl: 10_ReconfigurableLogic.vhdl:39:12:error: latch infered for net "use_carry" (use --latches)	256
+projects/cat1_digital_logic/test_01_BitManipulator.vhdl/BitManipulator	0	0
+projects/cat1_digital_logic/test_02_LogicUnit.vhdl/LogicUnit	n/a:ghdl: test_02_LogicUnit.vhdl:163:21:error: '=>' is expected instead of 'when'	0
+projects/cat1_digital_logic/test_02_LogicUnit.vhdl/LogicUnit8Bit	n/a:ghdl: test_02_LogicUnit.vhdl:163:21:error: '=>' is expected instead of 'when'	0
+projects/cat1_digital_logic/test_03_Comparator8Bit.vhdl/Comparator8Bit	0	0
+projects/cat1_digital_logic/test_03_Comparator8Bit.vhdl/Comparator16Bit	0	0
+projects/cat1_digital_logic/test_03_Comparator8Bit.vhdl/SignedComparator8Bit	0	0
+projects/cat1_digital_logic/test_04_Decoder4to16.vhdl/Decoder4to16	0	0
+projects/cat1_digital_logic/test_04_Decoder4to16.vhdl/Decoder2to4	0	0
+projects/cat1_digital_logic/test_04_Decoder4to16.vhdl/Decoder3to8	0	0
+projects/cat1_digital_logic/test_04_Decoder4to16.vhdl/Decoder4to16_Hierarchical	0	0
+projects/cat1_digital_logic/test_04_Decoder4to16.vhdl/BCDtoDecimal	0	0
+projects/cat1_digital_logic/test_05_PriorityArbiter.vhdl/PriorityArbiter	0	0
+projects/cat1_digital_logic/test_05_PriorityArbiter.vhdl/ProgrammablePriorityArbiter	0	0
+projects/cat1_digital_logic/test_05_PriorityArbiter.vhdl/RoundRobinArbiter	15	15
+projects/cat1_digital_logic/test_06_BarrelShifter.vhdl/BarrelShifter	0	0
+projects/cat1_digital_logic/test_06_BarrelShifter.vhdl/BarrelShifter8	0	0
+projects/cat1_digital_logic/test_07_GrayCodec.vhdl/GrayCodec	0	0
+projects/cat1_digital_logic/test_07_GrayCodec.vhdl/GrayCounter	8	8
+projects/cat1_digital_logic/test_07_GrayCodec.vhdl/GraySequenceGen	7	7
+projects/cat1_digital_logic/test_07_GrayCodec.vhdl/JohnsonCounter	8	8
+projects/cat1_digital_logic/test_08_SevenSegController.vhdl/SevenSegController	20	20
+projects/cat1_digital_logic/test_08_SevenSegController.vhdl/SevenSegDecoder	0	0
+projects/cat1_digital_logic/test_09_LookupTableGen.vhdl/LookupTableGen	34	34
+projects/cat1_digital_logic/test_09_LookupTableGen.vhdl/LUT6	0	0
+projects/cat1_digital_logic/test_09_LookupTableGen.vhdl/CascadedLUT	256	256
+projects/cat1_digital_logic/test_09_LookupTableGen.vhdl/MultiFunctionGen	0	0
+projects/cat1_digital_logic/test_10_ReconfigurableLogic.vhdl/ReconfigurableLogic	n/a:ghdl: test_10_ReconfigurableLogic.vhdl:39:12:error: latch infered for net "use_carry" (use --latches)	38
+projects/cat1_digital_logic/test_10_ReconfigurableLogic.vhdl/CLBSlice	1	0
+projects/cat1_digital_logic/test_10_ReconfigurableLogic.vhdl/SwitchMatrix	0	0
+projects/cat1_digital_logic/test_10_ReconfigurableLogic.vhdl/MiniFPGA	n/a:ghdl: test_10_ReconfigurableLogic.vhdl:39:12:error: latch infered for net "use_carry" (use --latches)	256
+projects/cat2_timing_sync/11_ClockDivider.vhdl/ClockDivider	18	18
+projects/cat2_timing_sync/11_ClockDivider.vhdl/FractionalDivider	26	26
+projects/cat2_timing_sync/11_ClockDivider.vhdl/DutyCycleController	17	17
+projects/cat2_timing_sync/11_ClockDivider.vhdl/DynamicClockDivider	52	52
+projects/cat2_timing_sync/12_PulseGenerator.vhdl/PulseGenerator	22	22
+projects/cat2_timing_sync/12_PulseGenerator.vhdl/PulseTrainGenerator	30	30
+projects/cat2_timing_sync/12_PulseGenerator.vhdl/Monostable	18	18
+projects/cat2_timing_sync/12_PulseGenerator.vhdl/DelayLine	256	256
+projects/cat2_timing_sync/13_EdgeDetector.vhdl/EdgeDetector	19	19
+projects/cat2_timing_sync/13_EdgeDetector.vhdl/MultiChannelEdgeDetector	32	32
+projects/cat2_timing_sync/13_EdgeDetector.vhdl/EdgeCounter	21	21
+projects/cat2_timing_sync/13_EdgeDetector.vhdl/SignalPresenceDetector	15	15
+projects/cat2_timing_sync/14_Debouncer.vhdl/Debouncer	160	56
+projects/cat2_timing_sync/14_Debouncer.vhdl/AdvancedDebouncer	152	32
+projects/cat2_timing_sync/14_Debouncer.vhdl/RotaryEncoderDebouncer	67	69
+projects/cat2_timing_sync/15_PWMGenerator.vhdl/PWMGenerator	19	19
+projects/cat2_timing_sync/15_PWMGenerator.vhdl/PWMDeadTime	30	30
+projects/cat2_timing_sync/15_PWMGenerator.vhdl/PWMCenterAligned	12	12
+projects/cat2_timing_sync/15_PWMGenerator.vhdl/SigmaDeltaPWM	14	14
+projects/cat2_timing_sync/16_WatchdogTimer.vhdl/WatchdogTimer	29	29
+projects/cat2_timing_sync/16_WatchdogTimer.vhdl/MultiStageWatchdog	20	20
+projects/cat2_timing_sync/16_WatchdogTimer.vhdl/IndependentWatchdog	17	17
+projects/cat2_timing_sync/16_WatchdogTimer.vhdl/TaskWatchdog	72	12
+projects/cat2_timing_sync/17_TimestampCapture.vhdl/TimestampCapture	n/a:ghdl: 17_TimestampCapture.vhdl:386:31:error: identifier "armed" already used for a declaration	172
+projects/cat2_timing_sync/17_TimestampCapture.vhdl/PeriodMeasure	n/a:ghdl: 17_TimestampCapture.vhdl:386:31:error: identifier "armed" already used for a declaration	101
+projects/cat2_timing_sync/17_TimestampCapture.vhdl/PulseWidthMeasure	n/a:ghdl: 17_TimestampCapture.vhdl:386:31:error: identifier "armed" already used for a declaration	108
+projects/cat2_timing_sync/17_TimestampCapture.vhdl/TimeIntervalCounter	n/a:ghdl: 17_TimestampCapture.vhdl:386:31:error: identifier "armed" already used for a declaration	73
+projects/cat2_timing_sync/18_PhaseDetector.vhdl/PhaseDetector	51	51
+projects/cat2_timing_sync/18_PhaseDetector.vhdl/BangBangPD	8	8
+projects/cat2_timing_sync/18_PhaseDetector.vhdl/PhaseAccumulator	34	34
+projects/cat2_timing_sync/19_ClockCrossingSync.vhdl/Sync2FF	n/a:ghdl: 19_ClockCrossingSync.vhdl:52:27:error: no declaration for "std_logic"	2
+projects/cat2_timing_sync/19_ClockCrossingSync.vhdl/PulseSynchronizer	n/a:ghdl: 19_ClockCrossingSync.vhdl:52:27:error: no declaration for "std_logic"	6
+projects/cat2_timing_sync/19_ClockCrossingSync.vhdl/HandshakeSynchronizer	n/a:ghdl: 19_ClockCrossingSync.vhdl:52:27:error: no declaration for "std_logic"	27
+projects/cat2_timing_sync/19_ClockCrossingSync.vhdl/GrayPtrSync	n/a:ghdl: 19_ClockCrossingSync.vhdl:52:27:error: no declaration for "std_logic"	8
+projects/cat2_timing_sync/19_ClockCrossingSync.vhdl/ResetSynchronizer	n/a:ghdl: 19_ClockCrossingSync.vhdl:52:27:error: no declaration for "std_logic"	3
+projects/cat2_timing_sync/19_ClockCrossingSync.vhdl/BusSynchronizer	n/a:ghdl: 19_ClockCrossingSync.vhdl:52:27:error: no declaration for "std_logic"	16
+projects/cat2_timing_sync/19_ClockCrossingSync.vhdl/LevelSyncWithEdge	n/a:ghdl: 19_ClockCrossingSync.vhdl:52:27:error: no declaration for "std_logic"	3
+projects/cat2_timing_sync/20_GlitchFreeSwitch.vhdl/GlitchFreeSwitch	6	6
+projects/cat2_timing_sync/20_GlitchFreeSwitch.vhdl/GlitchFreeMux4	12	24
+projects/cat2_timing_sync/20_GlitchFreeSwitch.vhdl/ClockPresenceDetector	12	12
+projects/cat2_timing_sync/20_GlitchFreeSwitch.vhdl/AutoSwitchClockMux	18	30
+projects/cat3_arithmetic/21_AdderSubtractor.vhdl/AdderSubtractor	0	0
+projects/cat3_arithmetic/21_AdderSubtractor.vhdl/CLA4	0	0
+projects/cat3_arithmetic/21_AdderSubtractor.vhdl/CLA16	0	0
+projects/cat3_arithmetic/21_AdderSubtractor.vhdl/SaturatingAdder	0	0
+projects/cat3_arithmetic/21_AdderSubtractor.vhdl/IncDec	0	0
+projects/cat3_arithmetic/22_LeadingZeroCount.vhdl/LeadingZeroCount	0	0
+projects/cat3_arithmetic/22_LeadingZeroCount.vhdl/CLZ32_Fast	0	0
+projects/cat3_arithmetic/22_LeadingZeroCount.vhdl/FindFirstSet	0	0
+projects/cat3_arithmetic/22_LeadingZeroCount.vhdl/CountTrailingZeros	0	0
+projects/cat3_arithmetic/22_LeadingZeroCount.vhdl/BitFieldExtract	0	0
+projects/cat3_arithmetic/23_PopulationCount.vhdl/PopulationCount	0	0
+projects/cat3_arithmetic/23_PopulationCount.vhdl/PopCount8	0	0
+projects/cat3_arithmetic/23_PopulationCount.vhdl/PopCount32	0	0
+projects/cat3_arithmetic/23_PopulationCount.vhdl/PopCountParallel	0	0
+projects/cat3_arithmetic/24_FixedPointMul.vhdl/FixedPointMul	n/a:ghdl: 24_FixedPointMul.vhdl:196:32:error: not static choice exclude others choice	0
+projects/cat3_arithmetic/24_FixedPointMul.vhdl/Multiplier8x8	n/a:ghdl: 24_FixedPointMul.vhdl:196:32:error: not static choice exclude others choice	0
+projects/cat3_arithmetic/24_FixedPointMul.vhdl/FixedPointMulPipelined	n/a:ghdl: 24_FixedPointMul.vhdl:196:32:error: not static choice exclude others choice	132
+projects/cat3_arithmetic/25_FixedPointDiv.vhdl/FixedPointDiv	n/a:ghdl: 25_FixedPointDiv.vhdl:263:18:error: an identifier is expected instead of 'rem'	301
+projects/cat3_arithmetic/25_FixedPointDiv.vhdl/CombDivider8	n/a:ghdl: 25_FixedPointDiv.vhdl:263:18:error: an identifier is expected instead of 'rem'	0
+projects/cat3_arithmetic/26_SquareRoot.vhdl/SquareRoot	108	108
+projects/cat3_arithmetic/26_SquareRoot.vhdl/SqrtComb16	0	0
+projects/cat3_arithmetic/26_SquareRoot.vhdl/SqrtNewton	n/a:ghdl: 26_SquareRoot.vhdl:247:28:error: integer overflow	86
+projects/cat3_arithmetic/27_CORDICRotator.vhdl/CORDICRotator	n/a:ghdl: 27_CORDICRotator.vhdl:76:18:error: limits of range are not constant	103
+projects/cat3_arithmetic/27_CORDICRotator.vhdl/SinCosGenerator	n/a:ghdl: 27_CORDICRotator.vhdl:76:18:error: limits of range are not constant	103
+projects/cat3_arithmetic/27_CORDICRotator.vhdl/Atan2Calculator	n/a:ghdl: 27_CORDICRotator.vhdl:76:18:error: limits of range are not constant	103
+projects/cat3_arithmetic/28_MACUnit.vhdl/MACUnit	74	74
+projects/cat3_arithmetic/28_MACUnit.vhdl/PipelinedMAC	142	238
+projects/cat3_arithmetic/29_FloatingPointAdd.vhdl/FloatingPointAdd	n/a:ghdl: 29_FloatingPointAdd.vhdl:140:41:error: no declaration for "to_integer"	0
+projects/cat3_arithmetic/30_CRCCalculator.vhdl/CRCCalculator	32	32
+projects/cat3_arithmetic/30_CRCCalculator.vhdl/CRC8	8	8
+projects/cat3_arithmetic/30_CRCCalculator.vhdl/CRC16	16	16
+projects/cat3_arithmetic/30_CRCCalculator.vhdl/CRC32	32	32
+projects/cat3_arithmetic/30_CRCCalculator.vhdl/CRC32Parallel	32	32
+projects/cat4_state_machines/31_MooreMachine.vhdl/MooreMachine	n/a:ghdl: 31_MooreMachine.vhdl:210:41:error: identifier "running" already used for a declaration	4
+projects/cat4_state_machines/31_MooreMachine.vhdl/MooreOneHot	n/a:ghdl: 31_MooreMachine.vhdl:210:41:error: identifier "running" already used for a declaration	5
+projects/cat4_state_machines/31_MooreMachine.vhdl/MooreSafe	n/a:ghdl: 31_MooreMachine.vhdl:210:41:error: identifier "running" already used for a declaration	13
+projects/cat4_state_machines/32_MealyMachine.vhdl/MealyMachine	7	7
+projects/cat4_state_machines/32_MealyMachine.vhdl/SerialAdder	1	1
+projects/cat4_state_machines/32_MealyMachine.vhdl/CounterControl	3	3
+projects/cat4_state_machines/32_MealyMachine.vhdl/HandshakeFSM	19	19
+projects/cat4_state_machines/33_SequenceDetector.vhdl/SequenceDetector	21	29
+projects/cat4_state_machines/33_SequenceDetector.vhdl/MultiPatternDetector	8	8
+projects/cat4_state_machines/33_SequenceDetector.vhdl/FSMSequenceDetector	3	3
+projects/cat4_state_machines/33_SequenceDetector.vhdl/VariableLengthDetector	36	36
+projects/cat4_state_machines/34_TrafficLight.vhdl/TrafficLight	n/a:ghdl: 34_TrafficLight.vhdl:46:9:error: identifier "ns_green" already used for a declaration	69
+projects/cat4_state_machines/34_TrafficLight.vhdl/SimpleTrafficLight	n/a:ghdl: 34_TrafficLight.vhdl:46:9:error: identifier "ns_green" already used for a declaration	8
+projects/cat4_state_machines/35_VendingController.vhdl/VendingController	41	41
+projects/cat4_state_machines/35_VendingController.vhdl/InventoryTracker	20	20
+projects/cat4_state_machines/36_ElevatorSystem.vhdl/ElevatorSystem	n/a:ghdl: 36_ElevatorSystem.vhdl:51:9:error: identifier "door_open" already used for a declaration	44
+projects/cat4_state_machines/37_WashingMachine.vhdl/WashingMachine	41	41
+projects/cat4_state_machines/38_RobotArmControl.vhdl/RobotArmControl	129	145
+projects/cat4_state_machines/39_ProtocolParser.vhdl/ProtocolParser	n/a:ghdl: 39_ProtocolParser.vhdl:56:9:error: identifier "packet_error" already used for a declaration	102
+projects/cat4_state_machines/39_ProtocolParser.vhdl/CommandInterpreter	n/a:ghdl: 39_ProtocolParser.vhdl:56:9:error: identifier "packet_error" already used for a declaration	64
+projects/cat4_state_machines/40_GameStateMachine.vhdl/GameStateMachine	n/a:ghdl: 40_GameStateMachine.vhdl:61:9:error: identifier "level_complete" already used for a declaration	112
+projects/cat4_state_machines/40_GameStateMachine.vhdl/ScoreDisplay	n/a:ghdl: 40_GameStateMachine.vhdl:61:9:error: identifier "level_complete" already used for a declaration	0
+projects/cat5_memory/41_SinglePortRAM.vhdl/SinglePortRAM	8	8
+projects/cat5_memory/41_SinglePortRAM.vhdl/RAMByteEnable	0	32
+projects/cat5_memory/41_SinglePortRAM.vhdl/InitializedROM	0	8
+projects/cat5_memory/42_DualPortRAM.vhdl/DualPortRAM	n/a:ghdl: 42_DualPortRAM.vhdl:38:12:error: multiple assignments for "ram" offsets 0:8191	16
+projects/cat5_memory/42_DualPortRAM.vhdl/SimpleDualPortRAM	0	8
+projects/cat5_memory/42_DualPortRAM.vhdl/AsymmetricDPRAM	0	8
+projects/cat5_memory/42_DualPortRAM.vhdl/DPRAMCollision	2	18
+projects/cat5_memory/43_SyncFIFO.vhdl/SyncFIFO	n/a:ghdl: 43_SyncFIFO.vhdl:29:9:error: identifier "almost_full" already used for a declaration	21
+projects/cat5_memory/43_SyncFIFO.vhdl/FWFTFifo	n/a:ghdl: 43_SyncFIFO.vhdl:29:9:error: identifier "almost_full" already used for a declaration	22
+projects/cat5_memory/43_SyncFIFO.vhdl/PacketFIFO	n/a:ghdl: 43_SyncFIFO.vhdl:29:9:error: identifier "almost_full" already used for a declaration	40
+projects/cat5_memory/44_AsyncFIFO.vhdl/AsyncFIFO	48	48
+projects/cat5_memory/45_CacheController.vhdl/CacheController	n/a:ghdl: 45_CacheController.vhdl:199:21:error: mismatching vector length; got 30, expect 32	9772
+projects/cat5_memory/46_ContentAddressableMemory.vhdl/ContentAddressableMemory	2127	2127
+projects/cat5_memory/46_ContentAddressableMemory.vhdl/TernaryCAM	2118	2118
+projects/cat5_memory/47_RegisterFile.vhdl/RegisterFile	1024	1024
+projects/cat5_memory/47_RegisterFile.vhdl/RegisterFile3Port	1024	1024
+projects/cat5_memory/47_RegisterFile.vhdl/BankedRegisterFile	2048	2048
+projects/cat5_memory/48_StackMemory.vhdl/StackMemory	n/a:ghdl: 48_StackMemory.vhdl:115:9:error: identifier "depth" already used for a declaration	2089
+projects/cat5_memory/48_StackMemory.vhdl/CallStack	n/a:ghdl: 48_StackMemory.vhdl:115:9:error: identifier "depth" already used for a declaration	33
+projects/cat5_memory/49_CircularBuffer.vhdl/CircularBuffer	41	41
+projects/cat5_memory/49_CircularBuffer.vhdl/PingPongBuffer	11	11
+projects/cat5_memory/50_MemoryController.vhdl/MemoryController	n/a:ghdl: 50_MemoryController.vhdl:31:9:error: latch infered for net "mem_cke" (use --latches)	130
+projects/cat6_communication/51_UARTTransceiver.vhdl/UARTTransceiver	n/a:ghdl: 51_UARTTransceiver.vhdl:40:37:error: identifier "tx_start" already used for a declaration	62
+projects/cat6_communication/52_SPIMaster.vhdl/SPIMaster	38	38
+projects/cat6_communication/52_SPIMaster.vhdl/SPISlave	32	32
+projects/cat6_communication/53_I2CMaster.vhdl/I2CMaster	41	41
+projects/cat6_communication/54_PS2Controller.vhdl/PS2Controller	n/a:ghdl: 54_PS2Controller.vhdl:37:37:error: identifier "rx_data" already used for a declaration	67
+projects/cat6_communication/55_ParallelInterface.vhdl/ParallelInterface	35	35
+projects/cat6_communication/56_OneWireInterface.vhdl/OneWireInterface	44	44
+projects/cat6_communication/57_Manchester.vhdl/ManchesterEncoder	20	20
+projects/cat6_communication/57_Manchester.vhdl/ManchesterDecoder	32	32
+projects/cat6_communication/58_RS485Driver.vhdl/RS485Driver	79	79
+projects/cat6_communication/59_VGAController.vhdl/VGAController	n/a:ghdl: 59_VGAController.vhdl:47:12:error: identifier "h_active" already used for a declaration	20
+projects/cat6_communication/59_VGAController.vhdl/VGAPatternGen	n/a:ghdl: 59_VGAController.vhdl:47:12:error: identifier "h_active" already used for a declaration	0
+projects/cat6_communication/60_EthernetMAC.vhdl/EthernetMAC	n/a:ghdl: 60_EthernetMAC.vhdl:60:23:error: index (0) out of bounds (7 downto 4)	111
+projects/cat7_signal_processing/61_FIRFilter.vhdl/FIRFilter	276	312
+projects/cat7_signal_processing/61_FIRFilter.vhdl/FIRSymmetric	275	339
+projects/cat7_signal_processing/62_IIRFilter.vhdl/IIRBiquad	n/a:ghdl: 62_IIRFilter.vhdl:45:30:error: integer overflow	91
+projects/cat7_signal_processing/62_IIRFilter.vhdl/IIRCascade	n/a:ghdl: 62_IIRFilter.vhdl:178:19:error: index (0) out of bounds (35 downto 20)	50
+projects/cat7_signal_processing/62_IIRFilter.vhdl/IIRFirstOrder	33	33
+projects/cat7_signal_processing/63_FFTProcessor.vhdl/FFTProcessor	575	575
+projects/cat7_signal_processing/63_FFTProcessor.vhdl/ButterflyUnit	64	64
+projects/cat7_signal_processing/64_Decimator.vhdl/CICDecimator	301	181
+projects/cat7_signal_processing/64_Decimator.vhdl/FIRDecimator	275	275
+projects/cat7_signal_processing/64_Decimator.vhdl/SimpleDecimator	19	19
+projects/cat7_signal_processing/65_Interpolator.vhdl/LinearInterpolator	52	52
+projects/cat7_signal_processing/65_Interpolator.vhdl/CICInterpolator	301	181
+projects/cat7_signal_processing/65_Interpolator.vhdl/ZeroOrderHold	36	36
+projects/cat7_signal_processing/65_Interpolator.vhdl/PolyphaseInterpolator	148	148
+projects/cat7_signal_processing/66_NoiseGenerator.vhdl/WhiteNoiseGenerator	48	48
+projects/cat7_signal_processing/66_NoiseGenerator.vhdl/PinkNoiseGenerator	281	161
+projects/cat7_signal_processing/66_NoiseGenerator.vhdl/GaussianNoiseGenerator	209	29
+projects/cat7_signal_processing/66_NoiseGenerator.vhdl/NoiseGeneratorMulti	n/a:ghdl: 66_NoiseGenerator.vhdl:316:19:error: index (0) out of bounds (31 downto 16)	504
+projects/cat7_signal_processing/67_SignalMixer.vhdl/SignalMixer	18	18
+projects/cat7_signal_processing/67_SignalMixer.vhdl/StereoMixer	33	33
+projects/cat7_signal_processing/67_SignalMixer.vhdl/Crossfader	33	33
+projects/cat7_signal_processing/68_DigitalOscillator.vhdl/DDSOscillator	65	65
+projects/cat7_signal_processing/68_DigitalOscillator.vhdl/MultiWaveNCO	41	41
+projects/cat7_signal_processing/68_DigitalOscillator.vhdl/FMOscillator	n/a:ghdl: 68_DigitalOscillator.vhdl:348:28:error: integer overflow	81
+projects/cat7_signal_processing/69_WaveformGenerator.vhdl/WaveformGenerator	n/a:ghdl: 69_WaveformGenerator.vhdl:169:31:error: identifier "attack" already used for a declaration	43
+projects/cat7_signal_processing/69_WaveformGenerator.vhdl/ADSREnvelope	n/a:ghdl: 69_WaveformGenerator.vhdl:169:31:error: identifier "attack" already used for a declaration	54
+projects/cat7_signal_processing/69_WaveformGenerator.vhdl/LFO	n/a:ghdl: 69_WaveformGenerator.vhdl:169:31:error: identifier "attack" already used for a declaration	68
+projects/cat7_signal_processing/70_AudioProcessor.vhdl/AudioProcessor	131134	131134
+projects/cat7_signal_processing/70_AudioProcessor.vhdl/ParametricEQBand	81	81
+projects/cat7_signal_processing/70_AudioProcessor.vhdl/NoiseGate	43	43
+projects/cat8_processors/71_ALU.vhdl/ALU	n/a:ghdl: 71_ALU.vhdl:177:30:error: limits of range are not constant	0
+projects/cat8_processors/71_ALU.vhdl/ALUExtended	n/a:ghdl: 71_ALU.vhdl:320:61:error: integer overflow	40
+projects/cat8_processors/72_ControlUnit.vhdl/ControlUnit	4	4
+projects/cat8_processors/72_ControlUnit.vhdl/HardwiredControl	0	0
+projects/cat8_processors/73_RegisterFile.vhdl/RegisterFile	256	256
+projects/cat8_processors/73_RegisterFile.vhdl/RegisterFile3Port	1024	1024
+projects/cat8_processors/73_RegisterFile.vhdl/WindowedRegisterFile	n/a:ghdl: 73_RegisterFile.vhdl:196:12:error: latch infered for net "window_valid" (use --latches)	4365
+projects/cat8_processors/74_InstructionDecoder.vhdl/InstructionDecoder	0	0
+projects/cat8_processors/74_InstructionDecoder.vhdl/SimpleDecoder	0	0
+projects/cat8_processors/75_PipelineRegisters.vhdl/IF_ID_Register	96	96
+projects/cat8_processors/75_PipelineRegisters.vhdl/ID_EX_Register	154	154
+projects/cat8_processors/75_PipelineRegisters.vhdl/EX_MEM_Register	107	107
+projects/cat8_processors/75_PipelineRegisters.vhdl/MEM_WB_Register	71	71
+projects/cat8_processors/75_PipelineRegisters.vhdl/HazardDetectionUnit	0	0
+projects/cat8_processors/75_PipelineRegisters.vhdl/ForwardingUnit	0	0
+projects/cat8_processors/76_ProgramCounter.vhdl/ProgramCounter	32	32
+projects/cat8_processors/76_ProgramCounter.vhdl/PCWithBTB	1008	1008
+projects/cat8_processors/76_ProgramCounter.vhdl/ReturnAddressStack	260	260
+projects/cat8_processors/76_ProgramCounter.vhdl/BimodalPredictor	512	512
+projects/cat8_processors/77_SimpleCPU.vhdl/SimpleCPU	40	40
+projects/cat8_processors/77_SimpleCPU.vhdl/TestProgramROM	0	0
+projects/cat8_processors/78_StackProcessor.vhdl/StackProcessor	n/a:ghdl: 78_StackProcessor.vhdl:377:17:error: no choice for EXECUTE	1087
+projects/cat8_processors/79_MicroSequencer.vhdl/MicroSequencer	75	75
+projects/cat8_processors/80_RISCVCore.vhdl/RISCVCore	n/a:ghdl: 80_RISCVCore.vhdl:85:30:error: integer overflow	1057
+projects/cat9_advanced_systems/81_SystemOnChip.vhdl/SystemOnChip	141	126
+projects/cat9_advanced_systems/82_DMAController.vhdl/DMAController	n/a:ghdl: 82_DMAController.vhdl:58:12:error: multiple assignments for "channels" offsets 0:587	620
+projects/cat9_advanced_systems/83_InterruptController.vhdl/InterruptController	n/a:ghdl: 83_InterruptController.vhdl:34:12:error: multiple assignments for "irq_pending" offsets 0:15	180
+projects/cat9_advanced_systems/84_BusArbiter.vhdl/BusArbiter	n/a:ghdl: 84_BusArbiter.vhdl:50:12:error: identifier "locked" already used for a declaration	0
+projects/cat9_advanced_systems/84_BusArbiter.vhdl/CrossbarSwitch	n/a:ghdl: 84_BusArbiter.vhdl:50:12:error: identifier "locked" already used for a declaration	528
+projects/cat9_advanced_systems/85_WatchdogTimer.vhdl/WatchdogTimer	28	30
+projects/cat9_advanced_systems/85_WatchdogTimer.vhdl/PowerManagement	12	12
+projects/cat9_advanced_systems/85_WatchdogTimer.vhdl/ResetController	17	17
+projects/cat9_advanced_systems/86_ClockManager.vhdl/ClockManager	157	189
+projects/cat9_advanced_systems/86_ClockManager.vhdl/CDCSynchronizer	18	18
+projects/cat9_advanced_systems/86_ClockManager.vhdl/ClockMux	4	4
+projects/cat9_advanced_systems/87_DebugController.vhdl/DebugController	4382	318
+projects/cat9_advanced_systems/88_CryptoCore.vhdl/CryptoCore	1674	1674
+projects/cat9_advanced_systems/89_ErrorCorrection.vhdl/HammingEncoder	0	0
+projects/cat9_advanced_systems/89_ErrorCorrection.vhdl/HammingDecoder	0	0
+projects/cat9_advanced_systems/89_ErrorCorrection.vhdl/CRCProcessor	30	30
+projects/cat9_advanced_systems/89_ErrorCorrection.vhdl/ParityGenerator	0	0
+projects/cat9_advanced_systems/89_ErrorCorrection.vhdl/TMRVoter	0	0
+projects/cat9_advanced_systems/90_SystemIntegration.vhdl/MicrocontrollerSystem	n/a:ghdl: 90_SystemIntegration.vhdl:79:12:error: latch infered for net "gpio_in_sync" (use --latches)	143

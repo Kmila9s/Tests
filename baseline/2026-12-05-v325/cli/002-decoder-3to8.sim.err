@@ -1,0 +1,1 @@
+[sim] entity=dec3x8_concurrent signals=2 durationFs=200000000 197ms → 002-decoder-3to8.vcd
