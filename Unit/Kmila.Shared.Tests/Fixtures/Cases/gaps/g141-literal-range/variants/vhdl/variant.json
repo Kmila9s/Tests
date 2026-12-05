@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "litdir.vhdl"
+  ],
+  "top": "litdir",
+  "entity": "litdir"
+}
