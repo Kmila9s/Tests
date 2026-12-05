@@ -72,7 +72,7 @@ public class ProcedureFrameTests
     }
 
     // A signal formal is its actual signal while the call runs: the compiled body writes the
-    // formal's slot, which forwards to the caller's signal; leaving the call unbinds it.
+    // formal's slot, whose cell in the call is the caller's signal; outside the call the slot has no cell.
     [Fact]
     public void SignalFormal_ForwardsToTheActualSignal()
     {
