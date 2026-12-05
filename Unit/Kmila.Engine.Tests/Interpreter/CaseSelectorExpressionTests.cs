@@ -172,7 +172,7 @@ end architecture behavioral;";
         var design = VhdlDesignAdapter.From(entity);
         Interpreter.Ir.IrSignal Port(string n) => design.Ports.Single(p => p.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
         // run=1, reset=0 so the counter free-runs.
-        var seed = new RunSeed(InitialValuePolicy.Didactic) { Initials = [(Port("run"), "1", null), (Port("reset"), "0", null)] };
+        var seed = new RunSeed(InitialValuePolicy.Didactic) { Initials = [(Port("run"), Interpreter.Ir.IrValue.Logic('1'), null), (Port("reset"), Interpreter.Ir.IrValue.Logic('0'), null)] };
 
         var clk = design.Ports.FirstOrDefault(p => p.Name.Equals("clk", StringComparison.OrdinalIgnoreCase));
         var segments = entity.Ports.FirstOrDefault(p => p.Name.Equals("segments", StringComparison.OrdinalIgnoreCase))
@@ -194,8 +194,8 @@ end architecture behavioral;";
         {
             if (clk is not null)
             {
-                engine.AdvanceTime((ulong)(cycle * 2 + 1)); engine.Deposit(clk, "1"); await engine.RunTimeStepAsync();
-                engine.AdvanceTime((ulong)(cycle * 2 + 2)); engine.Deposit(clk, "0"); await engine.RunTimeStepAsync();
+                engine.AdvanceTime((ulong)(cycle * 2 + 1)); engine.Deposit(clk, Interpreter.Ir.IrValue.Logic('1')); await engine.RunTimeStepAsync();
+                engine.AdvanceTime((ulong)(cycle * 2 + 2)); engine.Deposit(clk, Interpreter.Ir.IrValue.Logic('0')); await engine.RunTimeStepAsync();
             }
             else { engine.AdvanceTime((ulong)(cycle + 1)); await engine.RunTimeStepAsync(); }
             var v = segments.Value?.ToString();

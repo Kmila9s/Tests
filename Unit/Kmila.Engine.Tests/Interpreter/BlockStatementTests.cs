@@ -161,7 +161,7 @@ end rtl;";
         async Task Settle(ulong t, params (Interpreter.Ir.IrSignal Signal, string Value)[] inputs)
         {
             engine.AdvanceTime(t);
-            foreach (var (signal, value) in inputs) engine.Deposit(signal, value);
+            foreach (var (signal, value) in inputs) engine.Deposit(signal, Kmila.Frontend.Frontends.For(design).ParseValue(signal, null, value));
             await engine.RunTimeStepAsync();
         }
 

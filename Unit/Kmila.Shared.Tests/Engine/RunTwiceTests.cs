@@ -112,6 +112,27 @@ public class RunTwiceTests
             $"two Visual Runs of the same design should show the same frames, counting from 3 up to 7\nfirst:  {first}\nsecond: {second}");
     }
 
+    /// <summary>
+    /// v3.2.5 D3: the UI reads the ports from a snapshot the loop publishes (never the engine from
+    /// another thread), also before the first frame — here a breakpoint at tick 0 holds the run there.
+    /// </summary>
+    [Fact]
+    public async Task Visual_run_shows_the_initial_values_before_the_first_frame()
+    {
+        using var run = new VisualRunCoordinator(TestDesigns.LoadTop(SelfTimed, "vr_twice")) { Speed = VisualSpeed.Free };
+        run.TickBreakpoints.Add(0);
+        var hit = new TaskCompletionSource<ulong>();
+        run.OnBreakpointHit += t => hit.TrySetResult(t);
+        await run.StartAsync();
+        bool paused = await Task.WhenAny(hit.Task, Task.Delay(TimeSpan.FromSeconds(20))) == hit.Task;
+        string value = run.LatestPortValue("count_o");
+        long frames = run.Frames.Count;
+        run.Stop();
+        await run.WaitForStopAsync();
+        Assert.True(paused && frames == 0 && value.Length > 0,
+            $"held at tick 0 before any frame, count_o should show its initial value; paused={paused}, frames={frames}, count_o=\"{value}\"");
+    }
+
     [Fact]
     public async Task A_second_run_from_the_editor_build_starts_from_the_declared_values()
     {
