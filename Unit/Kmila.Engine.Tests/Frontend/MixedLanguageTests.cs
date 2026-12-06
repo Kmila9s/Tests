@@ -43,6 +43,7 @@ public class MixedLanguageTests
             _vhdl.SpecializeUnit(source, unit, generics, ct);
         public string? ElaborateSource(IReadOnlyList<string> files, string entry) => _vhdl.ElaborateSource(files, entry);
         public Interpreter.Ir.IrValue ParseValue(Interpreter.Ir.IrSignal signal, Interpreter.Ir.IrPath? part, string text) => _vhdl.ParseValue(signal, part, text);
+        public Interpreter.Ir.IrPortRef? ResolvePort(Interpreter.Ir.IrDesign design, string path) => _vhdl.ResolvePort(design, path);
         // The VHDL front-end's library scan reads .vhd/.vhdl files only: this language names its own units.
         public string? ResolveEntityName(IReadOnlyList<string> files, string entry) =>
             files.Any(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), $@"\bentity\s+{entry}\s+is\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
