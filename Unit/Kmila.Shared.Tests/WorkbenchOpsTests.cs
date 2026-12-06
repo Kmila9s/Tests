@@ -29,9 +29,12 @@ public class WorkbenchOpsTests
     {
         var placed = l.Zones.Values.SelectMany(WorkbenchOps.Stacks).SelectMany(s => s.Panels)
             .Concat(l.Floats.Select(f => f.Panel)).ToList();
-        var expected = Registry.All.Select(p => p.Id).Order().ToList();
+        // UI2-A5: a section the layout does not place is drawn in its home, so only the panels must be placed;
+        // a section placed is placed once, like a panel.
+        var placedSections = placed.Where(id => Registry.Find(id)?.IsSection == true).ToList();
+        var expected = Registry.All.Where(p => !p.IsSection).Select(p => p.Id).Concat(placedSections.Distinct()).Order().ToList();
         Assert.True(placed.Order().SequenceEqual(expected),
-            $"{context}: every registered panel should be placed exactly once.\n  expected: {string.Join(" ", expected)}\n  placed:   {string.Join(" ", placed.Order())}\n  layout:   {Shape(l)}");
+            $"{context}: every registered panel (and every section taken out of its home) should be placed exactly once.\n  expected: {string.Join(" ", expected)}\n  placed:   {string.Join(" ", placed.Order())}\n  layout:   {Shape(l)}");
         foreach (var split in l.Zones.Values.SelectMany(Splits))
             Assert.True(Math.Abs(split.Sizes.Sum() - 1) < 0.001 && split.Sizes.Count == split.Children.Count,
                 $"{context}: a split's shares should add up to 1, one per part; got [{string.Join(", ", split.Sizes)}] for {split.Children.Count} parts in {Shape(l)}");
