@@ -45,6 +45,10 @@ public class NoCompileDuringSimulationTests
         await runner.RunAsync(config);
         Assert.Null(runner.Error);
         Assert.True(atReady >= 0, "the engine never became ready");
-        return Parser.Services.ParseProfile.CompileCount - atReady;
+        // The run counts in its design's load (v3.2.7 C1): read the count there, as OnEngineReady did.
+        using var load = config.Design.Context.Enter();
+        long total = Parser.Services.ParseProfile.CompileCount;
+        Assert.True(total > 0, $"{name}: the count read in the design's load is 0, but its load compiled its expressions: the count is read in the wrong context and the guard proves nothing");
+        return total - atReady;
     }
 }
