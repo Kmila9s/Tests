@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-06T07:40:27.361Z",
-  "root": "App/Kmila/Kmila.Shared @ v3.2.4-60-g518c9e0-dirty",
+  "generated": "2026-12-06T09:05:24.885Z",
+  "root": "App/Kmila/Kmila.Shared @ v3.2.4-66-ge55ec6c-dirty",
   "files": {
     "Components/FilesCard.razor": 4,
     "Components/GateAnimator.razor": 2,
@@ -21,11 +21,11 @@
     "Components/VisualRun/StepperWidget.razor": 2,
     "Components/VisualRun/SwitchWidget.razor": 2,
     "Components/VisualRun/VisualCanvas.razor": 4,
-    "Components/VisualRun/VisualPanel.razor": 4,
+    "Components/VisualRun/VisualPanel.razor": 2,
     "Components/WaveformViewer.razor": 10,
     "Components/WaveformViewer.razor.css": 15,
     "Modals/MarkdownModal.razor.css": 6,
     "wwwroot/app.css": 15,
-    "wwwroot/css/pages.css": 914
+    "wwwroot/css/pages.css": 857
   }
 }
