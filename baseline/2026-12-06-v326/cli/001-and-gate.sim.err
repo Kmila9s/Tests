@@ -1,0 +1,1 @@
+[sim] entity=and_gate signals=3 durationFs=200000000 199ms → 001-and-gate.vcd
