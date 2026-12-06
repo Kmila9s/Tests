@@ -77,7 +77,8 @@ export class Monaco {
   }
 
   async focusEditor() {
-    await this.page.locator('.editor-monaco').first().click();
+    // The editor's panes are `.editor-monaco`; the practice view's is `.practice-monaco`.
+    await this.page.locator('.editor-monaco, .practice-monaco').first().click();
   }
 
   async saveWithShortcut() {
