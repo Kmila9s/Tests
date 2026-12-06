@@ -32,6 +32,11 @@ public sealed class ProjectBundleServiceTests : IDisposable
 
     public void Dispose()
     {
+        // Projects and ProjectFiles start InitDBAsync in their constructors; a test that never reaches
+        // the database (a package rejected before it) would close SQLite under that running init and
+        // crash the test host. Their GetListAsync waits for it.
+        _projects.GetListAsync().GetAwaiter().GetResult();
+        _files.GetListAsync().GetAwaiter().GetResult();
         _db.CloseAsync().GetAwaiter().GetResult();
         try { Directory.Delete(_root, recursive: true); }
         catch (IOException ex) { Console.Error.WriteLine($"[ProjectBundleServiceTests] temp folder {_root} left behind: {ex.Message}"); }
