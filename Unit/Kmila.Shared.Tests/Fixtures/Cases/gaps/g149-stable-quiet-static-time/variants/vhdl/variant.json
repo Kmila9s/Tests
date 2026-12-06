@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "stable_const.vhdl"
+  ],
+  "top": "stable_const",
+  "entity": "stable_const"
+}

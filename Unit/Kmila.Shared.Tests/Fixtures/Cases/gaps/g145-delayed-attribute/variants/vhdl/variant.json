@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "delayed_attr.vhdl"
+  ],
+  "top": "delayed_attr",
+  "entity": "delayed_attr"
+}
