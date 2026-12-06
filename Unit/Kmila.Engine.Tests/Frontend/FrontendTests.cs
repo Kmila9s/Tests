@@ -143,6 +143,33 @@ public sealed class FrontendTests : IDisposable
     }
 
     [Fact]
+    public void A_load_does_not_see_the_functions_of_the_previous_one()
+    {
+        // Before v3.2.7 C1 the registry was global and its Clear kept every function of the earlier design
+        // (RegisterFunction tagged it with a package): a later load still «knew» it.
+        Write("with_fn.vhd", """
+            entity with_fn is port (a : in bit; y : out bit); end entity;
+            architecture rtl of with_fn is
+              function leftover_fn (x : bit) return bit is begin return not x; end function;
+            begin
+              y <= leftover_fn(a);
+            end architecture;
+            """);
+        var first = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
+        first.ThrowIfFailed();
+        using (first.Context.Enter())
+            Assert.True(FunctionRegistry.Instance.IsKnown("leftover_fn"), "the load that declares leftover_fn must know it");
+        File.Delete(Path.Combine(_dir, "with_fn.vhd"));
+
+        Write("and2.vhd", AndGate);
+        var second = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
+        second.ThrowIfFailed();
+        using (second.Context.Enter())
+            Assert.True(!FunctionRegistry.Instance.IsKnown("leftover_fn"),
+                "a later load of other sources must not know leftover_fn, a function of the earlier design");
+    }
+
+    [Fact]
     public void LoadDesign_keeps_diagnostics_when_the_parse_fails()
     {
         // An architecture whose entity does not exist: nothing to run (rule 26 keeps it an error).
