@@ -45,7 +45,7 @@ public class SignalAttributeTests
                 cells[ir] = v;
                 rig._signals[v] = ir;
             }
-            rig._h.Attach(SignalStore.Start(new DesignCells(cells, [], cells.Keys), []));
+            rig._h.Attach(SignalStore.Start(new DesignCells(cells, cells.Keys), []));
             return (rig._h, rig);
         }
 
@@ -53,17 +53,20 @@ public class SignalAttributeTests
         {
             var old = v.Value;
             v.Value = value;
-            if (!Equals(old, v.Value)) _h.OnDeposit(_signals[v], old, default);
+            if (!Equals(old, v.Value)) _h.OnDeposit(_signals[v], Packed(v, old), default);
         }
 
         public void Commit(Variable v, string value, SimTime at)
         {
             var old = v.Value;
             v.Value = value;
-            _h.OnDeltaCommit(new Dictionary<IrSignal, object?> { [_signals[v]] = old }, at);
+            _h.OnDeltaCommit(new Dictionary<IrSignal, IrValue> { [_signals[v]] = Packed(v, old) }, at);
         }
 
-        public void Advance(SimTime at) => _h.OnDeltaCommit(new Dictionary<IrSignal, object?>(), at);
+        public void Advance(SimTime at) => _h.OnDeltaCommit(new Dictionary<IrSignal, IrValue>(), at);
+
+        // The value before, packed as the engine reports it (v3.2.6 R2).
+        private IrValue Packed(Variable v, object old) => IrValues.Of(old, _signals[v].Type);
     }
 
     // --- 'event -----------------------------------------------------------

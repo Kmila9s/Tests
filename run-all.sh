@@ -17,6 +17,8 @@ node $ROOT/Tests/ui/contrast.mjs
 
 step "unit tests (Kmila.Engine.Tests: front-end, parser, Interpreter suites)"
 dotnet test $ROOT/Tests/Unit/Kmila.Engine.Tests -c Release -f net10.0 -p:TargetFrameworks=net10.0
+step "Interpreter smoke (the Interpreter CI job: corpus parse + synthesis, IEEE/GHDL rejections reported)"
+(setopt pipefail; cd $ROOT/Interpreter && dotnet run -c Release -f net10.0 -p:TargetFrameworks=net10.0 | grep -E "\[FAIL\]|\[OK\]|Test Results")
 step "unit tests (Kmila.Shared.Tests: engine, TestKit, fixture cases, content)"
 dotnet test $ROOT/Tests/Unit/Kmila.Shared.Tests -c Release -f net10.0 -p:TargetFrameworks=net10.0
 
@@ -30,6 +32,10 @@ dotnet run -c Release --no-build -- hash --check "$BASELINE"
 step "shape: synthesis, resources and flow of every design, against the newest shape baseline"
 SHAPE=$(ls $ROOT/Tests/baseline/*/shape.sha256 | sort | tail -1)
 dotnet run -c Release --no-build -- shape --skip shape-skip.tsv --check "$SHAPE"
+
+step "lutcheck: the LUT estimate against the yosys column of the newest LUT baseline (ratchet; yosys itself runs only in CI)"
+LUTS=$(ls $ROOT/Tests/baseline/*/oracle-lut.tsv | sort | tail -1)
+dotnet run -c Release --no-build -- lutcheck --from "$LUTS" --ratchet "$LUTS"
 
 step "ffcheck: register bits of the synthesis fixtures equal ghdl synth's"
 dotnet run -c Release --no-build -- ffcheck --fixtures --strict

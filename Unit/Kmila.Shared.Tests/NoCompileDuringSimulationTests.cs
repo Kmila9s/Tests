@@ -14,9 +14,9 @@ namespace Kmila.Shared.Tests;
 // ─────────────────────────────────────────────────────────────────────────────
 public class NoCompileDuringSimulationTests
 {
-    // unconstrained: a body is compiled per shape of its unconstrained formals on the first call
-    // with that shape (v3.2.2); v3.2.5 E compiles one body per subprogram and empties this.
-    private static readonly HashSet<string> Pending = ["unconstrained"];
+    // Empty since v3.2.5 D7: one body per subprogram, compiled before the run (before, a body per shape
+    // of the unconstrained formals was compiled on the first call with that shape).
+    private static readonly HashSet<string> Pending = [];
 
     public static TheoryData<string> Designs() =>
         [.. Directory.GetFiles(TestDesigns.FixturePath("CompileOnce"), "*.vhdl")

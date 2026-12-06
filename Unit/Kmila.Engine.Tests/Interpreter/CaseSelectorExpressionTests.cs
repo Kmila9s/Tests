@@ -175,7 +175,7 @@ end architecture behavioral;";
         var seed = new RunSeed(InitialValuePolicy.Didactic) { Initials = [(Port("run"), Interpreter.Ir.IrValue.Logic('1'), null), (Port("reset"), Interpreter.Ir.IrValue.Logic('0'), null)] };
 
         var clk = design.Ports.FirstOrDefault(p => p.Name.Equals("clk", StringComparison.OrdinalIgnoreCase));
-        var segments = entity.Ports.FirstOrDefault(p => p.Name.Equals("segments", StringComparison.OrdinalIgnoreCase))
+        var segments = design.Ports.FirstOrDefault(p => p.Name.Equals("segments", StringComparison.OrdinalIgnoreCase))
                        ?? throw new InvalidOperationException("no segments port");
 
         using var engine = new DeltaCycleEngine();
@@ -187,7 +187,7 @@ end architecture behavioral;";
         // BEFORE the first clock edge so the decode of 0 is captured too.
         engine.AdvanceTime(0);
         await engine.RunTimeStepAsync();
-        var initial = segments.Value?.ToString();
+        var initial = engine.Read(segments).ToString();
         if (!string.IsNullOrEmpty(initial)) seen.Add(initial);
 
         for (int cycle = 0; cycle < 12; cycle++)
@@ -198,7 +198,7 @@ end architecture behavioral;";
                 engine.AdvanceTime((ulong)(cycle * 2 + 2)); engine.Deposit(clk, Interpreter.Ir.IrValue.Logic('0')); await engine.RunTimeStepAsync();
             }
             else { engine.AdvanceTime((ulong)(cycle + 1)); await engine.RunTimeStepAsync(); }
-            var v = segments.Value?.ToString();
+            var v = engine.Read(segments).ToString();
             if (!string.IsNullOrEmpty(v)) seen.Add(v);
         }
         return seen;

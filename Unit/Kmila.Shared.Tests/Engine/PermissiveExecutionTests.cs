@@ -99,4 +99,74 @@ public class PermissiveExecutionTests
         string vcd = runner.Engine!.History.ExportToVcd("broken_body");
         Assert.True(vcd.Contains("bUUUU", StringComparison.Ordinal), $"y = shifted(a) must read UUUU (the broken call's unknown value):\n{vcd}");
     }
+
+    // G144 (v3.2.6): `others` outside an aggregate choice — GHDL: «unexpected token 'others' in a primary».
+    private const string OthersPrimary = """
+        library ieee;
+        use ieee.std_logic_1164.all;
+        entity others_primary is
+          port (clk : in std_logic; matrix : out std_logic_vector(9 downto 0));
+        end entity;
+        architecture rtl of others_primary is
+        begin
+          matrix <= others(9 downto 0);
+        end architecture;
+        """;
+
+    [Fact]
+    public void Others_as_a_primary_loads_reads_U_and_is_an_error_for_the_strict_validator()
+    {
+        var design = TestDesigns.Load(OthersPrimary, "others_primary");
+        Assert.True(design.Error is null, $"the design must load (rule 26), it failed: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("others_primary.vhdl")));
+        var notice = design.Unit.Diagnostics.SingleOrDefault(d => d.Code == "GHDL-OTHERS-PRIMARY");
+        Assert.True(notice is { GhdlRejects: true, Line: 8 },
+            $"expected one GHDL-OTHERS-PRIMARY notice at line 8 marked GhdlRejects; the unit has:\n{shown}");
+        Assert.True(notice!.Message.Contains("unexpected token 'others' in a primary", StringComparison.Ordinal) && notice.Message.Contains("'U'", StringComparison.Ordinal),
+            $"the notice must quote GHDL and say Kmila reads 'U': {notice.Message}");
+        Assert.True(notice.AsValidated().Severity == DiagnosticSeverity.Error,
+            $"the strict validator must report it as an error, got {notice.AsValidated().Severity}");
+    }
+
+    [Fact]
+    public async Task Others_as_a_primary_drives_U_on_every_bit()
+    {
+        var top = TestDesigns.LoadTop(OthersPrimary, "others_primary");
+        var config = StimulusBuilder.BuildConfig(top, [], totalNs: 10, systemClockMhz: 50);
+        using var runner = new SimulationRunner();
+        await runner.RunAsync(config);
+        Assert.True(runner.Error is null, $"the run must not fail (rule 26), it failed: {runner.Error}");
+        var vcd = runner.Engine!.History.ExportToVcd("others_primary");
+        Assert.True(vcd.Contains("bUUUUUUUUUU ", StringComparison.Ordinal),
+            $"matrix should be all 'U' (10 bits) when 'others' has no meaning; the VCD is:\n{vcd}");
+    }
+
+    // G140 (v3.2.6): GHDL — «an identifier cannot finish with '_'».
+    private const string TrailingUnderscore = """
+        library ieee;
+        use ieee.std_logic_1164.all;
+        entity trailing_underscore is
+          port (y : out integer);
+        end entity;
+        architecture rtl of trailing_underscore is
+          signal sim_ : integer := 5;
+        begin
+          y <= sim_;
+        end architecture;
+        """;
+
+    [Fact]
+    public void An_identifier_that_ends_with_an_underscore_runs_and_is_an_error_for_the_strict_validator()
+    {
+        var design = TestDesigns.Load(TrailingUnderscore, "trailing_underscore");
+        Assert.True(design.Error is null, $"the design must load (rule 26), it failed: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("trailing_underscore.vhdl")));
+        var lines = design.Unit.Diagnostics.Where(d => d.Code == "GHDL-IDENTIFIER-UNDERSCORE").Select(d => d.Line).Order().ToArray();
+        Assert.True(lines.SequenceEqual([7, 9]),
+            $"expected GHDL-IDENTIFIER-UNDERSCORE at lines 7 and 9 (declaration and use, as GHDL), got [{string.Join(", ", lines)}]; the unit has:\n{shown}");
+        var notice = design.Unit.Diagnostics.First(d => d.Code == "GHDL-IDENTIFIER-UNDERSCORE");
+        Assert.True(notice.GhdlRejects && notice.Message.Contains("an identifier cannot finish with '_'", StringComparison.Ordinal)
+                    && notice.AsValidated().Severity == DiagnosticSeverity.Error,
+            $"the notice must quote GHDL and be an error for the strict validator: {notice.Message} ({notice.AsValidated().Severity})");
+    }
 }
