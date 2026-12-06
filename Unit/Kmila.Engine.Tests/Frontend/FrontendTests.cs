@@ -131,7 +131,12 @@ public sealed class FrontendTests : IDisposable
         Assert.NotNull(EntityRegistry.Instance.GetEntity("leftover"));
 
         var first = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
-        Assert.Null(EntityRegistry.Instance.GetEntity("leftover"));
+        // v3.2.7 C1: the load has registries of its own (it no longer clears a global one).
+        using (first.Context.Enter())
+            Assert.True(EntityRegistry.Instance.GetEntity("leftover") is null,
+                "the load must not see an entity left by earlier work (\"leftover\"): its registries start empty");
+        Assert.True(EntityRegistry.Instance.GetEntity("leftover") is not null,
+            "a load must not clear the registries of the code that called it (\"leftover\" is gone from the caller's context)");
 
         var second = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
         Assert.Equal(first.Entities.Select(e => e.Name), second.Entities.Select(e => e.Name));
