@@ -28,9 +28,10 @@ public class WorkbenchGeometryTests
         var f = Frame(Factory());
         Assert.True(Stacks(f) == "Left: [design] ; Right: [inspector] ; Bottom: [waves problems output]",
             $"the Code view should show the tree on the left, the inspector on the right and the timeline's three tabs below (the Visual's panels are not in Code); got «{Stacks(f)}»");
-        Assert.True(f.Canvas.Style == "inset-inline-start:calc(1 * var(--wb-left));inset-block-start:0%;"
-                                     + "inline-size:calc(100% + -1 * var(--wb-left) + -1 * var(--wb-right));block-size:calc(100% + -1 * var(--wb-bottom))",
-            $"the canvas should take what the three zones leave; got «{f.Canvas.Style}»");
+        Assert.True(f.Canvas.Style == "inset-inline-start:calc(1 * var(--wb-left) + 0.5 * var(--wb-gap));inset-block-start:0%;"
+                                     + "inline-size:calc(100% + -1 * var(--wb-left) + -1 * var(--wb-right) + -1 * var(--wb-gap));"
+                                     + "block-size:calc(100% + -1 * var(--wb-bottom) + -0.5 * var(--wb-gap))",
+            $"the canvas should take what the three zones leave, less half a divider's gutter on each of its three dividers; got «{f.Canvas.Style}»");
         var vars = WorkbenchGeometry.ZoneSizes(Factory());
         Assert.True(vars == "--wb-left:max(16%, var(--wb-left-min));--wb-right:max(20%, var(--wb-right-min));--wb-bottom:max(32%, var(--wb-bottom-min))",
             $"each zone's size should be its fraction (left 16 %, right 20 %, bottom 32 %) never under its floor; got «{vars}»");
@@ -41,11 +42,28 @@ public class WorkbenchGeometryTests
     }
 
     [Fact]
+    public void Each_divider_sits_in_a_gutter_that_both_sides_leave_free()
+    {
+        var f = Frame(Factory());
+        var left = f.Stacks.Single(s => s.Zone == WbZone.Left).Box;
+        var right = f.Stacks.Single(s => s.Zone == WbZone.Right).Box;
+        var bottom = f.Stacks.Single(s => s.Zone == WbZone.Bottom).Box;
+        Assert.True(left.W.Css == "calc(1 * var(--wb-left) + -0.5 * var(--wb-gap))"
+                    && f.Canvas.X.Css == "calc(1 * var(--wb-left) + 0.5 * var(--wb-gap))",
+            $"the left column should end half a gutter before its divider and the canvas start half a gutter after it; got column width «{left.W.Css}», canvas start «{f.Canvas.X.Css}»");
+        Assert.True(right.X.Css == "calc(100% + -1 * var(--wb-right) + 0.5 * var(--wb-gap))",
+            $"the right column should start half a gutter after its divider; got «{right.X.Css}»");
+        Assert.True(bottom.Y.Css == "calc(100% + -1 * var(--wb-bottom) + 0.5 * var(--wb-gap))"
+                    && left.H.Css == "calc(100% + -1 * var(--wb-bottom) + -0.5 * var(--wb-gap))",
+            $"the bottom zone should start half a gutter below its divider and the columns end half a gutter above it; got bottom top «{bottom.Y.Css}», column height «{left.H.Css}»");
+    }
+
+    [Fact]
     public void A_zone_with_every_panel_hidden_gives_its_room_to_the_canvas()
     {
         var l = WorkbenchOps.SetShown(Factory(), EditorView.Code, WbPanelIds.Design, false, Registry);
         var f = Frame(l);
-        Assert.True(!f.Zones.Contains(WbZone.Left) && f.Canvas.X.Css == "0%" && f.Canvas.W.Css == "calc(100% + -1 * var(--wb-right))",
+        Assert.True(!f.Zones.Contains(WbZone.Left) && f.Canvas.X.Css == "0%" && f.Canvas.W.Css == "calc(100% + -1 * var(--wb-right) + -0.5 * var(--wb-gap))",
             $"with the tree hidden in Code the left zone should go and the canvas start at the edge, as wide as the right column leaves; got zones {string.Join(", ", f.Zones)}, canvas «{f.Canvas.Style}»");
         Assert.True(!f.Dividers.Any(d => d.Zone == WbZone.Left),
             $"a zone that is not on show should have no divider; got «{Dividers(f)}»");
@@ -59,7 +77,7 @@ public class WorkbenchGeometryTests
     public void A_panel_without_content_is_left_out_like_a_hidden_one()
     {
         var f = Frame(Factory(), has: id => id != WbPanelIds.Inspector);
-        Assert.True(!f.Zones.Contains(WbZone.Right) && f.Canvas.W.Css == "calc(100% + -1 * var(--wb-left))",
+        Assert.True(!f.Zones.Contains(WbZone.Right) && f.Canvas.W.Css == "calc(100% + -1 * var(--wb-left) + -0.5 * var(--wb-gap))",
             $"with no inspector content the right zone should go and the canvas reach the end; got zones {string.Join(", ", f.Zones)}, canvas «{f.Canvas.Style}»");
     }
 
