@@ -19,14 +19,17 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     ignoreHTTPSErrors: true,
+    // Optional: a Chromium build other than the one this Playwright pins (e.g. the
+    // headless shell another Playwright installed). Unset = Playwright's own.
+    ...(process.env.KMILA_PW_CHROMIUM ? { launchOptions: { executablePath: process.env.KMILA_PW_CHROMIUM } } : {}),
   },
 
-  // Auto-start Kmila.Web. dotnet's `--framework net9.0` is required even
+  // Auto-start Kmila.Web. dotnet's `--framework net10.0` is required even
   // though the csproj lists a single TargetFramework — without it dotnet
   // errors with "multiple target frameworks." Cold build can take ~60-90s,
   // so the timeout is generous.
   webServer: {
-    command: `dotnet run --project "${KMILA_WEB_DIR}" --framework net9.0 --launch-profile http`,
+    command: `dotnet run --project "${KMILA_WEB_DIR}" --framework net10.0 --launch-profile http`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

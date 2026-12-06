@@ -1,5 +1,9 @@
 import { expect, Locator, Page } from '@playwright/test';
 
+/**
+ * OutputPanel — the build log (Kmila.Shared/Components/OutputPanel.razor),
+ * shown since UI1 in the timeline's Output tab (Advanced mode).
+ */
 export class OutputPanel {
   readonly root: Locator;
   readonly rows: Locator;
@@ -9,7 +13,7 @@ export class OutputPanel {
   readonly infoRows: Locator;
 
   constructor(readonly page: Page) {
-    this.root = page.locator('.output-panel');
+    this.root = page.locator('.ed-tl__panel[data-panel="output"] .output-panel');
     this.rows = this.root.locator('li.output-row');
     this.successRows = this.root.locator('li.output-row--success');
     this.dangerRows = this.root.locator('li.output-row--danger');
@@ -18,44 +22,16 @@ export class OutputPanel {
   }
 
   /**
-   * Build-end can race with Editor.razor's auto-tab-switch (success → Entities,
-   * error → Output). Two-step approach:
-   *   1. Wait for the dock's active panel class to be the same two consecutive
-   *      reads ~500ms apart — i.e. the build-end SetActive has landed.
-   *   2. Click Output and poll for the desired row.
+   * The editor may switch the timeline's tab when a build ends (to Problems
+   * on errors), so keep selecting Output while polling for the row.
    */
   private async pollFor(variantClass: string, timeoutMs: number) {
-    const readActive = () =>
-      this.page.evaluate(() => {
-        const panel = document.querySelector('.kmila-dock__panel');
-        return panel
-          ? Array.from(panel.classList).find((c) => c.startsWith('kmila-dock__panel--')) ?? null
-          : null;
-      });
-
     await expect
       .poll(
         async () => {
-          const a = await readActive();
-          await this.page.waitForTimeout(400);
-          const b = await readActive();
-          return a !== null && a === b;
-        },
-        { timeout: Math.min(timeoutMs, 10_000), intervals: [200, 400, 800] },
-      )
-      .toBe(true);
-
-    await expect
-      .poll(
-        async () => {
-          await this.page
-            .locator('#dock-tab-Output')
-            .dispatchEvent('click')
-            .catch(() => 0);
+          await this.page.getByTestId('timeline-tab-output').click().catch(() => 0);
           await this.page.waitForTimeout(250);
-          return await this.page.evaluate((cls) => {
-            return document.querySelectorAll(`li.${cls}`).length;
-          }, variantClass);
+          return await this.root.locator(`li.${variantClass}`).count();
         },
         { timeout: timeoutMs, intervals: [500, 1000, 2000] },
       )

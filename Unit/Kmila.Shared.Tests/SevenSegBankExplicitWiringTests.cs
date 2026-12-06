@@ -1,5 +1,5 @@
 using System.Reflection;
-using Kmila.Shared.Pages;
+using Kmila.Shared.Services.Examples;
 using Kmila.Shared.Services.VisualRun;
 
 namespace Kmila.Shared.Tests;
@@ -10,10 +10,11 @@ namespace Kmila.Shared.Tests;
 // the bits the old packed layout fed the widget, for every bus value.
 public class SevenSegBankExplicitWiringTests
 {
+    // UI1-F: the samples' sources moved from ProjectsView to ExampleCatalog (one catalog for Inicio and Proyectos).
     private static KvizDoc LoadSample(string constName)
     {
-        var f = typeof(ProjectsView).GetField(constName, BindingFlags.NonPublic | BindingFlags.Static)
-            ?? throw new InvalidOperationException(constName);
+        var f = typeof(ExampleCatalog).GetField(constName, BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new InvalidOperationException($"{constName} is not a constant of ExampleCatalog (where the built-in examples' sources live since UI1-F)");
         var doc = KvizSerializer.Deserialize((string)f.GetRawConstantValue()!);
         Assert.NotNull(doc);
         return doc!;

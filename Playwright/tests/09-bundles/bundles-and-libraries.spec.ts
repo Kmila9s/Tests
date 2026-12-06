@@ -25,12 +25,11 @@ test.describe('Settings — bundle export + library lifecycle', () => {
     await page.goto('/settings');
     await expect(page.locator('.settings-page')).toBeVisible({ timeout: 15_000 });
 
-    // The bundle export select is the one inside .settings-card__actions whose
-    // <option> list includes our project. Pick it by visible label.
-    const exportSelect = page.locator('select.settings-card__select').first();
+    // The bundle export select (`settings-bundle-project`) lists our project. Pick it by visible label.
+    const exportSelect = page.getByTestId('settings-bundle-project');
     await exportSelect.selectOption({ label: projectName });
 
-    const exportBtn = page.locator('button.kmila-btn--primary', { hasText: /export|exportar/i }).first();
+    const exportBtn = page.getByTestId('settings-bundle-export');
     await expect(exportBtn).toBeEnabled({ timeout: 5_000 });
 
     const [download] = await Promise.all([

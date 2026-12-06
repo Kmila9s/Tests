@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Runs locally exactly what CI runs for the multi-HDL suites (Fase 0, v3.0.12),
 # from a checkout where the repos are siblings (Kmila-9s/{Parser,…,App/Kmila,
-# Tests,SimulatorBench,PracticeValidator}). Needs GHDL 6 on the PATH.
+# Tests,SimulatorBench,PracticeValidator}). Needs GHDL 6 and Node (18+) on the PATH.
 #   zsh Tests/run-all.sh        (from the Kmila-9s root or anywhere inside it)
 # Exits non-zero at the first failing step.
 set -e
@@ -10,6 +10,10 @@ step() { print -P "\n%B== $1%b"; }
 
 step "silent catches: no catch swallows an exception without a type/filter and a reason (rule 25)"
 zsh $ROOT/Tests/baseline/silent_catches.sh
+
+step "ui guards: fixed sizes (rule 29) and token contrast"
+node $ROOT/Tests/ui/fixed_sizes.mjs
+node $ROOT/Tests/ui/contrast.mjs
 
 step "unit tests (Kmila.Engine.Tests: front-end, parser, Interpreter suites)"
 dotnet test $ROOT/Tests/Unit/Kmila.Engine.Tests -c Release -f net10.0 -p:TargetFrameworks=net10.0

@@ -59,7 +59,7 @@ const MODES: Array<{ value: string; slug: string }> = [
 const ARTIFACT_DIR = path.resolve(__dirname, '../../artifacts/schematic');
 
 async function openExampleGallery(page: Page) {
-  await expect(page.locator('.projects-header__title')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('projects-bar').locator('h1')).toBeVisible({ timeout: 20_000 });
   // Blazor-Server can carry over a `.kviz-wiring-backdrop--open` element
   // from a previous circuit's state; JS-removing it is ineffective because
   // Blazor re-renders it from server state. A page.reload() forces a
@@ -73,13 +73,14 @@ async function openExampleGallery(page: Page) {
       .catch(() => false)
   ) {
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.projects-header__title')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('projects-bar').locator('h1')).toBeVisible({ timeout: 20_000 });
   }
-  const examplesBtn = page.locator('button.projects-examples').first();
+  const examplesBtn = page.getByTestId('projects-examples');
   await expect(examplesBtn).toBeVisible({ timeout: 15_000 });
   await examplesBtn.click({ timeout: 10_000 });
-  const modal = page.locator('.examples-gallery-modal');
-  if (!(await modal.isVisible({ timeout: 3_000 }).catch(() => false))) {
+  const modal = page.getByTestId('examples-gallery');
+  // isVisible() does not wait; the drawer animates in, so wait up to 3 s before retrying the click.
+  if (!(await modal.waitFor({ state: 'visible', timeout: 3_000 }).then(() => true).catch(() => false))) {
     await examplesBtn.click({ timeout: 10_000 });
   }
   await expect(modal).toBeVisible({ timeout: 15_000 });
