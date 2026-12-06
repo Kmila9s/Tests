@@ -40,6 +40,10 @@
        time via File.ReadAllText against AppContext.BaseDirectory. Preserved
        to test output so `dotnet test` finds them regardless of working dir. -->
   <ItemGroup>
+    <!-- The bundled device catalog (v3.2.6 L1): DeviceFabricTests reads every device's fabric block. -->
+    <Content Include="../../../App/Kmila/Kmila.Shared/wwwroot/Devices/*.json" Link="Devices/%(Filename)%(Extension)">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="Fixtures/RoundTripFidelity/*.vhd">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>

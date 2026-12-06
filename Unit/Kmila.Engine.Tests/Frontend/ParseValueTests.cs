@@ -50,7 +50,7 @@ public class ParseValueTests
     public void A_part_of_a_port_keeps_its_text()
     {
         var (frontend, design) = Load();
-        var target = design.ResolvePort("v(2)") ?? throw new InvalidOperationException("v(2) should resolve to a part of port v");
+        var target = frontend.ResolvePort(design, "v(2)") ?? throw new InvalidOperationException("v(2) should resolve to a part of port v");
         var v = frontend.ParseValue(target.Port, target.Part, "'1'");
         Assert.True(v.ToString() == "'1'", $"a part's value keeps the text as written until its target writes values (D5); got {v.Kind} \"{v}\"");
     }

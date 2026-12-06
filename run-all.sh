@@ -29,6 +29,10 @@ step "shape: synthesis, resources and flow of every design, against the newest s
 SHAPE=$(ls $ROOT/Tests/baseline/*/shape.sha256 | sort | tail -1)
 dotnet run -c Release --no-build -- shape --skip shape-skip.tsv --check "$SHAPE"
 
+step "lutcheck: the LUT estimate against the yosys column of the newest LUT baseline (ratchet; yosys itself runs only in CI)"
+LUTS=$(ls $ROOT/Tests/baseline/*/oracle-lut.tsv | sort | tail -1)
+dotnet run -c Release --no-build -- lutcheck --from "$LUTS" --ratchet "$LUTS"
+
 step "ffcheck: register bits of the synthesis fixtures equal ghdl synth's"
 dotnet run -c Release --no-build -- ffcheck --fixtures --strict
 

@@ -166,11 +166,11 @@ public class VhdlDesignAdapterTests
     public void Ports_resolve_whole_or_by_part()
     {
         var (_, ir) = Lower();
-        Assert.Equal(new IrPortRef(Obj(ir.Ports, "clk"), null), ir.ResolvePort("CLK"));
-        Assert.Equal(("v", "v(3)"), ir.ResolvePort("v(3)") is { } bit ? (bit.Port.Name, bit.Part?.Text) : default);
-        Assert.Equal(("v", "v(5 downto 2)"), ir.ResolvePort("v(5 downto 2)") is { } slice ? (slice.Port.Name, slice.Part?.Text) : default);
-        Assert.Null(ir.ResolvePort("nope"));
-        Assert.Null(ir.ResolvePort("cnt"));   // a body signal is not a port
+        Assert.Equal(new IrPortRef(Obj(ir.Ports, "clk"), null), VhdlPorts.Resolve(ir, "CLK"));
+        Assert.Equal(("v", "v(3)"), VhdlPorts.Resolve(ir, "v(3)") is { } bit ? (bit.Port.Name, bit.Part?.Text) : default);
+        Assert.Equal(("v", "v(5 downto 2)"), VhdlPorts.Resolve(ir, "v(5 downto 2)") is { } slice ? (slice.Port.Name, slice.Part?.Text) : default);
+        Assert.Null(VhdlPorts.Resolve(ir, "nope"));
+        Assert.Null(VhdlPorts.Resolve(ir, "cnt"));   // a body signal is not a port
     }
 
     // v3.2.4 D4 (contract decided in PLAN_2026-11-29_v324_sintesis_sobre_ir, told to the user): a unit
