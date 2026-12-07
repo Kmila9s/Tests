@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "id": "gaps-c4c-function-local-bound-check",
+  "title": "C4c: a function's local of a scalar subtype is bound-checked when assigned",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/c4c_limite_en_funcion",
+  "license": "project",
+  "fetchedAt": "2026-12-06",
+  "problemDescription": "v := x - 5 with v : natural inside a function called with x = 3 is a bound check failure at 1 ns (the line of the assignment); y keeps 2, the value of the first call. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 5,
+  "expectedFailure": "bound check failure"
+}
