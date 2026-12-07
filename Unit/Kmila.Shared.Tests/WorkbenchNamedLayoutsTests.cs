@@ -63,4 +63,16 @@ public class WorkbenchNamedLayoutsTests
         Assert.True(named.Names.Count == 0 && named.Unreadable is [{ Problem.Line: 2 } u] && u.Name == PrefKey.WorkbenchNamed.Name,
             $"a list that is not JSON should be named by its key with the line where it breaks (2); got «{string.Join(" | ", named.Unreadable.Select(x => $"{x.Name}: line {x.Problem.Line}, position {x.Problem.Position}: {x.Problem.Reason}"))}»");
     }
+
+    [Fact]
+    public async Task Removing_a_list_that_cannot_be_read_clears_it()
+    {
+        var storage = new FakeLocalStorage();
+        storage.Items[PrefKey.WorkbenchNamed.Name] = "{ not json";
+        var named = New(storage);
+        await named.LoadAsync();
+        Assert.True(await named.RemoveAsync(PrefKey.WorkbenchNamed.Name), "removing the unreadable list should be stored");
+        Assert.True(named.Unreadable.Count == 0 && storage.Items.GetValueOrDefault(PrefKey.WorkbenchNamed.Name) == "{}",
+            $"the trash button of an unreadable list should replace it with an empty one and clear the notice; stored «{storage.Items.GetValueOrDefault(PrefKey.WorkbenchNamed.Name)}», still unreadable: {named.Unreadable.Count}");
+    }
 }

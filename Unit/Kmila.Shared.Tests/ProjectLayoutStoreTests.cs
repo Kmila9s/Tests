@@ -86,7 +86,7 @@ public sealed class ProjectLayoutStoreTests : IDisposable
         Assert.True(await _store.WriteAsync(project, Factory()) is null, "writing again should replace the file");
         var again = await _store.ReadAsync(project);
         Assert.True(again.Layout is not null && WorkbenchLayoutJson.Same(again.Layout, Factory())
-                    && (await _files.GetProjectFilesAsync(project)).Count(ProjectLayoutStore.Is) == 1,
+                    && (await _files.GetProjectFilesAsync(project)).Count(f => f.FileName == ProjectLayoutStore.FileName) == 1,
             $"a second save should replace the one file, not add another; files: {await FileNamesAsync(project)}");
     }
 
