@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g147-wait-on-part-formal",
+  "title": "G147: a wait on a signal formal bound to a part resumes only when that part changes",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/g147_wait_formal_senal",
+  "license": "project",
+  "fetchedAt": "2026-12-06",
+  "problemDescription": "wait on c / wait until c = '1' with c => v(0) / v(1): an event on the other element of v must not resume the wait (LRM 10.2). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 40
+}
