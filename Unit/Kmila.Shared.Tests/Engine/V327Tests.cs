@@ -20,6 +20,18 @@ public class V327Tests
     }
 
     [Fact]
+    public async Task G150_several_sources_is_an_error_before_the_run_that_names_both_drivers()
+    {
+        // GHDL 6.0.0 rejects it when it elaborates: «irq(1) is driven by setter, clearer», though clearer never assigns
+        // (go stays '0'). Before v3.2.7 a driver existed only from its first assignment, so Kmila ran it without error.
+        var run = await EngineHarness.RunAllowingEngineErrorAsync(TestDesigns.Fixture("V327", "several_sources.vhdl"), "several_sources", 10);
+        string error = run.EngineError ?? "";
+        Assert.True(error.Contains("several sources for unresolved signal \"irq\"", StringComparison.Ordinal)
+                    && error.Contains("process \"setter\"", StringComparison.Ordinal) && error.Contains("process \"clearer\"", StringComparison.Ordinal),
+            $"several_sources: expected «several sources for unresolved signal \"irq\"» naming processes setter and clearer (GHDL 6.0.0), got «{run.EngineError ?? "(no error)"}»");
+    }
+
+    [Fact]
     public async Task M3_enumeration_literals_are_values_not_objects_of_the_design()
     {
         // The App's «Semáforo (FSM)» example verbatim (UI queue M3): GHDL 6.0.0's VCD has the 9 declared objects and
