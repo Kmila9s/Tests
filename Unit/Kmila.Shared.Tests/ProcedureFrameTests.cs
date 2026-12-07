@@ -16,7 +16,7 @@ public class ProcedureFrameTests
 {
     private static List<Token> TokensOf(string source)
     {
-        var tokenizer = new Tokenizer();
+        var tokenizer = new Tokenizer(new Parser.Services.ParserContext());
         tokenizer.ReadString(source);
         tokenizer.Evaluate();
         return tokenizer.GetDictionaryType();

@@ -17,7 +17,7 @@ public class WaitStatementTests
 {
     private static TokenStream StreamFrom(string source)
     {
-        var tokenizer = new Tokenizer();
+        var tokenizer = new Tokenizer(new Parser.Services.ParserContext());
         tokenizer.ReadString(source);
         tokenizer.Evaluate();
         return new TokenStream(tokenizer.GetDictionaryType());

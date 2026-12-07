@@ -7,7 +7,7 @@ namespace Kmila.Shared.Tests;
 // v3.2.2 (Fase 2, compile once): once a design is elaborated and the engine is
 // initialised, simulating it compiles no VHDL text — every expression, time
 // expression, case choice and report message was compiled before the run.
-// ParseProfile.CompileCount counts each compilation; the run's share must be 0.
+// The load's ParseProfile.Counters.CompileCount counts each compilation; the run's share must be 0.
 //
 // Pending is a ratchet: designs that still compile while simulating. It only
 // shrinks — a design that stops compiling fails here until it is removed.
@@ -41,13 +41,12 @@ public class NoCompileDuringSimulationTests
         var config = StimulusBuilder.BuildConfig(design, portMoments: null, totalNs: totalNs, systemClockMhz: 50);
         long atReady = -1;
         using var runner = new SimulationRunner();
-        runner.OnEngineReady += _ => atReady = Parser.Services.ParseProfile.CompileCount;
+        var counters = config.Design.Context.Parser.Profile; // the run counts in its design's load (v3.2.7 C1)
+        runner.OnEngineReady += _ => atReady = counters.CompileCount;
         await runner.RunAsync(config);
         Assert.Null(runner.Error);
         Assert.True(atReady >= 0, "the engine never became ready");
-        // The run counts in its design's load (v3.2.7 C1): read the count there, as OnEngineReady did.
-        using var load = config.Design.Context.Enter();
-        long total = Parser.Services.ParseProfile.CompileCount;
+        long total = counters.CompileCount;
         Assert.True(total > 0, $"{name}: the count read in the design's load is 0, but its load compiled its expressions: the count is read in the wrong context and the guard proves nothing");
         return total - atReady;
     }
