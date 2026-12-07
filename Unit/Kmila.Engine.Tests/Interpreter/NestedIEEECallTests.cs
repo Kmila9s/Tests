@@ -120,7 +120,7 @@ public static class NestedIEEECallTests
 
     /// <summary>
     /// Drives a real to_integer(unsigned(addr)) expression through the
-    /// parser, evaluates it via Operation.Execute, and returns the
+    /// parser, runs it as the engine does (its compiled write, without a scheduler), and returns the
     /// computed integer. Pre-#29 this always returned 0 because the
     /// parser dropped the addr operand.
     /// </summary>
@@ -130,7 +130,8 @@ public static class NestedIEEECallTests
         var idx   = new Variable("idx", 0, DATATYPES.INTEGER) { PortType = PortType.OUT };
         var scope = Kmila.Engine.Tests.EngineFixture.Scope(addr, idx);
         var op = new Operation("idx <= to_integer ( unsigned ( addr ) )", scope);
-        var executed = (Variable)op.Execute(Kmila.Engine.Tests.EngineFixture.Evaluation(scope.Design));
+        global::Interpreter.Ir.IrWrite.From(op).Run(Kmila.Engine.Tests.EngineFixture.Evaluation(scope.Design), null);
+        var executed = op.Result;
         if (executed.Value is int i) return i;
         if (int.TryParse(executed.Value?.ToString(), out int parsed)) return parsed;
         return -1;
