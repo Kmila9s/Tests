@@ -17,6 +17,9 @@ namespace Kmila.Engine.Tests.Ir;
 /// </summary>
 public class OperatorGoldenTests
 {
+    // The result arithmetic of an operator compiled in a load with no `use` clause (v3.2.7 C3: given, not read from an ambient load).
+    private const global::Parser.Models.Signedness EmptyLoadArith = global::Parser.Models.Signedness.Unsigned;
+
     private static Random Seeded = new(3251);   // reset by each test: its rows do not depend on test order
 
     private static readonly string[] Binary =
@@ -103,7 +106,7 @@ public class OperatorGoldenTests
                     if (Seeded.Next(4) != 0 && l.Type != r.Type) continue;
                     // A power needs a small exponent (a 70-bit one is astronomic in either evaluator).
                     if (symbol == "**" && !(r.Type is DATATYPES.INTEGER or DATATYPES.NATURAL && r.Value is int e && e is >= 0 and <= 8)) continue;
-                    var op = new Operator(symbol);
+                    var op = new Operator(symbol, EmptyLoadArith);
                     var lf = OperandForm.Of(Ctx, l);
                     var rf = OperandForm.Of(Ctx, r);
                     Check($"{Show(l)} {symbol} {Show(r)}", () =>
@@ -123,9 +126,9 @@ public class OperatorGoldenTests
         Rows = [];
         var unary = new Func<Operator>[]
         {
-            () => new Operator("not"), () => new Operator("abs"), () => new Operator("??"),
-            () => new Operator("and").AsReduction(), () => new Operator("or").AsReduction(), () => new Operator("xor").AsReduction(),
-            () => new Operator("nand").AsReduction(), () => new Operator("nor").AsReduction(), () => new Operator("xnor").AsReduction(),
+            () => new Operator("not", EmptyLoadArith), () => new Operator("abs", EmptyLoadArith), () => new Operator("??", EmptyLoadArith),
+            () => new Operator("and", EmptyLoadArith).AsReduction(), () => new Operator("or", EmptyLoadArith).AsReduction(), () => new Operator("xor", EmptyLoadArith).AsReduction(),
+            () => new Operator("nand", EmptyLoadArith).AsReduction(), () => new Operator("nor", EmptyLoadArith).AsReduction(), () => new Operator("xnor", EmptyLoadArith).AsReduction(),
         };
         foreach (var make in unary)
             foreach (var v in Operands())

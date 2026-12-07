@@ -70,7 +70,7 @@ public static class NestedIEEECallTests
     /// item list. The LHS just has to be a Variable already in scope —
     /// the test is about the RHS shape.
     /// </summary>
-    private static object[] ParseAssignment(string assignment, HashSet<Variable> scope)
+    private static object[] ParseAssignment(string assignment, Interpreter.Services.AnalysisScope scope)
         => new Operation(assignment, scope).Items;
 
     private static Variable MkSig(string name, string value, int width = 8)
@@ -86,7 +86,7 @@ public static class NestedIEEECallTests
     {
         var addr  = MkSig("addr", "01010101", width: 8);
         var idx   = new Variable("idx", 0, DATATYPES.INTEGER) { PortType = PortType.OUT };
-        var scope = new HashSet<Variable> { addr, idx };
+        var scope = Kmila.Engine.Tests.EngineFixture.Scope(addr, idx);
         var items = ParseAssignment("idx <= to_integer ( unsigned ( addr ) )", scope);
 
         // We expect exactly one top-level DeferredFunction (to_integer)
@@ -128,9 +128,9 @@ public static class NestedIEEECallTests
     {
         var addr  = MkSig("addr", addrBits, width: addrBits.Length);
         var idx   = new Variable("idx", 0, DATATYPES.INTEGER) { PortType = PortType.OUT };
-        var scope = new HashSet<Variable> { addr, idx };
+        var scope = Kmila.Engine.Tests.EngineFixture.Scope(addr, idx);
         var op = new Operation("idx <= to_integer ( unsigned ( addr ) )", scope);
-        var executed = (Variable)op.Execute(Kmila.Engine.Tests.EngineFixture.Evaluation());
+        var executed = (Variable)op.Execute(Kmila.Engine.Tests.EngineFixture.Evaluation(scope.Design));
         if (executed.Value is int i) return i;
         if (int.TryParse(executed.Value?.ToString(), out int parsed)) return parsed;
         return -1;

@@ -871,10 +871,9 @@ public static class SyntaxStrictnessTests
     // notice whose message says the cause (what the strict validator reports as an error).
     private static bool ExpectGhdlRejects(string cause, string[] entityLines, string[] archLines)
     {
-        Interpreter.Services.SkipDiagnosticLog.Instance.Clear();
-        Synthesize(entityLines, archLines);   // a rejection propagates and fails the case with its message
+        var design = Synthesize(entityLines, archLines);   // a rejection propagates and fails the case with its message
         // NonConforming: a form GHDL rejects that runs; Broken: text that could not be read (I5).
-        var notices = Interpreter.Services.SkipDiagnosticLog.Instance.Entries
+        var notices = design.Diagnostics.Entries
             .Where(e => e.Severity is Interpreter.Services.SkipSeverity.NonConforming or Interpreter.Services.SkipSeverity.Broken).ToList();
         bool ok = notices.Any(n => n.Message.Contains(cause, StringComparison.Ordinal));
         if (!ok) Console.WriteLine($"    expected a GHDL-rejection notice saying \"{cause}\"; got: {(notices.Count == 0 ? "none" : string.Join(" | ", notices.Select(n => n.Message)))}");
@@ -896,11 +895,14 @@ public static class SyntaxStrictnessTests
         catch (Parser.Repositories.TokenStream.StreamerException) { /* rejected */ return false; }
     }
 
-    private static void Synthesize(string[] entityLines, string[] archLines)
+    // Each case is read in a load of its own (v3.2.7 C3), returned with what it logged.
+    private static Interpreter.Services.DesignContext Synthesize(string[] entityLines, string[] archLines)
     {
-        var entity = new Entity();
+        var design = new Interpreter.Services.DesignContext();
+        var entity = new Entity(design);
         entity.Syntetize(entityLines);
-        var arch = new Architecture(entity.Ports, entity.Generics);
+        var arch = new Architecture(design, entity.Ports, entity.Generics);
         arch.Syntetize(archLines);
+        return design;
     }
 }

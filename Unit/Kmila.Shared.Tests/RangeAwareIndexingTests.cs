@@ -13,6 +13,9 @@ namespace Kmila.Shared.Tests;
 /// </summary>
 public class RangeAwareIndexingTests
 {
+    // The vector arithmetic of a load with no `use` clause (v3.2.7 C3: the index is given it when compiled, not read from an ambient load).
+    private const Parser.Models.Signedness EmptyLoadArith = Parser.Models.Signedness.Unsigned;
+
     // --- Variable.IndexToOffset ------------------------------------------
 
     [Fact]
@@ -63,8 +66,8 @@ public class RangeAwareIndexingTests
     {
         var src = new Variable("asc", "1000", Constants.DATATYPES.STD_LOGIC_VECTOR, 4);
         src.SetDeclaredRange(0, 3, isDownto: false);
-        var di = new DeferredIndex(src, idx, idx, isSlice: false);
-        Assert.Equal(expected, di.Evaluate(Interpreter.Ir.Values.EvalContext.Elaboration(Interpreter.Services.DesignContext.Current)).Value?.ToString());
+        var di = new DeferredIndex(src, idx, idx, isSlice: false, EmptyLoadArith);
+        Assert.Equal(expected, di.Evaluate(Interpreter.Ir.Values.EvalContext.Elaboration(new Interpreter.Services.DesignContext())).Value?.ToString());
     }
 
     [Theory]
@@ -74,8 +77,8 @@ public class RangeAwareIndexingTests
     {
         var src = new Variable("dn", "1000", Constants.DATATYPES.STD_LOGIC_VECTOR, 4);
         src.SetDeclaredRange(7, 4, isDownto: true);
-        var di = new DeferredIndex(src, idx, idx, isSlice: false);
-        Assert.Equal(expected, di.Evaluate(Interpreter.Ir.Values.EvalContext.Elaboration(Interpreter.Services.DesignContext.Current)).Value?.ToString());
+        var di = new DeferredIndex(src, idx, idx, isSlice: false, EmptyLoadArith);
+        Assert.Equal(expected, di.Evaluate(Interpreter.Ir.Values.EvalContext.Elaboration(new Interpreter.Services.DesignContext())).Value?.ToString());
     }
 
     // --- DeferredIndex slice reads ---------------------------------------
@@ -87,8 +90,8 @@ public class RangeAwareIndexingTests
         var src = new Variable("asc", "1100", Constants.DATATYPES.STD_LOGIC_VECTOR, 4);
         src.SetDeclaredRange(0, 3, isDownto: false);
         // Operation normalises high=larger(2), low=smaller(1).
-        var di = new DeferredIndex(src, high: 2, low: 1, isSlice: true);
-        Assert.Equal("10", di.Evaluate(Interpreter.Ir.Values.EvalContext.Elaboration(Interpreter.Services.DesignContext.Current)).Value?.ToString());
+        var di = new DeferredIndex(src, high: 2, low: 1, isSlice: true, EmptyLoadArith);
+        Assert.Equal("10", di.Evaluate(Interpreter.Ir.Values.EvalContext.Elaboration(new Interpreter.Services.DesignContext())).Value?.ToString());
     }
 
     [Fact]
@@ -97,9 +100,9 @@ public class RangeAwareIndexingTests
         // Sanity: conventional (7 downto 0) slice still works as before.
         var src = new Variable("v", "10110010", Constants.DATATYPES.STD_LOGIC_VECTOR, 8);
         src.SetDeclaredRange(7, 0, isDownto: true);
-        var di = new DeferredIndex(src, high: 5, low: 2, isSlice: true);
+        var di = new DeferredIndex(src, high: 5, low: 2, isSlice: true, EmptyLoadArith);
         // positions 2..5 of "10110010" = "1100"
-        Assert.Equal("1100", di.Evaluate(Interpreter.Ir.Values.EvalContext.Elaboration(Interpreter.Services.DesignContext.Current)).Value?.ToString());
+        Assert.Equal("1100", di.Evaluate(Interpreter.Ir.Values.EvalContext.Elaboration(new Interpreter.Services.DesignContext())).Value?.ToString());
     }
 
     // --- App-layer SliceHelper range-aware overloads ----------------------

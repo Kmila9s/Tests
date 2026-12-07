@@ -171,7 +171,7 @@ public class DeltaCycleEngineTests
         Variable result = new("result", "0000", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.OUT, Size = 4 };
         Variable input1 = new("input1", "0101", DATATYPES.STD_LOGIC_VECTOR) { PortType = PortType.IN, Size = 4 };
 
-        HashSet<Variable> signals = [result, input1];
+        var signals = EngineFixture.Scope(result, input1);
 
         // Create operation: result <= input1
         Operation op = new("result <= input1", signals);
@@ -179,7 +179,7 @@ public class DeltaCycleEngineTests
         Console.WriteLine($"Before: result = {result.Value}, input1 = {input1.Value}");
 
         // The assignment through the scheduler
-        new Interpreter.Ir.IrAssign(op).Run(EngineFixture.Evaluation(), scheduler);
+        new Interpreter.Ir.IrAssign(op).Run(EngineFixture.Evaluation(signals.Design), scheduler);
 
         Console.WriteLine($"After execute (before apply): result = {result.Value}");
         Console.WriteLine($"Pending updates: {scheduler.PendingCount}");

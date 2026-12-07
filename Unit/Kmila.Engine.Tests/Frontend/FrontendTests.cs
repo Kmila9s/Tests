@@ -125,17 +125,17 @@ public sealed class FrontendTests : IDisposable
     public void LoadDesign_starts_from_clean_registries()
     {
         Write("and2.vhd", AndGate);
-        // Dirty the process-global state the way a previous design would.
-        EntityRegistry.Instance.ScanFile(Write("other/leftover.vhd", AndGate.Replace("and2", "leftover")));
+        // Dirty the registries of the calling code the way a previous design would (v3.2.7 C3: the caller's own load).
+        var caller = new Interpreter.Services.DesignContext();
+        caller.Entities.ScanFile(Write("other/leftover.vhd", AndGate.Replace("and2", "leftover")));
         Directory.Delete(Path.Combine(_dir, "other"), recursive: true);
-        Assert.NotNull(EntityRegistry.Instance.GetEntity("leftover"));
+        Assert.NotNull(caller.Entities.GetEntity("leftover"));
 
         var first = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
         // v3.2.7 C1: the load has registries of its own (it no longer clears a global one).
-        using (first.Context.Enter())
-            Assert.True(EntityRegistry.Instance.GetEntity("leftover") is null,
-                "the load must not see an entity left by earlier work (\"leftover\"): its registries start empty");
-        Assert.True(EntityRegistry.Instance.GetEntity("leftover") is not null,
+        Assert.True(first.Context.Entities.GetEntity("leftover") is null,
+            "the load must not see an entity left by earlier work (\"leftover\"): its registries start empty");
+        Assert.True(caller.Entities.GetEntity("leftover") is not null,
             "a load must not clear the registries of the code that called it (\"leftover\" is gone from the caller's context)");
 
         var second = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
@@ -157,16 +157,14 @@ public sealed class FrontendTests : IDisposable
             """);
         var first = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
         first.ThrowIfFailed();
-        using (first.Context.Enter())
-            Assert.True(FunctionRegistry.Instance.IsKnown("leftover_fn"), "the load that declares leftover_fn must know it");
+        Assert.True(first.Context.Functions.IsKnown("leftover_fn"), "the load that declares leftover_fn must know it");
         File.Delete(Path.Combine(_dir, "with_fn.vhd"));
 
         Write("and2.vhd", AndGate);
         var second = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
         second.ThrowIfFailed();
-        using (second.Context.Enter())
-            Assert.True(!FunctionRegistry.Instance.IsKnown("leftover_fn"),
-                "a later load of other sources must not know leftover_fn, a function of the earlier design");
+        Assert.True(!second.Context.Functions.IsKnown("leftover_fn"),
+            "a later load of other sources must not know leftover_fn, a function of the earlier design");
     }
 
     [Fact]

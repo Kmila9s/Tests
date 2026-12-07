@@ -11,6 +11,9 @@ namespace Kmila.Engine.Tests.Ir;
 /// </summary>
 public class OperatorArityTests
 {
+    // The result arithmetic of an operator compiled in a load with no `use` clause (v3.2.7 C3: given, not read from an ambient load).
+    private const global::Parser.Models.Signedness EmptyLoadArith = global::Parser.Models.Signedness.Unsigned;
+
     private static readonly string[] Names =
     [
         "and", "or", "nand", "nor", "xor", "xnor", "not", "abs", "??",
@@ -31,7 +34,7 @@ public class OperatorArityTests
     [MemberData(nameof(AllNames))]
     public void IsUnary_matches_the_former_evaluator_rule(string name)
     {
-        var op = new Operator(name);
+        var op = new Operator(name, EmptyLoadArith);
         Assert.True(OldRule(op) == op.IsUnary,
             $"operator '{name}' ({op.OperatorType}, precedence {op.Precedence}): old rule says unary={OldRule(op)}, IsUnary={op.IsUnary}");
     }
@@ -42,7 +45,7 @@ public class OperatorArityTests
     [InlineData("xor")]
     public void A_reduction_is_unary(string name)
     {
-        var op = new Operator(name).AsReduction();
+        var op = new Operator(name, EmptyLoadArith).AsReduction();
         Assert.True(op.IsUnary, $"reduction '{name}' must take one operand (precedence {op.Precedence})");
     }
 
@@ -55,7 +58,7 @@ public class OperatorArityTests
     [InlineData("-", false)]
     public void Known_operators_have_their_arity(string name, bool unary)
     {
-        var op = new Operator(name);
+        var op = new Operator(name, EmptyLoadArith);
         Assert.True(unary == op.IsUnary, $"operator '{name}': expected unary={unary}, got {op.IsUnary}");
     }
 }

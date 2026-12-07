@@ -30,7 +30,7 @@ public class WaitStatementTests
     public void WaitUntil_CapturesConditionAndSensitivity()
     {
         var clk = new Variable("clk", "0", DATATYPES.STD_LOGIC);
-        var vars = new HashSet<Variable> { clk };
+        var vars = new AnalysisScope(new DesignContext(), [clk]);   // a load of its own (v3.2.7 C3)
 
         var stream = StreamFrom("wait until clk = '1' ;");
         var wait = new WaitForStatement(stream, vars);
@@ -49,7 +49,7 @@ public class WaitStatementTests
     public void WaitUntil_RisingEdge_ExtractsInnerSignal()
     {
         var clk = new Variable("clk", "0", DATATYPES.STD_LOGIC);
-        var vars = new HashSet<Variable> { clk };
+        var vars = new AnalysisScope(new DesignContext(), [clk]);   // a load of its own (v3.2.7 C3)
 
         var stream = StreamFrom("wait until rising_edge(clk) ;");
         var wait = new WaitForStatement(stream, vars);
@@ -66,7 +66,7 @@ public class WaitStatementTests
     public void WaitFor_TimedRemainsTimed()
     {
         var stream = StreamFrom("wait for 5 ns ;");
-        var wait = new WaitForStatement(stream, variables: null);
+        var wait = new WaitForStatement(stream, new AnalysisScope(new DesignContext()));   // a load of its own (v3.2.7 C3)
         wait.Syntetize();
 
         Assert.True(wait.IsTimed, "expected (wait.IsTimed) to hold in WaitStatementTests");
@@ -94,7 +94,7 @@ public class WaitStatementTests
     public void ForLoop_CapturesWaitAsTask()
     {
         var d = new Variable("d", "0", DATATYPES.STD_LOGIC);
-        var vars = new HashSet<Variable> { d };
+        var vars = new AnalysisScope(new DesignContext(), [d]);   // a load of its own (v3.2.7 C3)
 
         // `for i in 0 to 3 loop d <= '1'; wait for 10 ns; end loop`
         var stream = StreamFrom("for i in 0 to 3 loop d <= '1' ; wait for 10 ns ; end loop ;");

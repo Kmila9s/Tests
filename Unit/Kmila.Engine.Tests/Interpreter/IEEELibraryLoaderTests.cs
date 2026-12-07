@@ -49,68 +49,74 @@ public static class IEEELibraryLoaderTests
 
     private static bool Test_Idempotent()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
         bool wasLoaded = IEEELibraryLoader.Instance.IsLoaded;
-        IEEELibraryLoader.Instance.EnsureLoaded(); // second call must be a no-op
+        IEEELibraryLoader.Instance.EnsureLoaded(design); // second call must be a no-op
         return wasLoaded && IEEELibraryLoader.Instance.IsLoaded;
     }
 
     private static bool Test_StdLogic1164Names()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
         string[] expected = { "rising_edge", "falling_edge", "to_x01", "is_x" };
         foreach (var n in expected)
-            if (!FunctionRegistry.Instance.IsKnown(n))
+            if (!design.Functions.IsKnown(n))
                 return false;
         return true;
     }
 
     private static bool Test_NumericStdNames()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
         string[] expected =
         {
             "to_integer", "to_unsigned", "to_signed", "resize",
             "shift_left", "shift_right", "rotate_left", "rotate_right"
         };
         foreach (var n in expected)
-            if (!FunctionRegistry.Instance.IsKnown(n))
+            if (!design.Functions.IsKnown(n))
                 return false;
         return true;
     }
 
     private static bool Test_PackageNameTagged()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
-        var def = FunctionRegistry.Instance.Get("rising_edge");
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
+        var def = design.Functions.Get("rising_edge");
         if (def == null) return false;
         return !string.IsNullOrEmpty(def.PackageName);
     }
 
     private static bool Test_ClearPreservesSeeds()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
         // Add a user-declared (PackageName = null) entry, then clear.
-        FunctionRegistry.Instance.Register(new Models.FunctionDefinition
+        design.Functions.Register(new Models.FunctionDefinition
         {
             Name        = "user_func_xyz",
             PackageName = null
         });
-        if (!FunctionRegistry.Instance.IsKnown("user_func_xyz")) return false;
-        FunctionRegistry.Instance.Clear();
+        if (!design.Functions.IsKnown("user_func_xyz")) return false;
+        design.Functions.Clear();
         // User entry is gone, IEEE seeds remain.
-        return !FunctionRegistry.Instance.IsKnown("user_func_xyz")
-            && FunctionRegistry.Instance.IsKnown("to_integer");
+        return !design.Functions.IsKnown("user_func_xyz")
+            && design.Functions.IsKnown("to_integer");
     }
 
     private static bool Test_ClearAllResets()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
-        FunctionRegistry.Instance.ClearAll();
-        if (FunctionRegistry.Instance.IsKnown("to_integer")) return false;
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
+        design.Functions.ClearAll();
+        if (design.Functions.IsKnown("to_integer")) return false;
         // Restore for downstream tests.
         IEEELibraryLoader.Instance.Reset();
-        IEEELibraryLoader.Instance.EnsureLoaded();
-        return FunctionRegistry.Instance.IsKnown("to_integer");
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
+        return design.Functions.IsKnown("to_integer");
     }
 }

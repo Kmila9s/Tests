@@ -168,7 +168,6 @@ public class RunWatchdogTests
         builder.OnSimulationCompleted += h => partialSamples = h.TotalSamples;
         try
         {
-            EntityRegistry.Instance.Clear();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             // 1 s of simulated time = 100M ticks: would take far longer than the test.
             await builder.RunTestbenchAsync(project, "counter.vhd", 1_000_000_000,
