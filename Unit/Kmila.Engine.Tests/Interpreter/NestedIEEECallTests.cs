@@ -130,7 +130,7 @@ public static class NestedIEEECallTests
         var idx   = new Variable("idx", 0, DATATYPES.INTEGER) { PortType = PortType.OUT };
         var scope = new HashSet<Variable> { addr, idx };
         var op = new Operation("idx <= to_integer ( unsigned ( addr ) )", scope);
-        var executed = (Variable)op.Execute();
+        var executed = (Variable)op.Execute(Kmila.Engine.Tests.EngineFixture.Evaluation());
         if (executed.Value is int i) return i;
         if (int.TryParse(executed.Value?.ToString(), out int parsed)) return parsed;
         return -1;

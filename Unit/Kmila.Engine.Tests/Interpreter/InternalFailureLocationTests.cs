@@ -25,7 +25,7 @@ public class InternalFailureLocationTests
     [Fact]
     public void A_failure_of_Kmila_names_the_statement_its_line_and_the_process()
     {
-        var executor = new Executor(scheduler: null, conditionTaken: null, owner: "the concurrent statement at line 13");
+        var executor = new Executor(EngineFixture.Evaluation(), scheduler: null, conditionTaken: null, owner: "the concurrent statement at line 13");
         executor.Start([new FailingStatement { SourceLine = 13 }]);
         var failure = Assert.Throws<InternalRunException>(() => executor.Run());
         string shown = RunMessage.Describe(failure, "delayed_attr.vhdl", 0);

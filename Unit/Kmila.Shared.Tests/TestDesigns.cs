@@ -35,8 +35,6 @@ internal static class TestDesigns
     /// <summary>Loads <paramref name="files"/> (name, text) as a project through <paramref name="language"/>'s front-end.</summary>
     public static DesignResult Load(HdlLanguage language, IEnumerable<(string Name, string Content)> files, string? entry = null)
     {
-        // Per-run engine attribute state is not part of the design registries.
-        SignalAttributeHandler.Instance.Reset();
         var dir = Path.Combine(Path.GetTempPath(), "kmila-test-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try

@@ -9,7 +9,7 @@ namespace Kmila.Engine.Tests.Ir;
 
 /// <summary>
 /// v3.2.5 C8: every operator over packed values
-/// (<see cref="Operator.Apply(IrValue, OperandForm, IrValue, OperandForm, out OperandForm)"/>) gives the
+/// (<see cref="Operator.Apply(EvalContext, IrValue, OperandForm, IrValue, OperandForm, out OperandForm)"/>) gives the
 /// result recorded in <c>Fixtures/EvaluatorGolden/operators-*.tsv.gz</c> — written while the
 /// evaluator over <see cref="Variable"/> still existed and gave the identical result (the A9
 /// equivalence, 59 883 binary and 612 unary cases) — for operands of every form the engine
@@ -69,7 +69,10 @@ public class OperatorGoldenTests
 
     private static string Show(Variable v) => $"{v.Name}:{v.Type}[{v.Size}]{(v.TypeMark is { } m ? "/" + m : "")}='{v.Value}'({v.Value?.GetType().Name})";
 
-    private static IrValue Value(Variable v) => IrValues.Of(v.Value, OperandForm.Of(v).Kind, v.EnumLiterals);
+    // The evaluation the operators run in: outside any run, permissive (v3.2.7 C3a: passed explicitly).
+    private static EvalContext Ctx => EngineFixture.Evaluation();
+
+    private static IrValue Value(Variable v) => IrValues.Of(v.Value, OperandForm.Of(Ctx, v).Kind, v.EnumLiterals);
 
     // The rows of the running test (xUnit runs one class's tests one at a time).
     private static List<(string, string)> Rows = [];
@@ -101,11 +104,11 @@ public class OperatorGoldenTests
                     // A power needs a small exponent (a 70-bit one is astronomic in either evaluator).
                     if (symbol == "**" && !(r.Type is DATATYPES.INTEGER or DATATYPES.NATURAL && r.Value is int e && e is >= 0 and <= 8)) continue;
                     var op = new Operator(symbol);
-                    var lf = OperandForm.Of(l);
-                    var rf = OperandForm.Of(r);
+                    var lf = OperandForm.Of(Ctx, l);
+                    var rf = OperandForm.Of(Ctx, r);
                     Check($"{Show(l)} {symbol} {Show(r)}", () =>
                     {
-                        var v = op.Apply(Value(l), lf, Value(r), rf, out var form);
+                        var v = op.Apply(Ctx, Value(l), lf, Value(r), rf, out var form);
                         return (v, form);
                     });
                 }
@@ -128,10 +131,10 @@ public class OperatorGoldenTests
             foreach (var v in Operands())
             {
                 var op = make();
-                var vf = OperandForm.Of(v);
+                var vf = OperandForm.Of(Ctx, v);
                 Check($"{op.OperatorName}{(op.IsReduction ? "(reduce)" : "")} {Show(v)}", () =>
                 {
-                    var r = op.Apply(Value(v), vf, out var form);
+                    var r = op.Apply(Ctx, Value(v), vf, out var form);
                     return (r, form);
                 });
             }

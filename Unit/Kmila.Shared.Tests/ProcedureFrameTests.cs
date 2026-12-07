@@ -24,6 +24,9 @@ public class ProcedureFrameTests
 
     private static TokenStream StreamFrom(string source) => new(TokensOf(source));
 
+    // The evaluation the calls run in: outside any run, with the registries the procedures were read with (v3.2.7 C3a).
+    private static Interpreter.Ir.Values.EvalContext Evaluation() => Interpreter.Ir.Values.EvalContext.Elaboration(DesignContext.Current);
+
     private static ProcedureCallStatement Call(string text, HashSet<Variable> scope)
     {
         var call = new ProcedureCallStatement(scope, StreamFrom(text));
@@ -81,15 +84,16 @@ public class ProcedureFrameTests
             Procedure("toggle", "s <= '1' ;",
                 new ParameterDefinition { Name = "s", Type = DATATYPES.STD_LOGIC, Mode = ParameterMode.InOut, IsSignal = true });
             var state = new Variable("state", "0", DATATYPES.STD_LOGIC);
-            var activation = Call("toggle ( state ) ;", [state])!.Activate()!;
+            var ctx = Evaluation();
+            var activation = Call("toggle ( state ) ;", [state])!.Activate(ctx)!;
             var slot = Assert.Single(activation.Body.Tasks.OfType<Operation>()).Result;
 
-            activation.Enter();
-            Assert.Same(state, slot.Cell);
-            slot.Value = "1";
+            activation.Enter(ctx);
+            Assert.Same(state, ctx.ObjectOf(slot));
+            ctx.Write(slot, "1");
             Assert.Equal("1", state.Value);
-            activation.Leave(0);
-            Assert.Null(slot.ValueCell);   // outside the call the slot has no cell (v3.2.5 D7/D9)
+            activation.Leave(ctx, 0);
+            Assert.Same(slot, ctx.ObjectOf(slot));   // outside the call the slot has no cell: it stands for itself (v3.2.5 D7/D9)
         }
         finally { FunctionRegistry.Instance.Clear(); }
     }
@@ -104,18 +108,19 @@ public class ProcedureFrameTests
             Procedure("p", "null ;", new ParameterDefinition { Name = "n", Type = DATATYPES.INTEGER, Mode = ParameterMode.In });
             var v = new Variable("v", 1, DATATYPES.INTEGER);
             var call = Call("p ( v ) ;", [v]);
-            var outer = call.Activate()!;
+            var ctx = Evaluation();
+            var outer = call.Activate(ctx)!;
             v.Value = 2;
-            var inner = call.Activate()!;
+            var inner = call.Activate(ctx)!;
             var slot = outer.Body.Formals[0];
 
-            outer.Enter();
-            Assert.Equal("1", slot.Value.ToString());
-            inner.Enter();
-            Assert.Equal("2", slot.Value.ToString());
-            inner.Leave(0);
-            Assert.Equal("1", slot.Value.ToString());
-            outer.Leave(0);
+            outer.Enter(ctx);
+            Assert.Equal("1", ctx.Read(slot).ToString());
+            inner.Enter(ctx);
+            Assert.Equal("2", ctx.Read(slot).ToString());
+            inner.Leave(ctx, 0);
+            Assert.Equal("1", ctx.Read(slot).ToString());
+            outer.Leave(ctx, 0);
         }
         finally { FunctionRegistry.Instance.Clear(); }
     }
@@ -129,11 +134,12 @@ public class ProcedureFrameTests
             Procedure("setbit", "b := '1' ;", new ParameterDefinition { Name = "b", Type = DATATYPES.STD_LOGIC, Mode = ParameterMode.Out });
             var x = new Variable("x", "0000", DATATYPES.STD_LOGIC_VECTOR, 4) { PortType = PortType.OUT };
             x.SetDeclaredRange(3, 0, isDownto: true);
-            var activation = Call("setbit ( x ( 2 ) ) ;", [x])!.Activate()!;
+            var ctx = Evaluation();
+            var activation = Call("setbit ( x ( 2 ) ) ;", [x])!.Activate(ctx)!;
 
-            activation.Enter();
-            activation.Body.Formals[0].Value = "1";   // the body's `b := '1'`
-            activation.Leave(0);
+            activation.Enter(ctx);
+            ctx.Write(activation.Body.Formals[0], "1");   // the body's `b := '1'`
+            activation.Leave(ctx, 0);
 
             Assert.Equal("0100", x.Value);
         }

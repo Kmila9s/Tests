@@ -58,9 +58,12 @@ public class FunctionGoldenTests
         return list;
     }
 
+    // The evaluation the functions run in: outside any run, permissive (v3.2.7 C3a: passed explicitly).
+    private static EvalContext Ctx => EngineFixture.Evaluation();
+
     private static StandardFunctions.Arg Packed(object arg) => arg switch
     {
-        Variable v => new(IrValues.Of(v.Value, OperandForm.Of(v).Kind, v.EnumLiterals), OperandForm.Of(v), v, null, true),
+        Variable v => new(IrValues.Of(v.Value, OperandForm.Of(Ctx, v).Kind, v.EnumLiterals), OperandForm.Of(Ctx, v), v, null, true),
         int i => StandardFunctions.IntLiteral(i),
         string s => StandardFunctions.TextLiteral(s),
         _ => throw new ArgumentException($"no packed form for {arg.GetType().Name}"),
@@ -78,7 +81,7 @@ public class FunctionGoldenTests
         object? boxed = null; OperandForm? form = null; string? error = null;
         try
         {
-            var value = StandardFunctions.Apply(name, args.Select(Packed).ToArray(), out var f);
+            var value = StandardFunctions.Apply(Ctx, name, args.Select(Packed).ToArray(), out var f);
             (boxed, form) = (Operator.Box(value, f), f);
         }
         catch (Exception e) { error = $"{e.GetType().Name}: {e.Message}"; }
