@@ -128,6 +128,35 @@ public class PermissiveExecutionTests
             $"the strict validator must report it as an error, got {notice.AsValidated().Severity}");
     }
 
+    // G151 (v3.2.7 C6): an `others` aggregate as a standard function's argument has no index range —
+    // GHDL 6.0.0: «8:15: 'others' choice not allowed for an aggregate in this context».
+    private const string OthersNoShape = """
+        library ieee;
+        use ieee.std_logic_1164.all;
+        use ieee.numeric_std.all;
+        entity a1 is end entity;
+        architecture sim of a1 is
+          signal y : unsigned(7 downto 0);
+        begin
+          y <= resize((others => '0'), 8);
+        end architecture;
+        """;
+
+    [Fact]
+    public void An_others_aggregate_without_an_index_range_loads_and_is_an_error_for_the_strict_validator()
+    {
+        var design = TestDesigns.Load(OthersNoShape, "a1");
+        Assert.True(design.Error is null, $"the design must load (rule 26), it failed: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("a1.vhdl")));
+        var notice = design.Unit.Diagnostics.SingleOrDefault(d => d.Code == "GHDL-OTHERS-NO-SHAPE");
+        Assert.True(notice is { GhdlRejects: true, Line: 8 },
+            $"expected one GHDL-OTHERS-NO-SHAPE notice at line 8 marked GhdlRejects (GHDL: 8:15); the unit has:\n{shown}");
+        Assert.True(notice!.Message.Contains("LRM 9.3.3.3", StringComparison.Ordinal) && notice.Message.Contains("qualified aggregate", StringComparison.Ordinal),
+            $"the notice must give the rule and what to write instead: {notice.Message}");
+        Assert.True(notice.AsValidated().Severity == DiagnosticSeverity.Error,
+            $"the strict validator must report it as an error, got {notice.AsValidated().Severity}");
+    }
+
     [Fact]
     public async Task Others_as_a_primary_drives_U_on_every_bit()
     {
