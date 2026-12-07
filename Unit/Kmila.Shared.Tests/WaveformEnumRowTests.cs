@@ -91,7 +91,7 @@ public class WaveformEnumRowTests
         var back = WaveformData.FromJson(wf.ToJson())
             ?? throw new Xunit.Sdk.XunitException("the waveform did not read back from its own JSON");
         var row = back.Signals.Single(s => s.Name == "four");
-        Assert.True(row.DataType == "enum" && row.Literals is { Count: 4 } && row.ValueAtNs(15).Label == "run",
+        Assert.True(row.DataType == "enum" && row.Literals is { Length: 4 } && row.ValueAtNs(15).Label == "run",
             $"after a save and load «four» should be an enum lane with 4 literals reading «run» at 15 ns; got {row.DataType}, " +
             $"literals [{string.Join(", ", row.Literals ?? [])}], label «{row.ValueAtNs(15).Label}»");
     }

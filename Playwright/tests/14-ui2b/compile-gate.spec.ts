@@ -3,6 +3,7 @@ import { EditorPage } from '../../pageobjects/EditorPage';
 import { RunBar } from '../../pageobjects/RunBar';
 import { Monaco } from '../../pageobjects/Monaco';
 import { ConfirmDialog } from '../../pageobjects/ConfirmDialog';
+import { OutputPanel } from '../../pageobjects/OutputPanel';
 
 /**
  * UI2-B2 (queue P5): in testbench mode, Run compiles first and a failed compile stays a compile
@@ -13,11 +14,11 @@ import { ConfirmDialog } from '../../pageobjects/ConfirmDialog';
 test.describe('UI2-B · a failed compile does not run the testbench', () => {
   test.setTimeout(240_000);
 
+  /** The Output rows; the editor may switch to Problems when a build fails, so Output is selected again. */
   async function outputRows(page: Page): Promise<string[]> {
     await page.getByTestId('timeline-tab-output').click().catch(() => 0);
-    await page.waitForTimeout(300);
-    return page.$$eval('.ed-tl__panel[data-panel="output"] li.output-row', (rs) =>
-      rs.map((r) => (r as HTMLElement).innerText.replace(/\s+/g, ' ').trim()));
+    const texts = await new OutputPanel(page).rows.allInnerTexts();
+    return texts.map((t) => t.replace(/\s+/g, ' ').trim());
   }
 
   test('testbench mode: typo in a library stops at the compile error; fixed code runs', async ({ page }) => {

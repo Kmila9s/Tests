@@ -106,7 +106,6 @@ public class WaveTraceGeometryTests
         DataType = "enum",
         BitWidth = 2,
         PortType = "INTERNAL",
-        Literals = ["idle", "run", "done"],
         Transitions = changes.Select(c => new WaveformTransition(c.T, null, c.Literal)).ToList(),
     };
 
