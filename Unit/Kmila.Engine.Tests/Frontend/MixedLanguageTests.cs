@@ -86,7 +86,7 @@ public class MixedLanguageTests
     [Fact]
     public void A_design_in_two_languages_is_analysed_per_file_and_loaded_by_its_tops_language()
     {
-        using var registration = Frontends.RegisterForTesting(TestLanguage, new TestFrontend());
+        var registry = HdlRegistry.Default.With(TestLanguage, new TestFrontend());
         var dir = Directory.CreateTempSubdirectory("kmila-mixed-").FullName;
         try
         {
@@ -95,7 +95,7 @@ public class MixedLanguageTests
             File.WriteAllText(other, Other);
             IReadOnlyList<string> files = [top, other];
 
-            var frontend = Frontends.ForSources(files);
+            var frontend = registry.ForSources(files);
             var analyzed = frontend.AnalyzeEach(files);
             Assert.True(analyzed.Count == 2 && analyzed.All(a => a.Unit.Error is null),
                 $"both files must be analysed by their own front-end without error; got {analyzed.Count}: " +

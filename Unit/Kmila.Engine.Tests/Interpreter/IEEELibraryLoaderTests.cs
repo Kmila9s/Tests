@@ -6,9 +6,8 @@ namespace Interpreter.Tests;
 /// Regression coverage for <see cref="IEEELibraryLoader"/>. Verifies that
 /// the loader populates <see cref="FunctionRegistry"/> with the canonical
 /// IEEE function names — both via the .vhd stub files when available and
-/// via the in-process fallback list when not — and that
-/// <see cref="FunctionRegistry.Clear"/> preserves IEEE seeds across
-/// per-fixture resets.
+/// via the in-process fallback list when not — and that each load's
+/// registry is its own, seeded with the IEEE names.
 /// </summary>
 public static class IEEELibraryLoaderTests
 {
@@ -24,8 +23,7 @@ public static class IEEELibraryLoaderTests
             ("std_logic_1164 names are registered",                 Test_StdLogic1164Names),
             ("numeric_std names are registered",                    Test_NumericStdNames),
             ("PackageName is recorded on every IEEE entry",         Test_PackageNameTagged),
-            ("FunctionRegistry.Clear preserves IEEE seeds",         Test_ClearPreservesSeeds),
-            ("FunctionRegistry.ClearAll wipes everything",          Test_ClearAllResets),
+            ("A load's functions are its own; the IEEE seeds are in every load", Test_LoadsAreIsolated),
         };
 
         foreach (var (name, run) in tests)
@@ -91,32 +89,16 @@ public static class IEEELibraryLoaderTests
         return !string.IsNullOrEmpty(def.PackageName);
     }
 
-    private static bool Test_ClearPreservesSeeds()
+    private static bool Test_LoadsAreIsolated()
     {
-        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
-        IEEELibraryLoader.Instance.EnsureLoaded(design);
-        // Add a user-declared (PackageName = null) entry, then clear.
-        design.Functions.Register(new Models.FunctionDefinition
-        {
-            Name        = "user_func_xyz",
-            PackageName = null
-        });
-        if (!design.Functions.IsKnown("user_func_xyz")) return false;
-        design.Functions.Clear();
-        // User entry is gone, IEEE seeds remain.
-        return !design.Functions.IsKnown("user_func_xyz")
-            && design.Functions.IsKnown("to_integer");
-    }
-
-    private static bool Test_ClearAllResets()
-    {
-        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
-        IEEELibraryLoader.Instance.EnsureLoaded(design);
-        design.Functions.ClearAll();
-        if (design.Functions.IsKnown("to_integer")) return false;
-        // Restore for downstream tests.
-        IEEELibraryLoader.Instance.Reset();
-        IEEELibraryLoader.Instance.EnsureLoaded(design);
-        return design.Functions.IsKnown("to_integer");
+        // Each load has its own registry seeded from the shared library (v3.2.7 C7b: no Clear between loads).
+        var first = new DesignContext();
+        var second = new DesignContext();
+        IEEELibraryLoader.Instance.EnsureLoaded(first);
+        IEEELibraryLoader.Instance.EnsureLoaded(second);
+        first.Functions.Register(new Models.FunctionDefinition { Name = "user_func_xyz", PackageName = null });
+        return first.Functions.IsKnown("user_func_xyz")
+            && !second.Functions.IsKnown("user_func_xyz")
+            && second.Functions.IsKnown("to_integer");
     }
 }

@@ -61,19 +61,22 @@ public class UserTypeRegistryTests
         Assert.Null(Constants.FindTypoSuggestion("widget", _types));
     }
 
-    /// <summary>Clearing the registry removes every previously registered type.</summary>
+    /// <summary>
+    /// Each analysis has its own registry: a type another analysis registered is not known here
+    /// (v3.2.7 C7b — what <c>Clear</c> between builds used to give).
+    /// </summary>
     [Fact]
-    public void Clear_Drops_All_Registered_Types()
+    public void Another_Analysis_Does_Not_See_These_Types()
     {
         _types.Register("alpha_t");
         _types.Register("beta_t");
         Assert.True(_types.IsKnown("alpha_t"), "expected (_types.IsKnown(\"alpha_t\")) to hold in UserTypeRegistryTests");
 
-        _types.Clear();
+        var other = new ParserContext().Types;
 
-        Assert.False(_types.IsKnown("alpha_t"), "expected (_types.IsKnown(\"alpha_t\")) to be false in UserTypeRegistryTests");
-        Assert.False(_types.IsKnown("beta_t"), "expected (_types.IsKnown(\"beta_t\")) to be false in UserTypeRegistryTests");
-        Assert.Empty(_types.All);
+        Assert.False(other.IsKnown("alpha_t"), "a new analysis must not know \"alpha_t\", registered by another one");
+        Assert.False(other.IsKnown("beta_t"), "a new analysis must not know \"beta_t\", registered by another one");
+        Assert.Empty(other.All);
     }
 
     /// <summary>Registration is case-insensitive and ignores empty or whitespace names.</summary>

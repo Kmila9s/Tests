@@ -198,11 +198,9 @@ public sealed class FrontendTests : IDisposable
     public void A_registered_language_without_frontend_is_rejected()
     {
         var fake = new HdlLanguage("fakehdl", "FakeHDL", [".fk"], "//", "plaintext", true);
-        using (HdlLanguages.RegisterForTesting(fake))
-        {
-            Assert.Same(fake, HdlLanguages.FromPath("x.fk"));
-            Assert.Throws<NotSupportedException>(() => Frontends.For(fake));
-        }
+        var registry = HdlRegistry.Default.With(fake);
+        Assert.Same(fake, registry.FromPath("x.fk"));
+        Assert.Throws<NotSupportedException>(() => registry.For(fake));
         Assert.Null(HdlLanguages.FromPath("x.fk"));
     }
 

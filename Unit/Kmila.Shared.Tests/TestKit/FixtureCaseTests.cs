@@ -25,13 +25,11 @@ public class FixtureCaseTests
     {
         int cases = CaseLoader.FindAll(HdlVariantCases.Root).Count();
         Assert.True(cases > 0, "expected (cases > 0) to hold in FixtureCaseTests");
-        using (HdlLanguages.RegisterForTesting(Fake))
-        {
-            var rows = HdlVariantCases.All().Select(r => ((string)r[0], (string)r[1])).ToList();
-            Assert.Equal(cases * HdlLanguages.Supported.Count, rows.Count);
-            Assert.All(rows.Where(r => r.Item2 == Fake.Id), r =>
-                Assert.Null(CaseLoader.Load(Path.Combine(HdlVariantCases.Root, r.Item1)).Variants.For(Fake)));
-        }
+        var registry = HdlRegistry.Default.With(Fake);
+        var rows = HdlVariantCases.All(registry).Select(r => ((string)r[0], (string)r[1])).ToList();
+        Assert.Equal(cases * registry.Languages.Count, rows.Count);
+        Assert.All(rows.Where(r => r.Item2 == Fake.Id), r =>
+            Assert.Null(CaseLoader.Load(Path.Combine(HdlVariantCases.Root, r.Item1)).Variants.For(Fake)));
     }
 
     [Theory]
