@@ -69,6 +69,17 @@ public class SynthesisTests
     }
 
     [Fact]
+    public void A_bound_of_an_integer_type_is_a_constant_not_a_black_box()
+    {
+        // L2 (v3.2.7): `integer'high - 256` is known when the design is read; the process was a black box.
+        var n = Ports("clk : in std_logic; step : in integer range 0 to 255; y : out integer",
+            "process (clk) begin if rising_edge(clk) then if c > integer'high - 256 then c <= 0; else c <= c + step; end if; end if; end process;\ny <= c;",
+            "signal c : integer := 0;");
+        None(n, CellKind.BLACKBOX_PROCESS, "a process that compares with integer'high - 256");
+        Has(n, CellKind.DFF, 1, "the register of c");
+    }
+
+    [Fact]
     public void An_and_or_expression_keeps_its_precedence()
     {
         var n = Ports("a, b, c : in std_logic; y : out std_logic", "y <= (a and b) or c;");
