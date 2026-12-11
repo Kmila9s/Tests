@@ -39,6 +39,35 @@ public class SynthesisTests
         Has(n, CellKind.AND, 1, "y <= a and b");
     }
 
+    // L2 (v3.2.7): an integer object keeps its range's width and an integer literal is its value in bits.
+    private static Netlist Counter(string statements) =>
+        Ports("a : in std_logic_vector(7 downto 0); a2 : in integer range 0 to 3; y : out integer range -16 to 40",
+            $"process (a, a2) variable v : integer range -16 to 40; begin {statements} y <= v; end process;");
+
+    private static IEnumerable<string> ConstantsAdded(Netlist n) =>
+        n.Cells.Where(c => c.Kind == CellKind.ADD).SelectMany(c => c.Inputs)
+            .Select(p => n.Nets.Single(x => x.Id == p.NetId)).Where(x => x.ConstValue is not null).Select(x => x.ConstValue!);
+
+    [Fact]
+    public void An_integer_variable_assigned_a_literal_counts_on_its_whole_range()
+    {
+        var n = Counter("v := 0; for i in 0 to 7 loop if a(i) = '1' then v := v + 1; end if; end loop;");
+        var widths = n.Cells.Where(c => c.Kind == CellKind.ADD).Select(c => n.Nets.Single(x => x.Id == c.Outputs[0].NetId).Width).ToList();
+        Assert.True(widths.Count == 8 && widths.All(w => w == 7),
+            $"v (integer range -16 to 40: 7 bits) counts on 7 bits after v := 0; the sums are {string.Join(", ", widths)} bits wide.\n{SynthFixture.Describe(n)}");
+    }
+
+    [Theory]
+    [InlineData("v := 10;", "0001010")]
+    [InlineData("v := -3;", "1111101")]
+    public void An_integer_literal_is_its_value_in_bits_at_the_width_of_the_object(string assign, string bits)
+    {
+        var n = Counter(assign + " v := v + a2;");
+        var added = ConstantsAdded(n).ToList();
+        Assert.True(added.Contains(bits),
+            $"after {assign} the sum v + a2 must add the bits {bits} (the value at v's 7 bits, with its sign); it adds {string.Join(", ", added)}.\n{SynthFixture.Describe(n)}");
+    }
+
     [Fact]
     public void An_and_or_expression_keeps_its_precedence()
     {

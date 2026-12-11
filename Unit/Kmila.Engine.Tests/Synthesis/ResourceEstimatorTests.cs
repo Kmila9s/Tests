@@ -48,6 +48,15 @@ public class ResourceEstimatorTests
     }
 
     [Fact]
+    public void Dividing_a_natural_by_a_power_of_two_is_wiring()
+    {
+        // L2 (v3.2.7): x / 2 and x mod 2 of a value whose sign bit is a constant 0 are its bits (yosys reduces them too).
+        var r = Estimate(DesignOf("x : in integer range 0 to 15; y : out std_logic",
+            "y <= '1' when (x / 2) mod 2 = 1 else '0';"));
+        Expect(0, r.LUTs, "LUTs of y <= '1' when (x / 2) mod 2 = 1 on a natural (y is bit 1 of x)", r);
+    }
+
+    [Fact]
     public void A_small_memory_is_neither_block_ram_nor_flip_flops()
     {
         var r = Estimate(DesignOf("clk, we : in std_logic; addr : in unsigned(3 downto 0); d : in std_logic_vector(7 downto 0); q : out std_logic_vector(7 downto 0)",
