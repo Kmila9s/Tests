@@ -160,6 +160,22 @@ public class LutGoldenTests
     }
 
     /// <summary>
+    /// v3.2.7 L8: a word read at <c>k * 8 + i</c> (k in 0 to 3, i from an unrolled loop; the get_addr of 84_BusArbiter).
+    /// The index's constant low bits leave 4 reachable words per bit, a 4:1 multiplexer in two LUT4s; the product
+    /// <c>k * 8</c> is 5 bits (it was 4, the wider operand, and lost k's top bit). yosys 0.33 maps 16 SB_LUT4
+    /// (2026-12-11); before L8 Kmila estimated 8 here, and 17 967 for BusArbiter (yosys 241 with its homograph renamed).
+    /// </summary>
+    [Fact]
+    public void A_read_at_a_stride_reaches_only_the_words_its_constant_index_bits_allow()
+    {
+        const int yosys = 16;
+        var luts = Luts("stride_read.vhdl", "stride_read", FabricProfile.Ice40Hx);
+        Assert.True(luts.Total == yosys,
+            $"Fixtures/Synthesis/Yosys/stride_read.vhdl (8-bit words read at k * 8 + i, k in 0 to 3): yosys 0.33 maps {yosys} SB_LUT4 "
+            + $"(a 4:1 multiplexer per bit); Kmila estimates {luts.Total} ({luts})");
+    }
+
+    /// <summary>
     /// v3.2.7 L7: one entity with two architectures, each instance naming its own (<c>entity work.parity16(first_bit)</c>,
     /// <c>(xor_tree)</c>). yosys 0.33 over ghdl synth maps 5 SB_LUT4 (2026-12-11): the 16-bit parity once, the wire 0.
     /// Taking one architecture for both instances gives 0 or 10.

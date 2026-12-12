@@ -264,6 +264,21 @@ public class SynthesisFixtureTests
         SynthFixture.Expect(4, SynthFixture.DffBits(n), "register bits (ghdl synth: one 4-bit $adff)", "s1_async_set_reset", SynthFixture.Describe(n));
     }
 
+    /// <summary>
+    /// v3.2.7 L8 (the pattern of 36_ElevatorSystem): a function synthesis draws opaque (its loop bounds are read while
+    /// running), called at one site inside a function the process calls twice, is reported once, with its cause; before,
+    /// each inlining added the cause and a second «see the diagnostic above» line (4 for one site).
+    /// </summary>
+    [Fact]
+    public void An_opaque_function_is_reported_once_per_site_with_its_cause()
+    {
+        var n = SynthFixture.Netlist("opaque_once.vhdl", "opaque_once");
+        var opaque = n.Diagnostics.Where(d => d.Kind == "UserFunctionBlackBox").ToList();
+        SynthFixture.Holds(opaque.Count == 1 && opaque[0].Message.Contains("\"any_above\"") && opaque[0].Message.Contains("not constant"),
+            $"one UserFunctionBlackBox for any_above at its one site, with its cause (loop bounds not constant); got {opaque.Count}: "
+            + string.Join(" | ", opaque.Select(d => d.Message)), "opaque_once", SynthFixture.Describe(n));
+    }
+
     [Fact]
     public void S9_a_function_with_an_early_return_in_a_loop_is_inlined()
     {
