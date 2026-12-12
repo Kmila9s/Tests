@@ -1,0 +1,52 @@
+# Suite funcional y de integración (UI2-C)
+
+Gate de UI de Kmila.Web. Plan: `Documentacion/handoffs/planes/PLAN_2026-12-11_ui2c_b4b_y_suite_funcional.md`.
+
+```sh
+cd App/Kmila && dotnet build Kmila.Web -c Release -f net10.0   # la suite usa --no-build
+cd Tests/Playwright && zsh run-func.sh                         # todo
+zsh run-func.sh tests/20-func/c02-proyectos                    # una pantalla
+KEEP_FUNC_HOME=1 zsh run-func.sh                               # conservar datos y log aunque pase
+```
+
+- **Instancia propia por corrida:** Kmila.Web en `:5301` (`KMILA_FUNC_PORT`) con un HOME vacío en `$TMPDIR/kmila-pw-func-*`. La App no cambia para esto: en macOS sus datos van a `$HOME/Library/Application Support/KmilaData`. Nunca usa la instancia de `:5299` ni sus datos.
+- **Al terminar** solo detiene ese puerto. Borra el HOME si la corrida pasó; si falló, lo conserva con `kmila-web.log`.
+- **No entra a `run-all.sh` ni al CI** (decisión del usuario del 2026-12-11).
+- **Presupuesto de errores** (`fixtures/func.ts`): un error de página, un `console.error`, una petición fallida o una respuesta 5xx hacen fallar la prueba. Las excepciones están listadas con su motivo.
+- **Proyectos de Playwright:**
+  - `func-escritorio` (1440×900) corre todo salvo `@movil`;
+  - `func-movil` (390×844, táctil) corre solo `@movil`.
+- **Medidor de testids:** `helpers/testidCoverage.mjs` lo corre al final y deja la lista en `test-results/func/testid-coverage.txt`.
+
+## Matriz de cobertura
+
+| Pantalla | Archivo | Qué cubre |
+|---|---|---|
+| C1 · Primer uso, rail, Inicio | `c01-inicio/inicio.spec.ts` | primer uso y sus 3 acciones; el rail navega y marca el lugar actual (también en `/logs` y `/concepts`); menú de cuenta: tema, idioma y acerca de; Simple: «Continuar» y recientes; Avanzado: lanzador con teclado y vista previa |
+| C2 · Proyectos | `c02-proyectos/proyectos.spec.ts` | galería de plantillas (y la opción de biblioteca); galería de ejemplos: buscar, sin resultados y abrir; buscar por nombre y descripción; orden por el último abierto; ⋯ Detalles con validación del nombre; ⋯ Exportar → importar como proyecto y como ejemplo (borrar el ejemplo); un archivo roto da su motivo; ⋯ Eliminar con confirmación |
+| C3 · Editor | `c03-editor/editor.spec.ts` | ⌘S y persistencia tras recargar; cerrar una pestaña sucia (cancelar o descartar); ⌘T divide (sin errores de consola); vista previa de Markdown; mover un archivo a una carpeta; ⌘B, F5; un error de sintaxis con archivo y línea en Problemas, subrayado en Monaco, y clic que lleva a la línea; expresión incompleta (`test.fail`, M5) |
+
+## Pruebas marcadas `test.fail()` (fallas del motor en su cola)
+
+| Prueba | Entrada | Qué espera |
+|---|---|---|
+| `c03-editor` «an incomplete expression is a syntax error at its line» | M5 en `PENDIENTES_MOTOR_desde_la_UI.md` | `c <= a and ;` da un error en la línea 11, como GHDL (11:14) |
+
+Cuando la entrada quede hecha, la prueba empieza a «pasar inesperadamente» y la UI le quita el `test.fail()`.
+
+Lo que la suite no cubre, con su motivo:
+
+- **Inicio de sesión real de GitHub y control de versiones remoto:** no hay un IdP de prueba.
+- **Lo que abre ventanas externas** (encuesta, enlaces): solo se verifica la URL que se pide.
+
+## Specs viejos que no se tocan (decisión 3 del 2026-12-11)
+
+Están fuera del conjunto acordado de 93 porque quedaron obsoletos con UI1 y UI2. No se borran ni se editan (regla 1). Esta tabla dice qué prueba de la suite cubre hoy lo que verificaban.
+
+| Spec viejo | Qué verificaba | Lo cubre ahora |
+|---|---|---|
+| `01-chrome/burger-visibility.spec.ts` | menú hamburguesa de la barra superior antigua por ancho | la barra se retiró con UI1; el rail y los cajones por ancho: `c01-inicio` y `@movil` (C11) |
+| `10-tooltips/kmila-tooltip.spec.ts` | tooltips de la barra antigua | C9/C11 (tooltips de los controles que sí existen) |
+| `11-visual/*` | lienzo Visual de la versión 1 (cables, guardar, dispositivos) | C6 (Visual) |
+| `99-audit/*` | auditorías y capturas puntuales de 2026 (tesis, Android, fases A–G) | no son pruebas de función; las capturas viven en `_evidencia/` |
+| `04-diagrams/schematic-export.spec.ts` | exportar el esquemático con la barra antigua | C5 (exportar esquemático) |
