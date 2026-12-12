@@ -350,6 +350,15 @@ public class PermissiveSyntaxTests
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  process (d) begin\n    exit;\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
             "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal d, y : std_logic := '0';\nbegin\n  process (d) begin\n    y <= d;\n  end process;\n  process begin wait for 1 ns; d <= '1'; wait; end process;\nend;\n",
             7, "must be inside a loop"),
+        // M5 from the UI (v3.2.7): an incomplete expression is an error at its line, as GHDL's (repros in handoffs/repros_ui/).
+        ["an operator with no operand to its right"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal a, b, c, s : std_logic := '0';\nbegin\n  s <= a xor b;\n  c <= a and ;\n  process begin wait for 1 ns; a <= '1'; b <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal a, b, c, s : std_logic := '0';\nbegin\n  s <= a xor b;\n  process begin wait for 1 ns; a <= '1'; b <= '1'; wait; end process;\nend;\n",
+            7, "primary expression expected after 'and'"),
+        ["a parenthesis never closed"] = (
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal a, b, c, s : std_logic := '0';\nbegin\n  s <= a xor b;\n  c <= (a and b;\n  process begin wait for 1 ns; a <= '1'; b <= '1'; wait; end process;\nend;\n",
+            "library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is\n  signal a, b, c, s : std_logic := '0';\nbegin\n  s <= a xor b;\n  process begin wait for 1 ns; a <= '1'; b <= '1'; wait; end process;\nend;\n",
+            7, "missing ')'"),
     };
 
     public static TheoryData<string> BrokenCaseNames() => new(BrokenCases.Keys);
