@@ -159,6 +159,23 @@ public class LutGoldenTests
             + $"(tolerance ±{tolerance}); added instance by instance it is {byInstance}; Kmila estimates {usage.LUTs} LUTs");
     }
 
+    /// <summary>
+    /// v3.2.7 L6: a register file that is an array of arrays, cleared by a reset loop and written at a bank and an address
+    /// read while running. The word written is the inner element (not the whole bank), the reset's constant reaches the
+    /// mapping through the flat bits of each word, and each word loads through its clock enable. yosys 0.33 maps 48
+    /// SB_LUT4 (2026-12-11); before L6 Kmila estimated 188.
+    /// </summary>
+    [Fact]
+    public void A_register_file_of_arrays_of_arrays_loads_each_word_through_its_enable()
+    {
+        const int yosys = 48, beforeL6 = 188;
+        var luts = Luts("regfile2d.vhdl", "regfile2d", FabricProfile.Ice40Hx);
+        int tolerance = Math.Max(4, yosys / 2);
+        Assert.True(Math.Abs(luts.Total - yosys) <= tolerance,
+            $"Fixtures/Synthesis/Yosys/regfile2d.vhdl (2 banks x 4 words x 8 bits, reset loop, write at bank and address): yosys 0.33 maps {yosys} "
+            + $"SB_LUT4 (tolerance ±{tolerance}); before L6 the estimate was {beforeL6}; Kmila estimates {luts.Total} ({luts})");
+    }
+
     [Fact]
     public void A_ram_with_registered_reads_is_block_ram_without_luts_for_its_array()
     {
