@@ -79,6 +79,46 @@ public class LutGoldenTests
         Assert.True(div.Total > 0, $"(x / 2) mod 2 on a signed x rounds toward zero: an increment by the sign, not wiring; Kmila estimates {div.Total} ({div})");
     }
 
+    /// <summary>
+    /// v3.2.7 L4: state machines, own designs. yosys 0.33 <c>synth_ice40</c> of <c>ghdl synth --out=verilog</c>, run on
+    /// 2026-12-11: fsm_onehot (a case with <c>when others => null</c>) is recoded one-hot by fsm_recode; fsm_selfreset (a
+    /// case naming every state, so GHDL's default is 'X') is "self-resetting" for fsm_detect and keeps its encoding.
+    /// </summary>
+    [Theory]
+    [InlineData("fsm_onehot.vhdl", "fsm_onehot", 5, "a 5-state detector recoded one-hot (case with others => null)")]
+    [InlineData("fsm_selfreset.vhdl", "fsm_selfreset", 5, "the same detector with a case naming every state: self-resetting, binary")]
+    public void State_machines_on_ice40_match_yosys(string file, string top, int yosys, string what)
+    {
+        var luts = Luts(file, top, FabricProfile.Ice40Hx);
+        Assert.True(luts.Total == yosys,
+            $"Fixtures/Synthesis/Yosys/{file} ({top}, {what}): yosys 0.33 synth_ice40 maps {yosys} SB_LUT4, Kmila estimates {luts.Total} ({luts})");
+    }
+
+    /// <summary>
+    /// v3.2.7 L4: a state register is recoded one-hot exactly where yosys 0.33's fsm_detect takes it (its log on 2026-12-11:
+    /// fsm_selfreset "Circuit seems to be self-resetting", fsm_init "Register has an initialization value"), and only in
+    /// the copy the LUT estimate maps: the design's netlist keeps one 3-bit register, as <c>ghdl synth</c> reports it.
+    /// </summary>
+    [Theory]
+    [InlineData("fsm_onehot.vhdl", "fsm_onehot", true, "case with others => null and an asynchronous reset")]
+    [InlineData("fsm_selfreset.vhdl", "fsm_selfreset", false, "case naming every state: self-resetting")]
+    [InlineData("fsm_init.vhdl", "fsm_init", false, "initial value and synchronous reset: an init attribute")]
+    public void A_state_register_is_recoded_one_hot_only_where_yosys_recodes_it(string file, string top, bool recoded, string what)
+    {
+        var netlist = SynthFixture.Netlist(Path.Combine("Yosys", file), top);
+        var registers = netlist.Cells.Where(c => c.Kind == CellKind.DFF).ToList();
+        string Describe(Netlist n) => string.Join(", ", n.Cells.Where(c => c.Kind == CellKind.DFF)
+            .Select(c => $"{c.Outputs[0].NetId}/{n.Nets.First(x => x.Id == c.Outputs[0].NetId).Width}"));
+        Assert.True(registers.Count == 1 && netlist.Nets.First(n => n.Id == registers[0].Outputs[0].NetId).Width == 3,
+            $"{file} ({what}): the design's netlist keeps the state as declared, one 3-bit register; it has {Describe(netlist)}");
+
+        var mapped = FsmRecode.OneHot(netlist);
+        int bits = mapped.Cells.Count(c => c.Kind == CellKind.DFF);
+        Assert.True(recoded ? bits == 5 : ReferenceEquals(mapped, netlist),
+            $"{file} ({what}): yosys {(recoded ? "recodes the 5 states one-hot (5 flip-flops)" : "keeps the register as declared")}; "
+            + $"Kmila's copy for the estimate has {Describe(mapped)}");
+    }
+
     [Fact]
     public void A_ram_with_registered_reads_is_block_ram_without_luts_for_its_array()
     {
