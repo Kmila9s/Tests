@@ -28,8 +28,9 @@ dotnet run -c Release --no-build -- hash --check "$BASELINE"
 step "concurrency: bench and fixture cases all at once give the histories they give one by one (v3.2.7 C7d)"
 TRACES=$(mktemp -d)
 for cases in Cases ../Tests/Unit/Kmila.Shared.Tests/Fixtures/Cases; do
-  dotnet run -c Release --no-build -- trace --cases $cases --write $TRACES/serial.sha256
-  dotnet run -c Release --no-build -- trace --cases $cases --parallel 0 --check $TRACES/serial.sha256
+  serial=$TRACES/${${cases//\//_}//./}.sha256   # one file per corpus: a baseline is never overwritten
+  dotnet run -c Release --no-build -- trace --cases $cases --write $serial
+  dotnet run -c Release --no-build -- trace --cases $cases --parallel 0 --check $serial
 done
 rm -r -- "${TRACES:?}"
 
