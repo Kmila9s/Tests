@@ -279,6 +279,20 @@ public class SynthesisFixtureTests
             + string.Join(" | ", opaque.Select(d => d.Message)), "opaque_once", SynthFixture.Describe(n));
     }
 
+    /// <summary>
+    /// v3.2.7 L9 (the add_bv of 76_ProgramCounter PCWithBTB): <c>orv(a, to_bv(4, W))</c>, whose formal <c>b</c> takes its range
+    /// from an actual that is a call, is inlined with the body for the width synthesis draws for that actual; before, it
+    /// was an opaque constant («its body is not available»).
+    /// </summary>
+    [Fact]
+    public void A_function_shaped_by_an_actual_that_is_a_call_is_inlined()
+    {
+        var n = SynthFixture.Netlist("call_actual_call.vhdl", "argcall");
+        var opaque = n.Diagnostics.Where(d => d.Kind == "UserFunctionBlackBox").Select(d => d.Message).ToList();
+        SynthFixture.Holds(opaque.Count == 0, "orv inlined at both calls (no opaque constant); got: " + string.Join(" | ", opaque),
+            "call_actual_call", SynthFixture.Describe(n));
+    }
+
     [Fact]
     public void S9_a_function_with_an_early_return_in_a_loop_is_inlined()
     {
