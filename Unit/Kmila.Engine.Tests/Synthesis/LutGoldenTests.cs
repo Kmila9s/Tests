@@ -160,6 +160,23 @@ public class LutGoldenTests
     }
 
     /// <summary>
+    /// v3.2.7 L7: one entity with two architectures, each instance naming its own (<c>entity work.parity16(first_bit)</c>,
+    /// <c>(xor_tree)</c>). yosys 0.33 over ghdl synth maps 5 SB_LUT4 (2026-12-11): the 16-bit parity once, the wire 0.
+    /// Taking one architecture for both instances gives 0 or 10.
+    /// </summary>
+    [Fact]
+    public void Each_instance_is_mapped_with_the_architecture_it_names()
+    {
+        const int yosys = 5;
+        var (unit, entity) = SynthFixture.Unit(Path.Combine("Yosys", "arch_select.vhdl"), "arch_select");
+        var hierarchy = Kmila.Frontend.DesignHierarchy.Of(Kmila.Frontend.Frontends.For(Kmila.Frontend.HdlLanguages.Vhdl), unit, FabricProfile.Ice40Hx);
+        var usage = hierarchy.HierarchicalOf(unit.IrOf(entity));
+        Assert.True(usage.LUTs == yosys,
+            $"Fixtures/Synthesis/Yosys/arch_select.vhdl (parity16(xor_tree) and parity16(first_bit)): yosys 0.33 maps {yosys} SB_LUT4; "
+            + $"Kmila estimates {usage.LUTs} LUTs (0 or 10 means one architecture was used for both instances)");
+    }
+
+    /// <summary>
     /// v3.2.7 L6: a register file that is an array of arrays, cleared by a reset loop and written at a bank and an address
     /// read while running. The word written is the inner element (not the whole bank), the reset's constant reaches the
     /// mapping through the flat bits of each word, and each word loads through its clock enable. yosys 0.33 maps 48
