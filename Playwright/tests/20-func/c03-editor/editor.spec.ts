@@ -1,10 +1,7 @@
-import { test, expect, unique } from '../../../fixtures/func';
-import { ProjectsPage } from '../../../pageobjects/ProjectsPage';
-import { EditorPage } from '../../../pageobjects/EditorPage';
-import { Monaco } from '../../../pageobjects/Monaco';
+import { test, expect } from '../../../fixtures/func';
 import { ConfirmDialog } from '../../../pageobjects/ConfirmDialog';
 import { RunBar } from '../../../pageobjects/RunBar';
-import { OutputPanel } from '../../../pageobjects/OutputPanel';
+import { HALF_ADDER, mod, newEditor, designReady, simulate, EditorCtx } from '../../../helpers/funcEditor';
 
 /**
  * UI2-C3 · the editor: files and folders the existing 03-editor/files spec does not reach (move to a
@@ -13,33 +10,6 @@ import { OutputPanel } from '../../../pageobjects/OutputPanel';
  * shortcuts and the output panel are the same in Simple, but the output tab is Advanced only.
  */
 test.use({ mode: 'advanced' });
-
-const HALF_ADDER = `library ieee;
-use ieee.std_logic_1164.all;
-
-entity half_adder is
-  port (a, b : in std_logic; s, c : out std_logic);
-end entity;
-
-architecture rtl of half_adder is
-begin
-  s <= a xor b;
-  c <= a and b;
-end architecture;
-`;
-
-async function newEditor(page: import('@playwright/test').Page, prefix: string) {
-  const projects = new ProjectsPage(page);
-  const name = unique(prefix);
-  await projects.createProject(name);
-  await projects.openProject(name);
-  const editor = new EditorPage(page);
-  await editor.waitForReady();
-  await editor.openDockTab('Files');
-  return { name, editor, monaco: new Monaco(page) };
-}
-
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 test('⌘S saves the open file and the text survives a reload', async ({ page }) => {
   const { editor, monaco } = await newEditor(page, 'c3-save');
@@ -118,25 +88,13 @@ test('a file moves into a folder from its ⋯ menu', async ({ page }) => {
   await expect(row, 'the file should now be inside «docs» (indented one level)').toHaveAttribute('style', /padding-inline-start:\s*1rem/);
 });
 
-/** A project with the half adder saved in `ha.vhdl`, an FPGA and the editor focused. */
-async function halfAdderReady(page: import('@playwright/test').Page, prefix: string) {
-  const ctx = await newEditor(page, prefix);
-  const file = await ctx.editor.files.createFile('ha', 'vhdl');
-  await ctx.editor.files.openFile(file);
-  await ctx.monaco.waitForReady();
-  await ctx.monaco.setValue(HALF_ADDER);
-  await ctx.monaco.saveWithShortcut();
-  await new RunBar(page).pickFirstFpga();
-  return { ...ctx, output: new OutputPanel(page) };
-}
-
 /**
  * Writes `line` as line 11 (the `c <=` assignment), saves, presses ⌘B and returns the first error of the
  * Problems tab (its text and where). The Output tab is not read: there «Revisar sintaxis» can say
  * «Build succeeded» with an error in Problems (ProgramBuilder.BuildAsync is true unless the load throws);
- * whether that is intended is asked to the user (plan UI2-C, «Ajustes»).
+ * the user decided on 2026-12-11 that it must fail (M6, its own test below).
  */
-async function checkWithLine11(ctx: Awaited<ReturnType<typeof halfAdderReady>>, page: import('@playwright/test').Page, line: string) {
+async function checkWithLine11(ctx: EditorCtx, page: import('@playwright/test').Page, line: string) {
   await ctx.monaco.setValue(HALF_ADDER.replace('  c <= a and b;', line));
   await ctx.monaco.saveWithShortcut();
   await ctx.monaco.focusEditor();
@@ -149,16 +107,12 @@ async function checkWithLine11(ctx: Awaited<ReturnType<typeof halfAdderReady>>, 
 }
 
 test('⌘B checks the syntax and F5 simulates; a syntax error points at its line', async ({ page }) => {
-  const ctx = await halfAdderReady(page, 'c3-keys');
+  const ctx = await designReady(page, 'c3-keys');
   await ctx.monaco.focusEditor();
   await page.keyboard.press(`${mod}+KeyB`);
   await ctx.editor.openDockTab('Output');
   await ctx.output.waitForSuccess();
-
-  await ctx.monaco.focusEditor();
-  await page.keyboard.press('F5');
-  await ctx.editor.openDockTab('Waveforms');
-  await expect(page.locator('[data-testid="wave-label"][title="s"]'), 'after F5 the waves should list the ports').toBeVisible({ timeout: 60_000 });
+  await simulate(page, ctx, 's');
 
   // An operand with no operator: Kmila and GHDL both refuse it (11:10).
   const { error, text } = await checkWithLine11(ctx, page, '  c <= a nand2 b;');
@@ -174,7 +128,7 @@ test('an incomplete expression is a syntax error at its line', async ({ page }) 
   // Engine fault, queued as M5 in Documentacion/handoffs/planes/PENDIENTES_MOTOR_desde_la_UI.md: `c <= a and ;`
   // passes the check (GHDL: 11:14 primary expression expected). Remove test.fail() when M5 is done.
   test.fail(true, 'M5 (PENDIENTES_MOTOR_desde_la_UI.md): an incomplete expression passes the syntax check');
-  const ctx = await halfAdderReady(page, 'c3-m5');
+  const ctx = await designReady(page, 'c3-m5');
   const { text } = await checkWithLine11(ctx, page, '  c <= a and ;');
   expect(text, `the error should point at line 11: «${text}»`).toMatch(/ha\.vhdl?.*\b11\b/);
 });
@@ -184,7 +138,7 @@ test('⌘B reports a failed check when Problems has errors', async ({ page }) =>
   // 2026-12-11 that a syntax check with errors fails (rule 26: validations reject like GHDL; a run stays
   // permissive). Today ProgramBuilder.BuildAsync is true unless the load throws. Remove test.fail() when M6 is done.
   test.fail(true, 'M6 (PENDIENTES_MOTOR_desde_la_UI.md): «Revisar sintaxis» says it succeeded with an error in Problems');
-  const ctx = await halfAdderReady(page, 'c3-m6');
+  const ctx = await designReady(page, 'c3-m6');
   await checkWithLine11(ctx, page, '  c <= a nand2 b;');
   await ctx.editor.openDockTab('Output');
   await expect(ctx.output.rows.last(), 'with an error in Problems the check should end as a failure in Output')
