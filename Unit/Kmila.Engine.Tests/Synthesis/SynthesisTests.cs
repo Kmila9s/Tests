@@ -79,6 +79,42 @@ public class SynthesisTests
         Has(n, CellKind.DFF, 1, "the register of c");
     }
 
+    [Theory]
+    [InlineData("variable r : bit_vector(a'range);", "a'range")]
+    [InlineData("variable r : bit_vector(a'length - 1 downto 0);", "a'length - 1 downto 0")]
+    public void A_local_ranged_at_each_call_takes_the_width_of_the_call(string declaration, string range)
+    {
+        // L3 (v3.2.7): r was synthesized at the width its declaration had when it was read (8): r(8) was lost.
+        var n = Ports("x : in bit_vector(8 downto 0); y : out bit_vector(8 downto 0)", "y <= copy(x);",
+            $"function copy(a : bit_vector) return bit_vector is {declaration} begin for i in a'range loop r(i) := a(i); end loop; return r; end function;");
+        var narrow = n.Cells.Where(c => c.Kind == CellKind.BUF && c.Attrs?.GetValueOrDefault("Op") == "insert")
+            .Select(c => n.Nets.Single(x => x.Id == c.Outputs[0].NetId)).Where(x => x.Width != 9).ToList();
+        Assert.True(narrow.Count == 0,
+            $"r ({range}) of a 9-bit actual: every insert into r must be 9 bits wide; {string.Join(", ", narrow.Select(x => $"{x.Name} is {x.Width}"))}.\n{SynthFixture.Describe(n)}");
+    }
+
+    [Fact]
+    public void A_local_initialized_from_a_formal_starts_with_its_value()
+    {
+        // L3 (v3.2.7): `variable t : integer := v;` was a placeholder object in the netlist, not v.
+        var n = Ports("x : in integer range 0 to 15; y : out std_logic", "y <= odd(x);",
+            "function odd(v : integer) return std_logic is variable t : integer := v; begin if t mod 2 = 1 then return '1'; end if; return '0'; end function;");
+        var bogus = n.Nets.Where(x => x.ConstValue is { } k && !k.All(ch => ch is '0' or '1')).Select(x => $"{x.Name}={x.ConstValue}").ToList();
+        Assert.True(bogus.Count == 0, $"odd(x) with t := v: no constant that is not bits may stand for t; found {string.Join(", ", bogus)}.\n{SynthFixture.Describe(n)}");
+        None(n, CellKind.BLACKBOX_PROCESS, "y <= odd(x)");
+    }
+
+    [Fact]
+    public void A_table_of_integers_with_negative_entries_is_a_constant()
+    {
+        // L3 (v3.2.7): `(16384, 15137, -6270)` (63_FFTProcessor's twiddle table) was an opaque net once the function's
+        // constant reached synthesis: -6270 is a negation, not a literal; it folds to its bits.
+        var n = Ports("k : in integer range 0 to 3; y : out integer range -32768 to 32767", "y <= cosine(k);",
+            "function cosine(i : integer) return integer is type t is array (0 to 3) of integer; constant c : t := (16384, 15137, -6270, 0); begin return c(i); end function;");
+        var opaque = n.Diagnostics.Where(d => d.Kind == "Aggregate").Select(d => d.Message).ToList();
+        Assert.True(opaque.Count == 0, $"cosine(k) with a constant table of integers: no aggregate drawn opaque; found {string.Join(" | ", opaque)}.\n{SynthFixture.Describe(n)}");
+    }
+
     [Fact]
     public void An_and_or_expression_keeps_its_precedence()
     {

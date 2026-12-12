@@ -29,6 +29,56 @@ public class LutGoldenTests
             $"Fixtures/Synthesis/Yosys/{file} ({top}, {what}): yosys synth_ice40 maps {yosys} SB_LUT4 (CI job 3675), Kmila estimates {luts.Total} ({luts})");
     }
 
+    /// <summary>
+    /// v3.2.7 L3: integer-counting idioms of the corpus (a full adder by counting ones, add_bv, to_bv), own designs. The
+    /// expected counts are yosys 0.33 (Ubuntu noble's, the CI's) <c>synth_ice40</c> of <c>ghdl synth --out=verilog</c>,
+    /// the pipeline of <c>lutcheck</c>, run on 2026-12-11. add_bv's result is <c>bit_vector(a'range)</c>: every bit
+    /// counts (it was synthesized at 8 bits); to_bv's <c>temp mod 2</c> is wiring and <c>temp / 2</c> of a sum of
+    /// zero-extended values a shift (its sign bit is 0 above the carry out).
+    /// </summary>
+    [Theory]
+    [InlineData("fulladd_int.vhdl", "fa", 5, "a full adder counting its ones in an integer (sum >= 2, sum mod 2)")]
+    [InlineData("add_bv4.vhdl", "addbv4", 13, "a 4-bit adder of bit_vector by counting ones, result(a'range)")]
+    [InlineData("add_bv16.vhdl", "addbv16", 73, "a 16-bit adder of bit_vector by counting ones, result(a'range)")]
+    [InlineData("to_bv_sum.vhdl", "tobv", 8, "to_bv(to_int(a) + to_int(b), 8): mod 2 and / 2 of a non-negative sum")]
+    public void Integer_counting_idioms_on_ice40_match_yosys(string file, string top, int yosys, string what)
+    {
+        var luts = Luts(file, top, FabricProfile.Ice40Hx);
+        Assert.True(luts.Total == yosys,
+            $"Fixtures/Synthesis/Yosys/{file} ({top}, {what}): yosys 0.33 synth_ice40 maps {yosys} SB_LUT4, Kmila estimates {luts.Total} ({luts})");
+    }
+
+    [Fact]
+    public void Identical_cells_are_counted_once_as_yosys_opt_merge()
+    {
+        // L3 (v3.2.7): the same sum written twice is one circuit after yosys's opt_merge.
+        int Count(string body)
+        {
+            var unit = EngineFixture.AnalyzeSource(EngineFixture.EntityT("a, b : in unsigned(7 downto 0); y1, y2 : out unsigned(7 downto 0)", body));
+            unit.ThrowIfFailed();
+            return ResourceEstimator.LutsOf(Synthesizer.Synthesize(unit.IrOf(unit.Entities.Single(x => x.Name == "t"))), FabricProfile.Ice40Hx).Total;
+        }
+        int twice = Count("y1 <= a + b; y2 <= a + b;"), once = Count("y1 <= a + b; y2 <= y1;");
+        Assert.True(twice == once, $"y1 <= a + b; y2 <= a + b must cost what one sum costs ({once} LUTs, y2 <= y1); Kmila estimates {twice}");
+    }
+
+    [Fact]
+    public void A_signed_halving_is_an_adder_and_a_floor_mod_is_wiring()
+    {
+        // L3 (v3.2.7): GHDL emits x mod 2 as x's bit 0 whatever x's sign (VHDL's mod takes the divisor's sign), and
+        // x / 2 of a signed x as an sdiv, which yosys keeps as an increment by the sign.
+        LutEstimate Of(string body)
+        {
+            var unit = EngineFixture.AnalyzeSource(EngineFixture.EntityT("x : in integer range -128 to 127; y : out std_logic", body));
+            unit.ThrowIfFailed();
+            return ResourceEstimator.LutsOf(Synthesizer.Synthesize(unit.IrOf(unit.Entities.Single(e => e.Name == "t"))), FabricProfile.Ice40Hx);
+        }
+        var mod = Of("y <= '1' when x mod 2 = 1 else '0';");
+        var div = Of("y <= '1' when (x / 2) mod 2 = 1 else '0';");
+        Assert.True(mod.Total == 0, $"y <= '1' when x mod 2 = 1 on x : integer range -128 to 127 is x's bit 0 (no LUT); Kmila estimates {mod.Total} ({mod})");
+        Assert.True(div.Total > 0, $"(x / 2) mod 2 on a signed x rounds toward zero: an increment by the sign, not wiring; Kmila estimates {div.Total} ({div})");
+    }
+
     [Fact]
     public void A_ram_with_registered_reads_is_block_ram_without_luts_for_its_array()
     {
