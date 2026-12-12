@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-user-function-hides-predefined",
+  "title": "A rotate_right declared by the design hides the predefined one",
+  "sourceUrl": "Interpreter/vhdl_projects/cat1_digital_logic/05_PriorityArbiter.vhdl (ProgrammablePriorityArbiter declares its own rotate_right)",
+  "license": "project",
+  "fetchedAt": "2026-12-11",
+  "problemDescription": "A call to rotate_right resolved to the predefined function whenever its name was a predefined one, even when the design declares a rotate_right with a body for those arguments: Kmila ran the predefined rotation instead of the body. A declared overload that accepts the arguments wins; the predefined one stays for the rest (unsigned here). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 5
+}

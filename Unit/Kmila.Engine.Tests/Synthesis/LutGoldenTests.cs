@@ -119,6 +119,23 @@ public class LutGoldenTests
             + $"Kmila's copy for the estimate has {Describe(mapped)}");
     }
 
+    /// <summary>
+    /// v3.2.7 L5: a shift by an amount known only while running is a logarithmic shifter, as yosys's techmap draws $shl:
+    /// one stage of 2:1 multiplexers per amount bit, shared by every result bit. yosys 0.33 synth_ice40 maps shl16 to 55
+    /// SB_LUT4 (2026-12-11). Kmila's estimate is held to lutcheck's tolerance (max(4, yosys / 2)); a multiplexer per result
+    /// bit over all the bits it can come from, the estimate before L5, gave 95.
+    /// </summary>
+    [Fact]
+    public void A_variable_shift_is_a_logarithmic_shifter_as_yosys_maps_it()
+    {
+        const int yosys = 55, perBitMuxes = 95;
+        var luts = Luts("shl16.vhdl", "shl16", FabricProfile.Ice40Hx);
+        int tolerance = Math.Max(4, yosys / 2);
+        Assert.True(Math.Abs(luts.Total - yosys) <= tolerance && luts.Total < perBitMuxes,
+            $"Fixtures/Synthesis/Yosys/shl16.vhdl (shift_left(x, to_integer(n)), 16 bits by 4): yosys 0.33 maps {yosys} SB_LUT4 (tolerance ±{tolerance}), "
+            + $"a multiplexer per result bit costs {perBitMuxes}; Kmila estimates {luts.Total} ({luts})");
+    }
+
     [Fact]
     public void A_ram_with_registered_reads_is_block_ram_without_luts_for_its_array()
     {
