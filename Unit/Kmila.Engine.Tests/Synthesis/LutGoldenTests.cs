@@ -141,6 +141,24 @@ public class LutGoldenTests
             + $"a multiplexer per result bit costs {perBitMuxes}; Kmila estimates {luts.Total} ({luts})");
     }
 
+    /// <summary>
+    /// v3.2.7 L5: yosys flattens before mapping, so a full adder of two half adders packs into two LUTs. Kmila maps the
+    /// flat netlist (<see cref="NetlistFlattener"/>); the outputs into parts of the carry vector (<c>co =&gt; c(i + 1)</c>)
+    /// drive it as an assignment does. yosys 0.33 maps 9 SB_LUT4 (2026-12-11); added instance by instance it was 21.
+    /// </summary>
+    [Fact]
+    public void A_hierarchy_is_mapped_flat_as_yosys_flattens_it()
+    {
+        const int yosys = 9, byInstance = 21;
+        var (unit, entity) = SynthFixture.Unit(Path.Combine("Yosys", "rca4_hier.vhdl"), "rca4_hier");
+        var hierarchy = Kmila.Frontend.DesignHierarchy.Of(Kmila.Frontend.Frontends.For(Kmila.Frontend.HdlLanguages.Vhdl), unit, FabricProfile.Ice40Hx);
+        var usage = hierarchy.HierarchicalOf(unit.IrOf(entity));
+        int tolerance = Math.Max(4, yosys / 2);
+        Assert.True(Math.Abs(usage.LUTs - yosys) <= tolerance && usage.LUTs < byInstance,
+            $"Fixtures/Synthesis/Yosys/rca4_hier.vhdl (4 full adders of half adders in a for generate): yosys 0.33 maps {yosys} SB_LUT4 "
+            + $"(tolerance ±{tolerance}); added instance by instance it is {byInstance}; Kmila estimates {usage.LUTs} LUTs");
+    }
+
     [Fact]
     public void A_ram_with_registered_reads_is_block_ram_without_luts_for_its_array()
     {
