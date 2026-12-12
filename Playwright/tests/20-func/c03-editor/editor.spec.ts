@@ -178,3 +178,15 @@ test('an incomplete expression is a syntax error at its line', async ({ page }) 
   const { text } = await checkWithLine11(ctx, page, '  c <= a and ;');
   expect(text, `the error should point at line 11: «${text}»`).toMatch(/ha\.vhdl?.*\b11\b/);
 });
+
+test('⌘B reports a failed check when Problems has errors', async ({ page }) => {
+  // Engine fault, queued as M6 in Documentacion/handoffs/planes/PENDIENTES_MOTOR_desde_la_UI.md. The user decided on
+  // 2026-12-11 that a syntax check with errors fails (rule 26: validations reject like GHDL; a run stays
+  // permissive). Today ProgramBuilder.BuildAsync is true unless the load throws. Remove test.fail() when M6 is done.
+  test.fail(true, 'M6 (PENDIENTES_MOTOR_desde_la_UI.md): «Revisar sintaxis» says it succeeded with an error in Problems');
+  const ctx = await halfAdderReady(page, 'c3-m6');
+  await checkWithLine11(ctx, page, '  c <= a nand2 b;');
+  await ctx.editor.openDockTab('Output');
+  await expect(ctx.output.rows.last(), 'with an error in Problems the check should end as a failure in Output')
+    .toHaveClass(/output-row--danger/, { timeout: 10_000 });
+});

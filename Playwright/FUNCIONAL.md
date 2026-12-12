@@ -31,6 +31,7 @@ KEEP_FUNC_HOME=1 zsh run-func.sh                               # conservar datos
 | Prueba | Entrada | Qué espera |
 |---|---|---|
 | `c03-editor` «an incomplete expression is a syntax error at its line» | M5 en `PENDIENTES_MOTOR_desde_la_UI.md` | `c <= a and ;` da un error en la línea 11, como GHDL (11:14) |
+| `c03-editor` «⌘B reports a failed check when Problems has errors» | M6 | con un error en Problemas, ⌘B termina en Salida como fallo (decisión del usuario del 2026-12-11; correr sigue permisivo) |
 
 Cuando la entrada quede hecha, la prueba empieza a «pasar inesperadamente» y la UI le quita el `test.fail()`.
 
