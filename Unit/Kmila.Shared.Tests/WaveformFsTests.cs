@@ -139,8 +139,9 @@ public class WaveformFsTests
             Signals = [new WaveformSignal { Name = "q", Transitions = [WaveformTransition.AtFs(0, 0, null), WaveformTransition.AtFs(FsPerNs + 3 * FsPerPs, 1, null)] }],
         };
         string json = data.ToJson();
-        Assert.True(json.Contains("\"TimeFs\":1003000", StringComparison.Ordinal) && !json.Contains("TimeNs", StringComparison.Ordinal),
-            $"the JSON should write TimeFs (1003000 for 1.003 ns) and no TimeNs; got {json}");
+        // Since 2026-12-12 (rule 36, decision of the user) TimeNs is written too, for the versions that read only it.
+        Assert.True(json.Contains("\"TimeFs\":1003000,\"TimeNs\":1,", StringComparison.Ordinal),
+            $"the JSON should write TimeFs (1003000 for 1.003 ns) and the TimeNs that holds it (1); got {json}");
         var back = WaveformData.FromJson(json)!.Signals.Single();
         Assert.True(back.Transitions.SequenceEqual(data.Signals[0].Transitions),
             $"a run should come back from its JSON with the same instants; wrote {Times(data.Signals[0])}, read {Times(back)}");
