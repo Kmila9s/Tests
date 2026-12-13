@@ -28,6 +28,19 @@ const EXPECTED = [
     message: /The saved workbench arrangement \(kmila-workbench\) was not used/,
     why: 'c06-mesa «a broken saved arrangement…» saves invalid JSON on purpose and checks that it is reported',
   },
+  // Both entries come from one event: a test's page closes while BlazorBootstrap disposes a Modal, whose
+  // DisposeAsyncCore calls JS after the circuit is gone (TaskCanceledException inside the library). The App does
+  // not reach that code; seen once in four c08 runs (UI2-D, handoff «Pendientes»).
+  {
+    category: 'Microsoft.AspNetCore.Components.Server.Circuits.RemoteRenderer',
+    message: /A task was canceled\.[\s\S]*BlazorBootstrap\.Modal\.DisposeAsyncCore/,
+    why: 'BlazorBootstrap Modal disposed after the page closed (library code, not the App)',
+  },
+  {
+    category: 'Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost',
+    message: /A task was canceled\.[\s\S]*BlazorBootstrap\.Modal\.DisposeAsyncCore/,
+    why: 'the same disposal, reported by the circuit that was closing',
+  },
 ];
 
 const file = process.argv[2];
