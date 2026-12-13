@@ -11,28 +11,41 @@ include:
 
 stages:
     - test
+    - e2e
     - merge
     - release
 
 variables:
     GIT_DEPTH: "20"
 
-before_script:
+# Siblings: every repo the test projects reference, at the layout the ProjectReference paths expect
+# (../<repo>, and the App kmila-9s/Kmila at ../App/Kmila). On a work branch (any name that is not
+# vX.Y.Z nor main, e.g. ui2-b) each sibling is cloned at the SAME branch when it has one, else at its
+# default branch, so a branch of Tests is checked against the matching branch of the App. Version
+# branches and main keep cloning the default branches (the release order pushes the siblings first).
+.clone-siblings: &clone-siblings
+    - |
+      clone_sibling() {   # clone_sibling <repo> <dir>
+        url="http://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}:8083/${CI_PROJECT_NAMESPACE}/$1.git"
+        ref=""
+        case "${CI_COMMIT_BRANCH:-}" in
+          ""|"$CI_DEFAULT_BRANCH") ;;
+          v[0-9]*.[0-9]*.[0-9]*) ;;
+          *) git ls-remote --exit-code --heads "$url" "$CI_COMMIT_BRANCH" > /dev/null 2>&1 && ref="$CI_COMMIT_BRANCH" ;;
+        esac
+        rm -rf "$2"
+        git clone -q --depth 20 ${ref:+--branch "$ref"} "$url" "$2" || { echo "cannot clone $1 (${ref:-default branch}) into $2"; return 1; }
+        echo "$1 -> $2 at ${ref:-its default branch} ($(git -C "$2" rev-parse --short HEAD))"
+      }
     # Clean any stale sibling checkout a previous job left on the runner —
     # otherwise an out-of-date copy is reused and breaks the build (CS1061).
-    - rm -rf ../Parser ../LibraryCompiler ../Interpreter ../TimeMachine ../Debugger ../App
-    # Clone every repo the Kmila.Shared test project references, at the layout
-    # the ProjectReference paths expect: siblings at ../<repo>, and the App
-    # (kmila-9s/Kmila) at ../App/Kmila so ../../../App/Kmila/Kmila.Shared resolves.
     # Dependency order: Parser + LibraryCompiler first (needed by Interpreter),
     # then Interpreter, TimeMachine, Debugger, and finally the App.
-    - git clone --depth 20 "http://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}:8083/${CI_PROJECT_NAMESPACE}/Parser.git" ../Parser
-    - git clone --depth 20 "http://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}:8083/${CI_PROJECT_NAMESPACE}/LibraryCompiler.git" ../LibraryCompiler
-    - git clone --depth 20 "http://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}:8083/${CI_PROJECT_NAMESPACE}/Interpreter.git" ../Interpreter
-    - git clone --depth 20 "http://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}:8083/${CI_PROJECT_NAMESPACE}/TimeMachine.git" ../TimeMachine
-    - git clone --depth 20 "http://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}:8083/${CI_PROJECT_NAMESPACE}/Debugger.git" ../Debugger
-    - mkdir -p ../App
-    - git clone --depth 20 "http://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}:8083/${CI_PROJECT_NAMESPACE}/Kmila.git" ../App/Kmila
+    - rm -rf ../Parser ../LibraryCompiler ../Interpreter ../TimeMachine ../Debugger ../App
+    - for r in Parser LibraryCompiler Interpreter TimeMachine Debugger; do clone_sibling "$r" "../$r"; done
+    - mkdir -p ../App && clone_sibling Kmila ../App/Kmila
+
+before_script: *clone-siblings
 
 unit-tests:
     stage: test
@@ -43,3 +56,57 @@ unit-tests:
         # so no MAUI workloads are needed on the runner.
         - dotnet test Unit/Kmila.Shared.Tests/Kmila.Shared.Tests.csproj -c Release -f net10.0 -p:TargetFrameworks=net10.0
         - dotnet test Unit/Kmila.Engine.Tests/Kmila.Engine.Tests.csproj -c Release -f net10.0 -p:TargetFrameworks=net10.0
+
+# =====================================================================
+# UI2 · the functional and integration suite (Playwright, tests/20-func) — the UI's gate — on the
+# homelab (2026-12-13, by the user's decision: the Mac has little disk). A fresh Kmila.Web on :5301
+# with an empty HOME (run-func.sh), Chromium from the Playwright image, the App and its CLI built
+# here in Release. It runs on the `kmila-e2e` runner of the homelab (one job at a time, memory
+# capped so the other services keep theirs); slower than the Mac, so a long timeout.
+# The HTML report, the instance's log and the test-id coverage are kept as artifacts.
+# =====================================================================
+func-suite:
+    stage: e2e
+    image: mcr.microsoft.com/playwright:v1.60.0-noble
+    tags: [kmila-e2e]
+    timeout: 3h
+    rules:
+        - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
+    variables:
+        DOTNET_ROOT: "$CI_PROJECT_DIR/.dotnet"
+        DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        DOTNET_NOLOGO: "1"
+        NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget"
+        TMPDIR: "$CI_PROJECT_DIR/.tmp"
+        KMILA_FUNC_REPORT: "$CI_PROJECT_DIR/Playwright/playwright-report/func"
+    cache:
+        key: "func-suite-dotnet10-pw1.60"
+        paths:
+            - .dotnet/
+            - .nuget/
+    before_script:
+        - mkdir -p "$TMPDIR"
+        - apt-get update -qq && apt-get install -y -qq --no-install-recommends zsh git curl ca-certificates > /dev/null
+        - |
+          if [ ! -x "$DOTNET_ROOT/dotnet" ]; then
+            echo "Installing the .NET 10 SDK (cache miss)"
+            curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+            bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$DOTNET_ROOT" > /dev/null
+          fi
+        - export PATH="$DOTNET_ROOT:$PATH"
+        - dotnet --version
+        - *clone-siblings
+    script:
+        - cd ../App/Kmila
+        - dotnet build Kmila.Web/Kmila.Web.csproj -c Release -f net10.0 -p:TargetFrameworks=net10.0
+        - dotnet build Kmila.CLI/Kmila.CLI.csproj -c Release -f net10.0 -p:TargetFrameworks=net10.0
+        - cd "$CI_PROJECT_DIR/Playwright"
+        - npm ci --no-audit --no-fund
+        - zsh run-func.sh
+    artifacts:
+        when: always
+        expire_in: 2 weeks
+        paths:
+            - Playwright/playwright-report/func/
+            - Playwright/test-results/func/
+            - .tmp/kmila-pw-func-*/kmila-web.log
