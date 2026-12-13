@@ -17,21 +17,24 @@ one with its own toolchain as described below.
 
 ## Playwright — E2E browser tests
 
-The largest suite: **83 `*.spec.ts` files** (as of 2026-10-18) under
+The largest suite: **30 `*.spec.ts` files** (as of 2026-12-13) under
 `Playwright/tests/**`, driving `Kmila.Web` in a real Chromium browser via
 `@playwright/test`.
 
 Tests are grouped into numbered scenario folders, for example:
 
 - `00-smoke/` — basic smoke checks
-- `01-chrome/` — topbar / burger / breadcrumbs chrome
 - `02-projects/`, `03-editor/`, `04-diagrams/`, `05-compare/` — core editor and
   project flows
 - `06-lessons/`, `07-practice/` — lessons and practice modality
-- `08-settings/`, `09-bundles/`, `10-logs/`, `10-tooltips/` — settings and
-  supporting UI
-- `11-visual/` — visual / canvas rendering and firmware-view regressions (~20 specs)
-- `99-audit/` — broad audit sweeps (~47 specs)
+- `08-settings/`, `09-bundles/`, `10-logs/` — settings and supporting UI
+- `12-ui1/`, `13-ui2/`, `14-ui2b/` — the redesigned UI (UI1, UI2)
+- `20-func/` — the functional and integration suite, run by `run-func.sh` (see `FUNCIONAL.md`)
+
+Specs of the UI retired by UI1 and UI2 (`01-chrome`, `10-tooltips`, `11-visual`, `99-audit` and
+`04-diagrams/schematic-export.spec.ts`) were moved to `Playwright/archivo/` on 2026-12-13 (user decision):
+they are kept in git but outside `testDir`, so no run picks them up. `FUNCIONAL.md` says which test covers
+what each one checked.
 
 Supporting infrastructure lives alongside the specs:
 

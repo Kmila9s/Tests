@@ -50,9 +50,9 @@ Lo que la suite no cubre, con su motivo:
 - **Inicio de sesión real de GitHub y control de versiones remoto:** no hay un IdP de prueba.
 - **Lo que abre ventanas externas** (encuesta, enlaces): solo se verifica la URL que se pide.
 
-## Specs viejos que no se tocan (decisión 3 del 2026-12-11)
+## Specs viejos, archivados (decisión 3 del 2026-12-11; archivados por decisión del usuario el 2026-12-13)
 
-Están fuera del conjunto acordado de 93 porque quedaron obsoletos con UI1 y UI2. No se borran ni se editan (regla 1). Esta tabla dice qué prueba de la suite cubre hoy lo que verificaban.
+Están fuera del conjunto acordado porque quedaron obsoletos con UI1 y UI2. Desde el 2026-12-13 viven en `archivo/`, con la misma ruta relativa que tenían en `tests/`: siguen en git, sin editarse, pero fuera de `testDir`, así que ninguna corrida los toma. Esta tabla dice qué prueba de la suite cubre hoy lo que verificaban.
 
 | Spec viejo | Qué verificaba | Lo cubre ahora |
 |---|---|---|
