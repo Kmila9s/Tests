@@ -44,7 +44,6 @@ public class MixedLanguageTests
         public ParsedUnit? SpecializeUnit(Interpreter.Services.DesignContext load, string source, string unit, IReadOnlyDictionary<string, string> generics, CancellationToken ct = default) =>
             _vhdl.SpecializeUnit(load, source, unit, generics, ct);
         public string? ElaborateSource(IReadOnlyList<string> files, string entry) => _vhdl.ElaborateSource(files, entry);
-        public string? ElaborateSource(Interpreter.Services.DesignContext load, IReadOnlyList<string> files, string entry) => _vhdl.ElaborateSource(load, files, entry);
         public ParsedUnit? Flatten(DesignResult design, string top, CancellationToken ct = default) => _vhdl.Flatten(design, top, ct);
         public Interpreter.Ir.IrValue ParseValue(Interpreter.Ir.IrSignal signal, Interpreter.Ir.IrPath? part, string text) => _vhdl.ParseValue(signal, part, text);
         public Interpreter.Ir.IrPortRef? ResolvePort(Interpreter.Ir.IrDesign design, string path) => _vhdl.ResolvePort(design, path);
