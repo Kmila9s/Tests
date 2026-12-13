@@ -18,7 +18,7 @@ public class SelectedAssignmentTests
     }
 
     private static SelectedAssignment BuildAssignment(string selector, string target,
-        HashSet<Variable> vars, params (string value, string[] whens)[] branches)
+        Interpreter.Services.AnalysisScope vars, params (string value, string[] whens)[] branches)
     {
         var a = new SelectedAssignment(vars, selector, target);
         foreach (var (value, whens) in branches)
@@ -40,13 +40,13 @@ public class SelectedAssignmentTests
         // sel = "0001" (bit-string 4-wide) — used to miss `when 1`.
         var sel = Sig("sel", "0001", 4);
         var y = Sig("y", "0000", 4);
-        var vars = new HashSet<Variable> { sel, y };
+        var vars = new Interpreter.Services.AnalysisScope(new Interpreter.Services.DesignContext(), [sel, y]);   // a load of its own (v3.2.7 C3)
         var a = BuildAssignment("sel", "y", vars,
             ("\"1111\"", new[] { "0" }),
             ("\"0001\"", new[] { "1" }),
             ("\"0000\"", new[] { "others" }));
 
-        new Interpreter.Ir.IrAssign(a).Run(scheduler: null);
+        new Interpreter.Ir.IrAssign(a).Run(Interpreter.Ir.Values.EvalContext.Elaboration(vars.Design), scheduler: null);
 
         // "1" branch should have matched sel="0001" (both = 1).
         Assert.Equal("0001", y.Value);
@@ -60,12 +60,12 @@ public class SelectedAssignmentTests
         // type error in VHDL; v3.1.6 reads "0111" as a vector, never as decimal or bits by guess).
         var sel = Sig("sel", "0111", 4);
         var y = Sig("y", "0000", 4);
-        var vars = new HashSet<Variable> { sel, y };
+        var vars = new Interpreter.Services.AnalysisScope(new Interpreter.Services.DesignContext(), [sel, y]);   // a load of its own (v3.2.7 C3)
         var a = BuildAssignment("sel", "y", vars,
             ("\"1010\"", new[] { "\"0000\"", "\"0001\"", "\"0111\"" }),
             ("\"0000\"", new[] { "others" }));
 
-        new Interpreter.Ir.IrAssign(a).Run(scheduler: null);
+        new Interpreter.Ir.IrAssign(a).Run(Interpreter.Ir.Values.EvalContext.Elaboration(vars.Design), scheduler: null);
 
         Assert.Equal("1010", y.Value);
     }
@@ -75,12 +75,12 @@ public class SelectedAssignmentTests
     {
         var sel = Sig("sel", "1111", 4);   // = 15
         var y = Sig("y", "0000", 4);
-        var vars = new HashSet<Variable> { sel, y };
+        var vars = new Interpreter.Services.AnalysisScope(new Interpreter.Services.DesignContext(), [sel, y]);   // a load of its own (v3.2.7 C3)
         var a = BuildAssignment("sel", "y", vars,
             ("\"1010\"", new[] { "0", "1", "7" }),
             ("\"0011\"", new[] { "others" }));
 
-        new Interpreter.Ir.IrAssign(a).Run(scheduler: null);
+        new Interpreter.Ir.IrAssign(a).Run(Interpreter.Ir.Values.EvalContext.Elaboration(vars.Design), scheduler: null);
 
         Assert.Equal("0011", y.Value);
     }
@@ -91,12 +91,12 @@ public class SelectedAssignmentTests
         // Original path — both sides are bit-strings — must still work.
         var sel = Sig("sel", "01", 2);
         var y = Sig("y", "0", 1);
-        var vars = new HashSet<Variable> { sel, y };
+        var vars = new Interpreter.Services.AnalysisScope(new Interpreter.Services.DesignContext(), [sel, y]);   // a load of its own (v3.2.7 C3)
         var a = BuildAssignment("sel", "y", vars,
             ("'1'", new[] { "\"01\"" }),
             ("'0'", new[] { "others" }));
 
-        new Interpreter.Ir.IrAssign(a).Run(scheduler: null);
+        new Interpreter.Ir.IrAssign(a).Run(Interpreter.Ir.Values.EvalContext.Elaboration(vars.Design), scheduler: null);
 
         Assert.Equal("1", y.Value);
     }

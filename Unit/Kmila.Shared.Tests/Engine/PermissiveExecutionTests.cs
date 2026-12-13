@@ -128,6 +128,35 @@ public class PermissiveExecutionTests
             $"the strict validator must report it as an error, got {notice.AsValidated().Severity}");
     }
 
+    // G151 (v3.2.7 C6): an `others` aggregate as a standard function's argument has no index range —
+    // GHDL 6.0.0: «8:15: 'others' choice not allowed for an aggregate in this context».
+    private const string OthersNoShape = """
+        library ieee;
+        use ieee.std_logic_1164.all;
+        use ieee.numeric_std.all;
+        entity a1 is end entity;
+        architecture sim of a1 is
+          signal y : unsigned(7 downto 0);
+        begin
+          y <= resize((others => '0'), 8);
+        end architecture;
+        """;
+
+    [Fact]
+    public void An_others_aggregate_without_an_index_range_loads_and_is_an_error_for_the_strict_validator()
+    {
+        var design = TestDesigns.Load(OthersNoShape, "a1");
+        Assert.True(design.Error is null, $"the design must load (rule 26), it failed: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("a1.vhdl")));
+        var notice = design.Unit.Diagnostics.SingleOrDefault(d => d.Code == "GHDL-OTHERS-NO-SHAPE");
+        Assert.True(notice is { GhdlRejects: true, Line: 8 },
+            $"expected one GHDL-OTHERS-NO-SHAPE notice at line 8 marked GhdlRejects (GHDL: 8:15); the unit has:\n{shown}");
+        Assert.True(notice!.Message.Contains("LRM 9.3.3.3", StringComparison.Ordinal) && notice.Message.Contains("qualified aggregate", StringComparison.Ordinal),
+            $"the notice must give the rule and what to write instead: {notice.Message}");
+        Assert.True(notice.AsValidated().Severity == DiagnosticSeverity.Error,
+            $"the strict validator must report it as an error, got {notice.AsValidated().Severity}");
+    }
+
     [Fact]
     public async Task Others_as_a_primary_drives_U_on_every_bit()
     {
@@ -168,5 +197,62 @@ public class PermissiveExecutionTests
         Assert.True(notice.GhdlRejects && notice.Message.Contains("an identifier cannot finish with '_'", StringComparison.Ordinal)
                     && notice.AsValidated().Severity == DiagnosticSeverity.Error,
             $"the notice must quote GHDL and be an error for the strict validator: {notice.Message} ({notice.AsValidated().Severity})");
+    }
+
+    // v3.2.7 C8: a package's names used without a use clause. GHDL 6.0.0: «no declaration for "k"» (31:10) and «… "inc"».
+    private const string NotVisible = """
+        library ieee;
+        use ieee.std_logic_1164.all;
+        package nv_pkg is
+          constant K : integer := 5;
+          function inc (x : integer) return integer;
+        end package;
+        package body nv_pkg is
+          function inc (x : integer) return integer is
+          begin
+            return x + K;
+          end function;
+        end package body;
+        library ieee;
+        use ieee.std_logic_1164.all;
+        entity novis is
+        end entity;
+        architecture sim of novis is
+          signal a, b : integer := 0;
+        begin
+          process
+          begin
+            wait for 1 ns;
+            a <= K;
+            b <= inc(3);
+            wait;
+          end process;
+        end architecture;
+        """;
+
+    [Fact]
+    public async Task A_package_name_no_use_clause_makes_visible_runs_and_is_an_error_for_the_strict_validator()
+    {
+        var design = TestDesigns.Load(NotVisible, "novis");
+        Assert.True(design.Error is null, $"the design must load (rule 26), it failed: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("novis.vhdl")));
+        foreach (var (name, line) in new[] { ("K", 23), ("inc", 24) })
+        {
+            var notice = design.Unit.Diagnostics.SingleOrDefault(d => d.Code == "GHDL-NOT-VISIBLE" && d.Line == line);
+            Assert.True(notice is { GhdlRejects: true }, $"expected one GHDL-NOT-VISIBLE notice for \"{name}\" at line {line}; the unit has:\n{shown}");
+            Assert.True(notice!.Message.Contains($"no declaration for \"{name}\"", StringComparison.Ordinal)
+                        && notice.Message.Contains("use work.nv_pkg.all;", StringComparison.Ordinal),
+                $"the notice must quote GHDL and give the fix: {notice.Message}");
+            Assert.True(notice.AsValidated().Severity == DiagnosticSeverity.Error,
+                $"the strict validator must report it as an error, got {notice.AsValidated().Severity}");
+        }
+        var top = TestDesigns.LoadTop(NotVisible, "novis");
+        var config = StimulusBuilder.BuildConfig(top, [], totalNs: 5, systemClockMhz: 50);
+        using var runner = new SimulationRunner();
+        await runner.RunAsync(config);
+        Assert.True(runner.Error is null, $"the run must not fail (rule 26), it failed: {runner.Error}");
+        var vcd = runner.Engine!.History.ExportToVcd("novis");
+        Assert.True(vcd.Contains("b101 ", StringComparison.Ordinal) && vcd.Contains("b1000 ", StringComparison.Ordinal),
+            $"a must read K = 5 and b must read inc(3) = 8, as in the package that declares them; the VCD is:\n{vcd}");
     }
 }

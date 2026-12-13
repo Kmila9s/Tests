@@ -1,0 +1,31 @@
+$date
+  Fri Dec 11 19:47:10 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module numeric_bit $end
+$upscope $end
+$scope module urot $end
+$var reg 8 ! v[7:0] $end
+$var reg 8 " r1[7:0] $end
+$var reg 8 # r3[7:0] $end
+$var reg 8 $ u1[7:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b10010110 !
+b00000000 "
+b00000000 #
+b00000000 $
+#1000000
+b01101001 "
+b01101001 #
+b01001011 $

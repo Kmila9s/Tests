@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g142-nested-subprogram-scope",
+  "title": "G142: a subprogram nested in another is visible only inside it",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/g142_subprograma_anidado",
+  "license": "project",
+  "fetchedAt": "2026-12-11",
+  "problemDescription": "nest_pkg.scaled declares its own twice and gt, and bump a nested procedure step; outside them twice is the package's, gt the architecture's signal and step the architecture's procedure. Kmila v3.2.7 before C8 registered the nested ones as global: twice read 10*x everywhere and step was the nested one. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

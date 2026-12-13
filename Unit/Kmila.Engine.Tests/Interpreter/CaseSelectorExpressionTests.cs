@@ -165,7 +165,7 @@ end architecture behavioral;";
 
     private static async Task<HashSet<string>> RunAndCollectSegmentsAsync(string vhdl)
     {
-        var (entities, _) = Program.ProcessVhdlCode(vhdl);
+        var (entities, _) = Program.ProcessVhdlCode(new DesignContext(), vhdl);
         var entity = entities.FirstOrDefault(e => e.Architecture != null)
                      ?? throw new InvalidOperationException("No entity with architecture parsed");
 

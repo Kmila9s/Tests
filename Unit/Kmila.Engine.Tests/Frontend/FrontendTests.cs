@@ -125,16 +125,82 @@ public sealed class FrontendTests : IDisposable
     public void LoadDesign_starts_from_clean_registries()
     {
         Write("and2.vhd", AndGate);
-        // Dirty the process-global state the way a previous design would.
-        EntityRegistry.Instance.ScanFile(Write("other/leftover.vhd", AndGate.Replace("and2", "leftover")));
+        // Dirty the registries of the calling code the way a previous design would (v3.2.7 C3: the caller's own load).
+        var caller = new Interpreter.Services.DesignContext();
+        caller.Entities.ScanFile(Write("other/leftover.vhd", AndGate.Replace("and2", "leftover")));
         Directory.Delete(Path.Combine(_dir, "other"), recursive: true);
-        Assert.NotNull(EntityRegistry.Instance.GetEntity("leftover"));
+        Assert.NotNull(caller.Entities.GetEntity("leftover"));
 
         var first = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
-        Assert.Null(EntityRegistry.Instance.GetEntity("leftover"));
+        // v3.2.7 C1: the load has registries of its own (it no longer clears a global one).
+        Assert.True(first.Context.Entities.GetEntity("leftover") is null,
+            "the load must not see an entity left by earlier work (\"leftover\"): its registries start empty");
+        Assert.True(caller.Entities.GetEntity("leftover") is not null,
+            "a load must not clear the registries of the code that called it (\"leftover\" is gone from the caller's context)");
 
         var second = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
         Assert.Equal(first.Entities.Select(e => e.Name), second.Entities.Select(e => e.Name));
+    }
+
+    /// <summary>
+    /// PENDIENTES_MOTOR M6 (repro <c>handoffs/repros_ui/M6_nand2_revision_correcta.vhd</c>): a design whose check finds an
+    /// error loads and runs (execution is permissive), and <see cref="DesignResult.CheckErrors"/> gives that error, as
+    /// <c>kmila check</c> does (11:10, BROKEN-STATEMENT; GHDL rejects the file); a clean design has none.
+    /// </summary>
+    [Fact]
+    public void CheckErrors_lists_what_a_check_rejects_while_the_design_still_loads()
+    {
+        Write("half_adder.vhd", """
+            library ieee;
+            use ieee.std_logic_1164.all;
+
+            entity half_adder is
+              port (a, b : in std_logic; s, c : out std_logic);
+            end entity;
+
+            architecture rtl of half_adder is
+            begin
+              s <= a xor b;
+              c <= a nand2 b;
+            end architecture;
+            """);
+        var broken = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
+        Assert.True(broken.Error is null, $"the design must still load (execution is permissive); it failed with: {broken.Error?.Message}");
+        var errors = broken.CheckErrors;
+        Assert.True(errors.Count == 1 && errors[0].Line == 11 && errors[0].Code == "BROKEN-STATEMENT",
+            "half_adder.vhd line 11 `c <= a nand2 b;`: expected one check error at line 11 (BROKEN-STATEMENT, as kmila check gives it); got: "
+            + (errors.Count == 0 ? "none" : string.Join("; ", errors.Select(d => d.Format("half_adder.vhd")))));
+
+        File.Delete(Path.Combine(_dir, "half_adder.vhd"));
+        Write("and2.vhd", AndGate);
+        var clean = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
+        Assert.True(clean.CheckErrors.Count == 0,
+            "and2.vhd is valid VHDL (GHDL accepts it): expected no check errors; got: " + string.Join("; ", clean.CheckErrors.Select(d => d.Format("and2.vhd"))));
+    }
+
+    [Fact]
+    public void A_load_does_not_see_the_functions_of_the_previous_one()
+    {
+        // Before v3.2.7 C1 the registry was global and its Clear kept every function of the earlier design
+        // (RegisterFunction tagged it with a package): a later load still «knew» it.
+        Write("with_fn.vhd", """
+            entity with_fn is port (a : in bit; y : out bit); end entity;
+            architecture rtl of with_fn is
+              function leftover_fn (x : bit) return bit is begin return not x; end function;
+            begin
+              y <= leftover_fn(a);
+            end architecture;
+            """);
+        var first = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
+        first.ThrowIfFailed();
+        Assert.True(first.Context.Functions.IsKnown("leftover_fn"), "the load that declares leftover_fn must know it");
+        File.Delete(Path.Combine(_dir, "with_fn.vhd"));
+
+        Write("and2.vhd", AndGate);
+        var second = Frontends.For(HdlLanguages.Vhdl).LoadDesign(new DesignRequest { Root = _dir });
+        second.ThrowIfFailed();
+        Assert.True(!second.Context.Functions.IsKnown("leftover_fn"),
+            "a later load of other sources must not know leftover_fn, a function of the earlier design");
     }
 
     [Fact]
@@ -168,11 +234,9 @@ public sealed class FrontendTests : IDisposable
     public void A_registered_language_without_frontend_is_rejected()
     {
         var fake = new HdlLanguage("fakehdl", "FakeHDL", [".fk"], "//", "plaintext", true);
-        using (HdlLanguages.RegisterForTesting(fake))
-        {
-            Assert.Same(fake, HdlLanguages.FromPath("x.fk"));
-            Assert.Throws<NotSupportedException>(() => Frontends.For(fake));
-        }
+        var registry = HdlRegistry.Default.With(fake);
+        Assert.Same(fake, registry.FromPath("x.fk"));
+        Assert.Throws<NotSupportedException>(() => registry.For(fake));
         Assert.Null(HdlLanguages.FromPath("x.fk"));
     }
 

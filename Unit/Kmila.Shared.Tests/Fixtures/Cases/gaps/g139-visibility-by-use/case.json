@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g139-visibility-by-use",
+  "title": "G139: names resolved by use clause and by selected name",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v325/g139_visibilidad_por_use",
+  "license": "project",
+  "fetchedAt": "2026-12-11",
+  "problemDescription": "Two instances of one generic package (c4, c8) declare the same subtype word, constant MAX and function next_value. The unit uses work.c8.all and names c4's by selected name (work.c4.word, work.c4.next_value, work.c4.MAX); each body sees its own instance's STEP. Kmila v3.2.7 before C8 took c4's word for c8 and failed on work.c4.next_value(a) with «Stack empty». Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

@@ -1,0 +1,18 @@
+$date
+  Sun Dec  6 22:15:51 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module c4c_func_bounds $end
+$var integer 32 ! y $end
+$upscope $end
+$enddefinitions $end
+#0
+b10 !
+#1000000

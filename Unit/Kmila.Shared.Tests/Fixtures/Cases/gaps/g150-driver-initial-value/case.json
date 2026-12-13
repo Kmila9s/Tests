@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g150-driver-initial-value",
+  "title": "G150: a driver that has not assigned yet takes part in the resolution with the initial value",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/g150_conductor_valor_inicial",
+  "license": "project",
+  "fetchedAt": "2026-12-07",
+  "problemDescription": "s <= \"00\" (a concurrent assignment) and a process that assigns s only when en = '1': the process's driver exists from elaboration with s's initial value \"UU\" (LRM 14.7.2), so s is \"UU\" at 0 ns and \"XX\" from 5 ns. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 10
+}

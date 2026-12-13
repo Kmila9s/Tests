@@ -6,6 +6,13 @@ namespace Interpreter.Tests;
 /// checks and returns its failure count; a suite passes with zero failures, and a
 /// failing one reports what it printed.
 /// </summary>
+/// <remarks>
+/// The suites print to the process console, which <see cref="Passes(Func{Task{int}})"/> redirects to report a
+/// failure with what the suite printed: the console is the process's own, so these run alone (the
+/// <see cref="ConsoleCapture"/> collection), not beside the rest of the assembly, which runs in parallel
+/// since v3.2.7 C7d.
+/// </remarks>
+[Collection(ConsoleCapture.Name)]
 public class InterpreterSuites
 {
     [Fact] public Task DeltaCycleEngine() => Passes(DeltaCycleEngineTests.RunAllTests);
@@ -21,7 +28,7 @@ public class InterpreterSuites
 
     private static Task Passes(Func<int> suite) => Passes(() => Task.FromResult(suite()));
 
-    /// <summary>Runs <paramref name="suite"/> with the console captured (the assembly is serial) and asserts zero failures.</summary>
+    /// <summary>Runs <paramref name="suite"/> with the console captured (no other test runs meanwhile) and asserts zero failures.</summary>
     private static async Task Passes(Func<Task<int>> suite)
     {
         var console = Console.Out;
@@ -32,4 +39,12 @@ public class InterpreterSuites
         finally { Console.SetOut(console); }
         Assert.True(failures == 0, $"{failures} failure(s):\n{output}");
     }
+}
+
+/// <summary>Tests that redirect the process console: they run with no other test beside them.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class ConsoleCapture
+{
+    /// <summary>The collection's name.</summary>
+    public const string Name = "console capture";
 }

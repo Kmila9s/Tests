@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g145-delayed-attribute",
+  "title": "G145: 'delayed(T) en una asignación concurrente (señal implícita, LRM 16.2.3)",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/g145_delayed_stack_empty",
+  "license": "project",
+  "fetchedAt": "2026-12-06",
+  "problemDescription": "data_delayed <= data_in'delayed(PULSE_WIDTH) con una constante de 3 ns: data_in sube a 5 ns y baja a 10 ns, data_delayed sube a 8 ns y baja a 13 ns. Kmila v3.2.6 terminaba con «Stack empty.» sin ubicación. Debe coincidir con GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

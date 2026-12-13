@@ -26,12 +26,10 @@ public class LanguageCoverageTests
     public async Task ANewLanguageIsReportedMissingEverywhereItIsRequired()
     {
         var items = await ContentCoverage.AllAsync();
-        using (HdlLanguages.RegisterForTesting(Fake))
-        {
-            var lacking = items.Where(i => i.Missing().Contains(Fake)).ToList();
-            // Practice, templates and fixtures require every language; Learn only its neutral modules.
-            Assert.All(Enum.GetValues<ContentKind>(), kind => Assert.Contains(lacking, i => i.Kind == kind));
-            Assert.All(items.Where(i => i.Kind != ContentKind.Learn), i => Assert.Contains(i, lacking));
-        }
+        var registry = HdlRegistry.Default.With(Fake);
+        var lacking = items.Where(i => i.MissingIn(registry).Contains(Fake)).ToList();
+        // Practice, templates and fixtures require every language; Learn only its neutral modules.
+        Assert.All(Enum.GetValues<ContentKind>(), kind => Assert.Contains(lacking, i => i.Kind == kind));
+        Assert.All(items.Where(i => i.Kind != ContentKind.Learn), i => Assert.Contains(i, lacking));
     }
 }

@@ -29,6 +29,15 @@ dotnet run -c Release --no-build -- run
 BASELINE=$(ls -d $ROOT/Tests/baseline/*/bench-kmila-vcd.sha256 | sort | tail -1)
 dotnet run -c Release --no-build -- hash --check "$BASELINE"
 
+step "concurrency: bench and fixture cases all at once give the histories they give one by one (v3.2.7 C7d)"
+TRACES=$(mktemp -d)
+for cases in Cases ../Tests/Unit/Kmila.Shared.Tests/Fixtures/Cases; do
+  serial=$TRACES/${${cases//\//_}//./}.sha256   # one file per corpus: a baseline is never overwritten
+  dotnet run -c Release --no-build -- trace --cases $cases --write $serial
+  dotnet run -c Release --no-build -- trace --cases $cases --parallel 0 --check $serial
+done
+rm -r -- "${TRACES:?}"
+
 step "shape: synthesis, resources and flow of every design, against the newest shape baseline"
 SHAPE=$(ls $ROOT/Tests/baseline/*/shape.sha256 | sort | tail -1)
 dotnet run -c Release --no-build -- shape --skip shape-skip.tsv --check "$SHAPE"

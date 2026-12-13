@@ -12,6 +12,21 @@ public static class EngineFixture
         Path.Combine([AppContext.BaseDirectory, "Fixtures", .. parts]);
 
     /// <summary>
+    /// The evaluation a test that builds objects by hand runs them in (v3.2.7 C3a: evaluating takes its context
+    /// explicitly): outside any run — every object holds its own value — with the registries of
+    /// <paramref name="design"/>, the load the objects were read in.
+    /// </summary>
+    internal static global::Interpreter.Ir.Values.EvalContext Evaluation(global::Interpreter.Services.DesignContext design) =>
+        global::Interpreter.Ir.Values.EvalContext.Elaboration(design);
+
+    /// <summary><see cref="Evaluation(global::Interpreter.Services.DesignContext)"/> for objects that read no registry (a new, empty load).</summary>
+    internal static global::Interpreter.Ir.Values.EvalContext Evaluation() => Evaluation(new global::Interpreter.Services.DesignContext());
+
+    /// <summary>The analysis of objects built by hand (v3.2.7 C3): <paramref name="objects"/> visible, in a new, empty load.</summary>
+    internal static global::Interpreter.Services.AnalysisScope Scope(params global::Parser.Models.Variable[] objects) =>
+        new(new global::Interpreter.Services.DesignContext(), objects);
+
+    /// <summary>
     /// Analyses one HDL file the way <c>kmila check</c> does and returns the
     /// parsed unit. Throws the original parse exception when it fails.
     /// </summary>

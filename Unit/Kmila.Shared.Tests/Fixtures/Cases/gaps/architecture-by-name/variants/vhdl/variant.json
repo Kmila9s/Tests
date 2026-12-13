@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "arch_bind.vhdl"
+  ],
+  "top": "arch_bind",
+  "entity": "arch_bind"
+}

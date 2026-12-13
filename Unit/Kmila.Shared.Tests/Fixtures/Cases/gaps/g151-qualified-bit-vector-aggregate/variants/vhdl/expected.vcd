@@ -1,0 +1,43 @@
+$date
+  Mon Dec  7 15:32:08 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module qualified_aggregate $end
+$var reg 8 ! y[7:0] $end
+$var integer 32 " n $end
+$var reg 4 # v[3:0] $end
+$var integer 32 $ n1 $end
+$var integer 32 % n2 $end
+$var integer 32 & n3 $end
+$var integer 32 ' n4 $end
+$var integer 32 ( n5 $end
+$var reg 8 ) w1[7:0] $end
+$var reg 6 * v1[5:0] $end
+$var integer 32 + l1 $end
+$upscope $end
+$enddefinitions $end
+#0
+b00001111 !
+b111 "
+b0000 #
+b1 $
+b1000 %
+b1111 &
+b11111111111111111111111111111111 '
+b100 (
+b00000001 )
+bZZZ111 *
+b11111111 +
