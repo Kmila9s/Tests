@@ -55,11 +55,22 @@ export async function newEditor(page: Page, prefix: string) {
   // EditorPage.waitForReady switches to Advanced (what the older specs need); a Simple test keeps its mode.
   if ((await page.evaluate(() => localStorage.getItem('kmila-ui-mode'))) === 'advanced') await editor.waitForReady();
   else await expect(editor.root, 'the editor should open').toBeVisible({ timeout: 15_000 });
-  await editor.openDockTab('Files');
+  await showFiles(page, editor);
   return { name, editor, monaco: new Monaco(page), run: new RunBar(page), output: new OutputPanel(page) };
 }
 
 export type EditorCtx = Awaited<ReturnType<typeof newEditor>>;
+
+/**
+ * Shows the editor's files. EditorPage.openDockTab looks once and clicks the button that shows them when they
+ * are not drawn yet, but from 64em that button is hidden: wait until the files or the button are on show.
+ */
+export async function showFiles(page: Page, editor: EditorPage) {
+  const toggle = page.getByTestId('editor-tree-toggle');
+  await expect.poll(async () => (await editor.files.root.isVisible()) || (await toggle.isVisible()),
+    { message: 'the editor should show its files, or the button that shows them', timeout: 15_000 }).toBe(true);
+  await editor.openDockTab('Files');
+}
 
 /** A new project with `source` saved as `fileName`, open and active, and an FPGA chosen. */
 export async function designReady(page: Page, prefix: string, fileName = 'ha', source = HALF_ADDER) {
