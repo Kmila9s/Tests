@@ -187,6 +187,32 @@ test('a time breakpoint of another session does not pause this one\'s run (UI2-C
   }
 });
 
+test('another session\'s run does not reach this session: no log line, no waves, no end (user decision 2026-12-13)', async ({ page, browser }) => {
+  // Session A has an editor open on its own design and does not run it.
+  await designReady(page, 'c5-iso-a', 'cnt', COUNTER);
+  await page.getByTestId('timeline-tab-output').click();
+  const output = page.locator('.ed-tl__panel[data-panel="output"]');
+  const before = (await output.innerText()).replace(/\s+/g, ' ');
+
+  // Session B (another browser context) runs its design to the end.
+  const other = await browser.newContext();
+  try {
+    const b = await other.newPage();
+    const ctx = await designReady(b, 'c5-iso-b', 'cnt', COUNTER);
+    await simulate(b, ctx, 'q');
+    await expect(b.getByTestId('rail-run'), 'B\'s run ends').toHaveCount(0, { timeout: 30_000 });
+  } finally {
+    await other.close();
+  }
+
+  // A heard nothing of it: the engine is shared, the run layer is per session (EngineRunOwner).
+  await page.waitForTimeout(1_000);
+  const after = (await output.innerText()).replace(/\s+/g, ' ');
+  expect(after, `A's Output should not get lines of B's run; before: «${before}»; after: «${after}»`).toBe(before);
+  await expect(page.locator('[data-testid="wave-row"]'), 'and A\'s waves stay empty').toHaveCount(0);
+  await expect(page.getByTestId('rail-run'), 'and A never shows a run').toHaveCount(0);
+});
+
 test('the schematic changes mode and style, keeps a note, and exports', async ({ page }) => {
   await counterWaves(page, 'c5-schem');
   await page.getByTestId('view-circuit').click();
