@@ -6,9 +6,9 @@ import * as path from 'path';
 /**
  * UI2-C · the functional suite's own Kmila.Web: a fresh instance per run, on its own port and with an
  * empty HOME, so every run starts from first use and no run inherits another's projects or settings.
- * The App is not changed for it: on macOS Kmila.Web keeps its data under
- * `$HOME/Library/Application Support/KmilaData` (AppDataRoot), which `CFFIXED_USER_HOME` and `HOME`
- * redirect, as `_evidencia/ui2-sondas/start5299.sh` already does for :5299.
+ * Its data folder is named by `KMILA_DATA_DIR` (AppDataRoot, P13 of the UI queue): on macOS a temporary
+ * `HOME` alone does not move `~/Library/Application Support/KmilaData`. `HOME` and `CFFIXED_USER_HOME`
+ * still point at the temporary folder for everything else; the start fails if a database appears there.
  *
  * Stopping matches only this port (`pkill -f "urls http://127.0.0.1:<port>"`), never `Kmila.Web`:
  * other sessions run their own instances (handoff rule 6).
@@ -26,8 +26,16 @@ export interface FuncState {
   startedAt: string;
 }
 
-/** The data folder of the instance under a HOME (what AppDataRoot resolves on macOS). */
+/**
+ * The instance's data folder (database, projects, user assets), named by KMILA_DATA_DIR (AppDataRoot, P13 of the
+ * UI queue): on macOS a temporary HOME alone does not move it, so the variable is what keeps the user's data apart.
+ */
 export function dataRoot(home: string): string {
+  return path.join(home, 'KmilaData');
+}
+
+/** Where the instance would write if it ignored KMILA_DATA_DIR and followed HOME (it must stay empty). */
+function homeDataRoot(home: string): string {
   return path.join(home, 'Library', 'Application Support', 'KmilaData');
 }
 
@@ -86,7 +94,7 @@ export async function startServer(home: string, log: string, timeoutMs = 120_000
     '--urls', FUNC_URL,
   ], {
     cwd: path.join(ROOT, 'App/Kmila'),
-    env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home, ASPNETCORE_ENVIRONMENT: 'Development' },
+    env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home, KMILA_DATA_DIR: dataRoot(home), ASPNETCORE_ENVIRONMENT: 'Development' },
     detached: true,
     stdio: ['ignore', out, out],
   });
@@ -96,13 +104,21 @@ export async function startServer(home: string, log: string, timeoutMs = 120_000
   const db = path.join(dataRoot(home), 'kmila.db');
   while (Date.now() < end) {
     if (child.exitCode !== null) break;
-    if ((await isUp()) && fs.existsSync(db)) return;
+    if ((await isUp()) && fs.existsSync(db)) {
+      const stray = path.join(homeDataRoot(home), 'kmila.db');
+      if (fs.existsSync(stray)) {
+        stopServer();
+        throw new Error(`UI2-C: Kmila.Web on ${FUNC_URL} also created ${stray}: it does not keep to KMILA_DATA_DIR ` +
+          `(${dataRoot(home)}), so it may write to the user's real data. See AppDataRoot.Resolve (P13).`);
+      }
+      return;
+    }
     await new Promise((r) => setTimeout(r, 500));
   }
   const tail = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').slice(-25).join('\n') : '(no log)';
   const why = child.exitCode !== null ? `the process exited with code ${child.exitCode}`
     : !(await isUp()) ? `it did not answer 200 within ${timeoutMs} ms`
-    : `it answers but created no database at ${db} (is HOME honoured?)`;
+    : `it answers but created no database at ${db} (is KMILA_DATA_DIR honoured? see AppDataRoot.Resolve)`;
   stopServer();
   throw new Error(`UI2-C: Kmila.Web on ${FUNC_URL} with HOME ${home} did not start: ${why}. ` +
     `Build it first (dotnet build Kmila.Web -c Release -f net10.0 in App/Kmila). Last lines of ${log}:\n${tail}`);
