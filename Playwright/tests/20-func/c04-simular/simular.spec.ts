@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, downloadOf } from '../../../fixtures/func';
-import { designReady, simulate, pickFpga, EditorCtx, COUNTER } from '../../../helpers/funcEditor';
+import { designReady, simulate, pickFpga, EditorCtx, COUNTER, HALF_ADDER } from '../../../helpers/funcEditor';
 import { EditorPage } from '../../../pageobjects/EditorPage';
 import { Monaco } from '../../../pageobjects/Monaco';
 import { RunBar } from '../../../pageobjects/RunBar';
@@ -57,6 +57,17 @@ test('the duration, its unit and the clock are what the run uses; the clock goes
   await expect(clock).toHaveAttribute('data-custom', 'false');
 
   // The settings belong to the session (SimulationParameters); «Saved configurations» keeps them.
+});
+
+test('an edit after a run is what the next run simulates (UI2-C11 fix: F5 ran the design compiled before the edit)', async ({ page }) => {
+  const ctx = await designReady(page, 'c4-edit');
+  await simulate(page, ctx, 's');
+  await ctx.monaco.setValue(HALF_ADDER.replaceAll('s <=', 'sum <=').replace('s, c : out', 'sum, c : out'));
+  await expect(page.getByTestId('editor-save'), 'the edit should mark the file as changed').toBeVisible({ timeout: 5_000 });
+  await ctx.monaco.saveWithShortcut();
+  await expect(page.getByTestId('editor-save'), 'the edit should be saved').toBeHidden({ timeout: 5_000 });
+  await simulate(page, ctx, 'sum');
+  await expect(page.locator('[data-testid="wave-label"][title="s"]'), 'the port renamed by the edit should be gone from the waves').toHaveCount(0);
 });
 
 test('the output log exports as a .log file with its lines and clears', async ({ page }) => {
