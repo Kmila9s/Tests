@@ -125,19 +125,15 @@ test('⌘B checks the syntax and F5 simulates; a syntax error points at its line
 });
 
 test('an incomplete expression is a syntax error at its line', async ({ page }) => {
-  // Engine fault, queued as M5 in Documentacion/handoffs/planes/PENDIENTES_MOTOR_desde_la_UI.md: `c <= a and ;`
-  // passes the check (GHDL: 11:14 primary expression expected). Remove test.fail() when M5 is done.
-  test.fail(true, 'M5 (PENDIENTES_MOTOR_desde_la_UI.md): an incomplete expression passes the syntax check');
+  // `c <= a and ;` used to pass the check (GHDL: 11:14 primary expression expected): M5 in the engine's queue, P10 in the UI's.
   const ctx = await designReady(page, 'c3-m5');
   const { text } = await checkWithLine11(ctx, page, '  c <= a and ;');
   expect(text, `the error should point at line 11: «${text}»`).toMatch(/ha\.vhdl?.*\b11\b/);
 });
 
 test('⌘B reports a failed check when Problems has errors', async ({ page }) => {
-  // Engine fault, queued as M6 in Documentacion/handoffs/planes/PENDIENTES_MOTOR_desde_la_UI.md. The user decided on
-  // 2026-12-11 that a syntax check with errors fails (rule 26: validations reject like GHDL; a run stays
-  // permissive). Today ProgramBuilder.BuildAsync is true unless the load throws. Remove test.fail() when M6 is done.
-  test.fail(true, 'M6 (PENDIENTES_MOTOR_desde_la_UI.md): «Revisar sintaxis» says it succeeded with an error in Problems');
+  // The user decided on 2026-12-11 that a syntax check with errors fails (rule 26: validations reject like GHDL; a run
+  // stays permissive): M6 in the engine's queue (DesignResult.CheckErrors), P11 in the UI's.
   const ctx = await designReady(page, 'c3-m6');
   await checkWithLine11(ctx, page, '  c <= a nand2 b;');
   await ctx.editor.openDockTab('Output');
