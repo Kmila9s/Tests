@@ -34,15 +34,19 @@ async function openExercise(page: Page, id: string): Promise<Monaco> {
 
 /** Submits and returns the verdict's kind (Solved, WrongAnswer, BuildError, …). */
 async function submit(page: Page): Promise<string> {
+  // The previous verdict stays on show until grading starts: a submission is done when the history gains it.
+  const attempts = page.locator('.practice-history__item');
+  const before = await attempts.count();
   await page.getByTestId('practice-submit').click();
+  await expect(attempts, 'the submission should be graded and kept in the history').toHaveCount(before + 1, { timeout: 60_000 });
   const verdict = page.getByTestId('practice-verdict');
   await expect(verdict, 'a submission should give a verdict').toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('practice-submit'), 'grading should finish').toBeEnabled({ timeout: 60_000 });
   return (await verdict.getAttribute('data-kind')) ?? '';
 }
 
-async function solvedCount(page: Page): Promise<number> {
-  await page.goto('/practice');
+/** The solved count of the meter on /practice (it reads 0 until the progress loads: poll it). */
+async function solvedNow(page: Page): Promise<number> {
   const text = await page.getByTestId('practice-progress-solved').locator('.learn-meter__count').innerText();
   const m = text.match(/(\d+)\s*\/\s*\d+/);
   expect(m, `the solved meter should read «done / total», it reads «${text}»`).not.toBeNull();
@@ -157,10 +161,11 @@ test('the history loads an earlier try; a form GHDL rejects is a notice, graded 
 });
 
 test('progress survives a reload: solved exercises count and their cards say so', async ({ page }) => {
-  const solved = await solvedCount(page);
-  expect(solved, 'the four exercises solved in this file count').toBeGreaterThanOrEqual(4);
+  await page.goto('/practice');
+  await expect.poll(() => solvedNow(page), { message: 'the four exercises solved in this file count' }).toBeGreaterThanOrEqual(4);
+  const solved = await solvedNow(page);
   await page.reload();
-  expect(await solvedCount(page), 'the same after a reload').toBe(solved);
+  await expect.poll(() => solvedNow(page), { message: 'the same after a reload' }).toBe(solved);
   for (const id of ['m1-and-gate', 'm2-and-vs-or', 'm3-and-fill', 'm1-or-gate'])
     await expect(page.locator('.learn-card', { has: page.getByTestId(`practice-card-${id}`) }), `${id} is marked solved`).toHaveClass(/is-done/);
   await expect(page.locator('.learn-card', { has: page.getByTestId('practice-card-m1-nand-gate') }), 'one never tried is not').not.toHaveClass(/is-done/);

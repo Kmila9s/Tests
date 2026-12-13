@@ -153,13 +153,24 @@ test('learning progress resets after confirming; a project exports as a bundle; 
   await projects.goto();
   await projects.createProject(name, '');
 
+  // Earlier tests may leave progress (the block exercise of c07 stays done): count from what is there.
+  await openSettings(page);
+  const count = page.getByTestId('settings-learn-count');
+  const doneNow = async () => {
+    const text = await count.innerText();
+    const m = text.match(/\d+/);
+    expect(m, `the progress count should hold a number, it reads «${text}»`).not.toBeNull();
+    return Number(m![0]);
+  };
+  await expect(count, 'Settings shows the learning progress').toContainText(/\d/);
+  const before = await doneNow();
+
   await page.goto('/learn/digital-fundamentals/01-number-systems');
   await page.getByTestId('lesson-complete').click();
   await expect(page.getByTestId('lesson-complete')).toHaveAttribute('aria-pressed', 'true');
 
   await openSettings(page);
-  const count = page.getByTestId('settings-learn-count');
-  await expect(count, 'one lesson done').toContainText('1');
+  await expect.poll(doneNow, { message: `the lesson marked done is counted (before: ${before})` }).toBe(before + 1);
   await page.getByTestId('settings-learn-reset').click();
   const confirm = new ConfirmDialog(page);
   await expect(confirm.root, 'resetting the progress asks first').toBeVisible();
