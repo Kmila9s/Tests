@@ -135,6 +135,26 @@ test('«Try it»: the sample runs, a broken change says why, restore puts it bac
   await expect(page, '«Open in the editor» makes a project and opens it').toHaveURL(/\/editor\/\d+/, { timeout: 30_000 });
 });
 
+test('«Try it»: a broken statement still runs, and says where it is', async ({ page }) => {
+  // User decision 2026-12-13: rule 26 runs it, but never silently.
+  await page.goto('/learn/combinational/03-full-adder');
+  await expect(page.getByTestId('lesson-try'), '«Try it» shows').toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => tryCode(page).catch(() => ''), { message: 'the sample should load in «Try it»', timeout: 15_000 }).toMatch(/entity/i);
+  const lines = (await tryCode(page)).split('\n');
+  const at = lines.findIndex((l) => l.includes('cout <= t(4);'));
+  expect(at, `the 4-bit adder sample should have «cout <= t(4);» to break; it reads:\n${lines.join('\n')}`).toBeGreaterThanOrEqual(0);
+  lines[at] = lines[at].replace('cout <= t(4);', 'cout <= t(4) and ;');
+  await tryCode(page, lines.join('\n'));
+  await page.getByTestId('lesson-try-run').click();
+
+  const notices = page.getByTestId('lesson-try-notices');
+  await expect(notices, 'a broken statement warns').toBeVisible({ timeout: 30_000 });
+  const text = (await notices.innerText()).replace(/\s+/g, ' ');
+  expect(text, `the notice should point at line ${at + 1}: «${text}»`).toContain(`:${at + 1}:`);
+  await expect(page.getByTestId('lesson-try-waves'), 'and the rest of the design still runs (rule 26)').toBeVisible();
+  await expect(page.getByTestId('lesson-try-error'), 'it is a notice, not a failed load').toHaveCount(0);
+});
+
 test('a concept: the player steps, a wrong answer explains and lets retry, the right one marks it done', async ({ page }) => {
   await openLearn(page);
   const before = await meter(page, 'concepts');
