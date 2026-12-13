@@ -9,10 +9,11 @@ zsh run-func.sh tests/20-func/c02-proyectos                    # una pantalla
 KEEP_FUNC_HOME=1 zsh run-func.sh                               # conservar datos y log aunque pase
 ```
 
-- **Instancia propia por corrida:** Kmila.Web en `:5301` (`KMILA_FUNC_PORT`) con un HOME vacío en `$TMPDIR/kmila-pw-func-*`. La App no cambia para esto: en macOS sus datos van a `$HOME/Library/Application Support/KmilaData`. Nunca usa la instancia de `:5299` ni sus datos.
+- **Instancia propia por corrida:** Kmila.Web en `:5301` (`KMILA_FUNC_PORT`) con un HOME vacío en `$TMPDIR/kmila-pw-func-*`. Sus datos van a `<HOME>/KmilaData` por `KMILA_DATA_DIR` (P13, regla 36): la suite falla si aparece una base en `<HOME>/Library/Application Support/KmilaData`. Nunca usa la instancia de `:5299` ni sus datos, ni la base real del usuario.
 - **Al terminar** solo detiene ese puerto. Borra el HOME si la corrida pasó; si falló, lo conserva con `kmila-web.log`.
 - **No entra a `run-all.sh` ni al CI** (decisión del usuario del 2026-12-11).
 - **Presupuesto de errores** (`fixtures/func.ts`): un error de página, un `console.error`, una petición fallida o una respuesta 5xx hacen fallar la prueba. Las excepciones están listadas con su motivo.
+- **Presupuesto del log del servidor** (`helpers/serverLogBudget.mjs`, lo corre `run-func.sh`): una entrada `warn:`, `fail:` o `crit:` del `kmila-web.log` de la instancia hace fallar la corrida aunque pasen todas las pruebas. Se lista con su línea, su categoría y su mensaje. Solo se aceptan las de su lista `EXPECTED`, cada una con su motivo: la redirección HTTPS (la instancia es solo HTTP), la primera clave de DataProtection en un HOME vacío y el acomodo roto que provoca a propósito `c06-mesa`. El reporte va a `test-results/func/server-log-budget.txt`.
 - **Proyectos de Playwright:**
   - `func-escritorio` (1440×900) corre todo salvo `@movil`;
   - `func-movil` (390×844, táctil) corre solo `@movil`.
