@@ -48,7 +48,7 @@ test.describe('Editor — diagram render + export', () => {
     const runbar = new RunBar(page);
 
     await editor.files.createFile('half_adder', 'vhdl');
-    await editor.files.fileRowByName('half_adder.vhdl').locator('.file-row__name').click();
+    await editor.files.openFile('half_adder.vhdl');
     await monaco.setValue(HALF_ADDER_OK);
     await runbar.save();
     await editor.files.toggleEntryPoint('half_adder.vhdl');

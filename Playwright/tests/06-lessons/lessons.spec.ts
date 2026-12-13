@@ -36,7 +36,7 @@ test.describe('Learn — catalog + per-lesson smoke', () => {
   test('catalog page renders all modules from the manifest', async ({ page }) => {
     await page.goto('/learn');
     // Cards are lazy — poll until the count stabilizes above the manifest size.
-    await expect.poll(async () => page.locator('.learn-card').count(), {
+    await expect.poll(async () => page.locator('[data-testid^="learn-card-"]').count(), {
       timeout: 15_000,
       intervals: [300, 600, 1000],
     }).toBeGreaterThanOrEqual(manifest.modules.length);
@@ -47,19 +47,19 @@ test.describe('Learn — catalog + per-lesson smoke', () => {
     // Settle until the catalog has finished lazy-loading: count must be at
     // least the manifest module count.
     await expect
-      .poll(async () => page.locator('.learn-card').count(), {
+      .poll(async () => page.locator('[data-testid^="learn-card-"]').count(), {
         timeout: 15_000,
         intervals: [300, 600, 1000],
       })
       .toBeGreaterThanOrEqual(manifest.modules.length);
 
-    const search = page.locator('label.learn-hero__search input.form-control').first();
-    const totalBefore = await page.locator('.learn-card').count();
+    const search = page.getByTestId('learn-search');
+    const totalBefore = await page.locator('[data-testid^="learn-card-"]').count();
     expect(totalBefore).toBeGreaterThan(0);
     await search.fill('zzzzz-no-match-zzzzz');
     // The live filter binds to oninput; poll for the count to drop.
     await expect
-      .poll(async () => page.locator('.learn-card').count(), { timeout: 5_000 })
+      .poll(async () => page.locator('[data-testid^="learn-card-"]').count(), { timeout: 5_000 })
       .toBeLessThan(totalBefore);
   });
 
@@ -84,10 +84,10 @@ test.describe('Learn — catalog + per-lesson smoke', () => {
       });
 
       await page.goto(`/learn/${moduleId}/${lessonId}`);
-      const body = page.locator('article.lesson-body');
+      const body = page.getByTestId('lesson-body');
       await expect(body).toBeVisible({ timeout: 15_000 });
 
-      const notFound = await page.locator('.lesson-missing').count();
+      const notFound = await page.getByTestId('lesson-not-found').count();
       expect(notFound).toBe(0);
 
       expect(errors, `errors during ${moduleId}/${lessonId}: ${errors.join('; ')}`).toEqual([]);

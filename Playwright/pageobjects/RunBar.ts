@@ -1,10 +1,18 @@
 import { expect, Locator, Page } from '@playwright/test';
 
 /**
- * RunBar — Kmila.Shared/Components/RunBar.razor.
+ * RunBar — the run controls of the UI1 editor. The old RunBar component was
+ * retired; its controls now live in:
+ *   - the editor's top bar (`editor-topbar`): Save (`editor-save`, shown only
+ *     with unsaved changes), Simulate/Stop (`editor-run`) and the ⋯ menu,
+ *     whose «Revisar sintaxis» (`editor-more-check`) is the old Build;
+ *   - the inspector's Simulation section (Advanced; `inspector-sim-edit`
+ *     opens its form): FPGA (`sim-settings-fpga`, `.is-missing` without one),
+ *     time (`sim-settings-time`) and clock (`sim-settings-clock`);
+ *   - the FPGA drawer (`editor-fpga-drawer`) with `fpga-option` rows.
  *
- * Build is disabled when NoFpga; the test must ensure an FPGA is picked
- * (via pickFirstFpga) before invoking build/run.
+ * Build is refused without an FPGA; call pickFirstFpga before build/run.
+ * EditorPage.waitForReady puts the editor in Advanced, where the inspector exists.
  */
 export class RunBar {
   readonly root: Locator;
@@ -16,77 +24,73 @@ export class RunBar {
   readonly timeInput: Locator;
   readonly clockInput: Locator;
 
-  // FPGA picker (lives in ProfileMenu, opened by clicking the chip)
-  readonly profileMenu: Locator;
-  readonly fpgaPickerDetails: Locator;
+  readonly moreBtn: Locator;
+  readonly simEdit: Locator;
+  readonly fpgaDrawer: Locator;
   readonly fpgaOptions: Locator;
 
   constructor(readonly page: Page) {
-    this.root = page.locator('.run-bar');
-    this.fpgaChip = this.root.locator('button.run-bar__fpga');
-    this.saveBtn = this.root.locator('button.run-bar__file-btn--save');
-    this.buildBtn = this.root.locator('button.run-bar__build');
-    this.runBtn = this.root.locator('button.run-bar__run');
-    this.stopBtn = this.root.locator('button.run-bar__stop');
-    this.timeInput = this.root.locator('.run-bar__time input.run-bar__time-input');
-    this.clockInput = this.root.locator('.run-bar__clock input.run-bar__time-input');
+    this.root = page.getByTestId('editor-topbar');
+    this.fpgaChip = page.getByTestId('sim-settings-fpga');
+    this.saveBtn = page.getByTestId('editor-save');
+    this.buildBtn = page.getByTestId('editor-more-check');
+    this.runBtn = page.getByTestId('editor-run');
+    this.stopBtn = page.locator('[data-testid="editor-run"].is-running');
+    this.timeInput = page.getByTestId('sim-settings-time');
+    this.clockInput = page.getByTestId('sim-settings-clock');
 
-    this.profileMenu = page.locator('details.kmila-profile-menu');
-    this.fpgaPickerDetails = page.locator('details.kmila-fpga-picker');
-    this.fpgaOptions = page.locator('button.kmila-fpga-picker__option');
+    this.moreBtn = page.getByTestId('editor-more');
+    this.simEdit = page.getByTestId('inspector-sim-edit');
+    this.fpgaDrawer = page.locator('.k-drawer.is-open[data-testid="editor-fpga-drawer"]');
+    this.fpgaOptions = page.getByTestId('fpga-option');
+  }
+
+  /** Open the inspector's simulation form (FPGA, time, clock) if it is showing the summary. */
+  async openSimSettings() {
+    if (await this.fpgaChip.isVisible().catch(() => false)) return;
+    await expect(this.simEdit).toBeVisible({ timeout: 10_000 });
+    await this.simEdit.click();
+    await expect(this.fpgaChip).toBeVisible({ timeout: 5_000 });
   }
 
   async hasFpga(): Promise<boolean> {
-    return !(await this.fpgaChip.evaluate((el) => el.classList.contains('run-bar__fpga--missing')));
+    await this.openSimSettings();
+    return !(await this.fpgaChip.evaluate((el) => el.classList.contains('is-missing')));
   }
 
-  /**
-   * Ensure an FPGA is selected. If one is already picked, no-op.
-   * Otherwise opens the picker and selects the first option.
-   */
+  /** Ensure an FPGA is selected. If one is already picked, no-op; otherwise pick the first option. */
   async pickFirstFpga() {
     if (await this.hasFpga()) return;
 
-    // Force both <details> open via JS — pure DOM mutation, sidesteps any
-    // Blazor click-handler race with the inner option click.
-    await this.page.evaluate(() => {
-      const profile = document.querySelector('details.kmila-profile-menu');
-      if (profile) (profile as HTMLDetailsElement).open = true;
-      const picker =
-        document.querySelector('details.kmila-profile-menu details.kmila-fpga-picker') ??
-        document.querySelector('details.kmila-fpga-picker');
-      if (picker) (picker as HTMLDetailsElement).open = true;
-    });
-
+    await this.fpgaChip.click();
+    await expect(this.fpgaDrawer).toBeVisible({ timeout: 10_000 });
     await expect(this.fpgaOptions.first()).toBeVisible({ timeout: 10_000 });
     await this.fpgaOptions.first().click();
+    await expect(this.fpgaDrawer).toBeHidden({ timeout: 10_000 });
 
-    // The chip should lose its `--missing` modifier once SelectedFPGA.SetFPGA fires.
     await expect.poll(async () => this.hasFpga(), { timeout: 10_000 }).toBe(true);
-
-    // Picking doesn't auto-close the <details> overlay; leaving it open covers
-    // the dock area and intercepts subsequent tab clicks.
-    await this.page.evaluate(() => {
-      document
-        .querySelectorAll<HTMLDetailsElement>('details.kmila-profile-menu, details.kmila-fpga-picker')
-        .forEach((d) => (d.open = false));
-    });
   }
 
+  /** «Revisar sintaxis» in the ⋯ menu: the build without a run. */
   async build() {
+    await this.moreBtn.click();
     await expect(this.buildBtn).toBeEnabled({ timeout: 15_000 });
     await this.buildBtn.click();
   }
 
-  /**
-   * Wait until the build button is no longer spinning. The button text shows
-   * SIM_BUILDING (with a `.spinner-border`) while IsExplicitBuilding is true.
-   */
+  /** Wait until the run button no longer shows the building spinner. */
   async waitForBuildIdle(timeoutMs = 60_000) {
-    await expect(this.buildBtn.locator('.spinner-border')).toHaveCount(0, { timeout: timeoutMs });
+    await expect(this.runBtn.locator('.spinner-border')).toHaveCount(0, { timeout: timeoutMs });
   }
 
+  /**
+   * Save the open file. The save button only exists with unsaved changes; an
+   * edit made just before marks the file dirty a moment later, so give it time
+   * to appear before deciding the file is already saved.
+   */
   async save() {
-    await this.saveBtn.click();
+    await this.saveBtn.waitFor({ state: 'visible', timeout: 3_000 }).catch(() => undefined);
+    if (await this.saveBtn.isVisible()) await this.saveBtn.click();
+    await expect(this.saveBtn).toBeHidden({ timeout: 5_000 });
   }
 }

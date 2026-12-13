@@ -48,6 +48,28 @@ export class FilesCard {
       .filter({ hasNot: this.page.locator('.file-row--folder') });
   }
 
+  /**
+   * Open a file in the editor and wait until its tab is the active one and Monaco shows its
+   * model, so text set after this lands in that file (set right after the click, it could
+   * still go to the previously shown tab).
+   */
+  async openFile(name: string) {
+    await this.fileRowByName(name).locator('.file-row__name').click();
+    await expect(
+      this.page.locator('.editor-tab.is-active .editor-tab__name'),
+      `the tab of ${name} did not become the active one after clicking its row`,
+    ).toHaveText(name, { timeout: 10_000 });
+    // The tab can be drawn active a moment before Monaco shows its model; the editor's model
+    // URIs end in the file name (inmemory://kmila/tab-<id>/<file>).
+    await this.page.waitForFunction(
+      (file) => ((window as any).monaco?.editor?.getEditors?.() ?? []).some((e: any) =>
+        e.getDomNode?.()?.closest?.('.editor-monaco')?.offsetParent != null &&
+        String(e.getModel?.()?.uri?.path ?? '').endsWith('/' + file)),
+      name,
+      { timeout: 10_000 },
+    );
+  }
+
   folderRowByName(name: string): Locator {
     return this.root
       .locator('li.file-row.file-row--folder')

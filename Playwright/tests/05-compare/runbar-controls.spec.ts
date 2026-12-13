@@ -31,7 +31,7 @@ test.describe('Editor — RunBar parameter changes', () => {
     await editor.waitForReady();
     await editor.openDockTab('Files');
     await editor.files.createFile('half_adder', 'vhdl');
-    await editor.files.fileRowByName('half_adder.vhdl').locator('.file-row__name').click();
+    await editor.files.openFile('half_adder.vhdl');
     const monaco = new Monaco(page);
     await monaco.setValue(HALF_ADDER_OK);
     const runbar = new RunBar(page);
@@ -52,7 +52,7 @@ test.describe('Editor — RunBar parameter changes', () => {
 
   test('FPGA chip reflects the picked board and the build succeeds', async ({ page }) => {
     const runbar = new RunBar(page);
-    const model = await runbar.fpgaChip.locator('.run-bar__fpga-model').innerText();
+    const model = await runbar.fpgaChip.getByTestId('sim-settings-fpga-model').innerText();
     expect(model.trim().length).toBeGreaterThan(0);
     expect(model).not.toMatch(/select/i);
 
@@ -69,12 +69,12 @@ test.describe('Editor — RunBar parameter changes', () => {
     const runbar = new RunBar(page);
     await runbar.clockInput.fill('100');
     await runbar.clockInput.press('Tab');
-    // Custom clock pill class lights up — see RunBar.razor:78.
-    await expect(page.locator('.run-bar__clock--custom')).toBeVisible();
+    // The clock is marked custom (UI1: the settings form's `data-custom`, which replaced the run bar's pill).
+    await expect(runbar.clockInput).toHaveAttribute('data-custom', 'true');
     await expect(runbar.clockInput).toHaveValue('100');
 
     // The reset-clock button appears when ClockIsCustom is set.
-    await expect(page.locator('button.run-bar__clock-reset')).toBeVisible();
+    await expect(page.getByTestId('sim-settings-clock-reset')).toBeVisible();
   });
 
   test('simulation time/scale are editable and persisted across a rebuild', async ({ page }) => {
@@ -83,7 +83,7 @@ test.describe('Editor — RunBar parameter changes', () => {
     await runbar.timeInput.press('Tab');
     await expect(runbar.timeInput).toHaveValue('500');
 
-    const scale = page.locator('select.run-bar__scale');
+    const scale = page.getByTestId('sim-settings-scale');
     await scale.selectOption('NS');
     await expect(scale).toHaveValue('NS');
 

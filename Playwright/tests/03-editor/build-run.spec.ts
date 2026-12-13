@@ -55,10 +55,11 @@ test.describe('Editor — build flow + diagnostics', () => {
     const monaco = new Monaco(page);
 
     await editor.files.createFile('half_adder', 'vhdl');
-    await editor.files.fileRowByName('half_adder.vhdl').locator('.file-row__name').click();
+    await editor.files.openFile('half_adder.vhdl');
     await monaco.setValue(content);
     await runbar.save();
-    await expect(page.locator('.editor-unsaved')).toBeHidden({ timeout: 5_000 });
+    // The dirty indicator is the top bar's Save button (shown only with unsaved changes).
+    await expect(page.getByTestId('editor-save')).toBeHidden({ timeout: 5_000 });
     await editor.files.toggleEntryPoint('half_adder.vhdl');
     return { editor, runbar, monaco };
   }

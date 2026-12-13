@@ -1,0 +1,29 @@
+{
+  "generated": "2026-12-06T13:28:09.462Z",
+  "root": "App/Kmila/Kmila.Shared @ v3.2.4-102-g29febca",
+  "files": {
+    "Components/FilesCard.razor": 4,
+    "Components/GateAnimator.razor": 2,
+    "Components/SchematicViewer.razor": 2,
+    "Components/VisualRun/ButtonWidget.razor": 2,
+    "Components/VisualRun/BuzzerWidget.razor": 2,
+    "Components/VisualRun/DotMatrixDisplayWidget.razor": 3,
+    "Components/VisualRun/KeypadWidget.razor": 3,
+    "Components/VisualRun/LcdWidget.razor": 4,
+    "Components/VisualRun/LedArrayWidget.razor": 2,
+    "Components/VisualRun/LedMatrixWidget.razor": 2,
+    "Components/VisualRun/LedWidget.razor": 2,
+    "Components/VisualRun/MultiSwitchWidget.razor": 2,
+    "Components/VisualRun/RgbMatrixWidget.razor": 2,
+    "Components/VisualRun/SevenSegmentBankWidget.razor": 2,
+    "Components/VisualRun/SevenSegmentWidget.razor": 2,
+    "Components/VisualRun/StepperWidget.razor": 2,
+    "Components/VisualRun/SwitchWidget.razor": 2,
+    "Components/VisualRun/VisualCanvas.razor": 4,
+    "Components/VisualRun/VisualPanel.razor": 2,
+    "Components/WaveformViewer.razor": 10,
+    "Modals/MarkdownModal.razor.css": 6,
+    "wwwroot/app.css": 15,
+    "wwwroot/css/pages.css": 627
+  }
+}

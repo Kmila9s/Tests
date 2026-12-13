@@ -30,20 +30,6 @@ begin
 end architecture behavioral;
 `;
 
-test.use({
-  storageState: {
-    cookies: [],
-    origins: [{
-      origin: 'http://localhost:5297',
-      localStorage: [
-        { name: 'kmila.tutorialSeen',          value: '1' },
-        { name: 'kmila.tutorialSeen.projects', value: '1' },
-        { name: 'kmila.tutorialSeen.editor',   value: '1' },
-      ],
-    }],
-  },
-});
-
 test('breakpoint pause produces highlight', async ({ page }) => {
   test.setTimeout(180_000);
 
@@ -69,7 +55,7 @@ test('breakpoint pause produces highlight', async ({ page }) => {
 
   await editor.openDockTab('Files');
   await editor.files.createFile('counter', 'vhdl');
-  await editor.files.fileRowByName('counter.vhdl').locator('.file-row__name').click();
+  await editor.files.openFile('counter.vhdl');
 
   const monaco = new Monaco(page);
   await monaco.setValue(COUNTER_VHDL);
