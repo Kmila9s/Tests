@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { test, expect, downloadOf, unique } from '../../../fixtures/func';
 import { ConfirmDialog } from '../../../pageobjects/ConfirmDialog';
 import { ProjectsPage } from '../../../pageobjects/ProjectsPage';
@@ -91,6 +91,15 @@ test('editor and simulation preferences are kept: sync mode, live replay, initia
   await expect(toast(page, /\d/), 'clearing the library cache says how many files it removed').toBeVisible();
 });
 
+/** Deletes an imported asset: its button asks first (user decision 2026-12-13), and confirming deletes it. */
+async function deleteConfirmed(page: Page, button: Locator) {
+  await button.click();
+  const ask = new ConfirmDialog(page);
+  await expect(ask.root, 'deleting an imported file asks first').toBeVisible();
+  await ask.confirmDanger.click();
+  await expect(ask.root, 'confirming closes the question').toHaveCount(0);
+}
+
 test('a user FPGA: the template downloads, imports, shows in the picker and deletes; a broken one says why', async ({ page }) => {
   await openSettings(page);
   const template = await downloadOf(page, () => page.getByTestId('settings-fpga-template').click(), 'the FPGA template');
@@ -113,7 +122,15 @@ test('a user FPGA: the template downloads, imports, shows in the picker and dele
   await expect(failed, 'a broken file names itself').toBeVisible();
   await expect(failed, 'and says where it breaks').toContainText(/line|línea|\d/i);
 
-  await page.locator('.settings-list__item', { has: item }).getByTestId('settings-fpga-delete').click();
+  const fpgaDelete = page.locator('.settings-list__item', { has: item }).getByTestId('settings-fpga-delete');
+  await fpgaDelete.click();
+  const ask = new ConfirmDialog(page);
+  await expect(ask.root, 'deleting an imported FPGA asks first (user decision 2026-12-13)').toBeVisible();
+  await expect(ask.body, 'and names the file it deletes').toContainText((await item.innerText()).trim());
+  await ask.cancelSecondary.click();
+  await expect(ask.root, 'Cancel closes the question').toHaveCount(0);
+  await expect(item, 'and keeps the FPGA').toBeVisible();
+  await deleteConfirmed(page, fpgaDelete);
   await expect(item, 'deleting removes it from the list').toHaveCount(0);
 });
 
@@ -128,7 +145,7 @@ test('a user language and a user library: import, list, view and delete', async 
   await expect(langItem, 'the language is listed by its own name').toBeVisible();
   const dict = await downloadOf(page, () => page.getByTestId('settings-lang-export').click(), 'the current dictionary');
   expect(Object.keys(JSON.parse(dict.text)).length, 'the current dictionary has every key').toBeGreaterThan(500);
-  await page.locator('.settings-list__item', { has: langItem }).getByTestId('settings-lang-delete').click();
+  await deleteConfirmed(page, page.locator('.settings-list__item', { has: langItem }).getByTestId('settings-lang-delete'));
   await expect(langItem, 'deleting removes the language').toHaveCount(0);
 
   const pkg = 'library ieee;\nuse ieee.std_logic_1164.all;\n\npackage kmila_test_pkg is\n  constant WIDTH : integer := 4;\nend package;\n';
@@ -143,7 +160,7 @@ test('a user language and a user library: import, list, view and delete', async 
     { message: 'the viewer should take the focus once shown' }).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.locator('.modal.show'), 'Esc closes the viewer').toHaveCount(0);
-  await libItem.getByTestId('settings-lib-delete').click();
+  await deleteConfirmed(page, libItem.getByTestId('settings-lib-delete'));
   await expect(libItem, 'deleting removes the library').toHaveCount(0);
 });
 
