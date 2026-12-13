@@ -1,7 +1,10 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import { test, expect } from '../../../fixtures/func';
+import { readState, dataRoot } from '../../../fixtures/funcServer';
 import { ConfirmDialog } from '../../../pageobjects/ConfirmDialog';
 import { RunBar } from '../../../pageobjects/RunBar';
-import { HALF_ADDER, mod, newEditor, designReady, simulate, EditorCtx } from '../../../helpers/funcEditor';
+import { HALF_ADDER, mod, newEditor, designReady, simulate, pickFpga, EditorCtx } from '../../../helpers/funcEditor';
 
 /**
  * UI2-C3 · the editor: files and folders the existing 03-editor/files spec does not reach (move to a
@@ -153,4 +156,31 @@ test('a use of an unknown unit is a problem at its line, naming the nearest unit
   expect(text, `it should say which unit and where: «${text}»`).toMatch(/numerstd/i);
   expect(text, `at the use, line 3 of m1: «${text}»`).toMatch(/m1\.vhdl?:3\b|\b3:\d+/);
   expect(text, `and the unit meant: «${text}»`).toMatch(/numeric_std/);
+});
+
+test.describe('Simple', () => {
+  test.use({ mode: 'simple' });
+
+  test('the saved code of the project\'s own main.vhd is what runs, and a run does not put the old code back (UI2-C11 fix)', async ({ page }) => {
+    const ctx = await newEditor(page, 'c3-main');
+    // main.vhd loads after Monaco is ready: writing before it shows would be overwritten by the load.
+    await expect.poll(() => ctx.monaco.getValue(), { message: 'main.vhd should open with its scaffold', timeout: 15_000 })
+      .toContain('Empty scaffold');
+    await ctx.monaco.setValue(HALF_ADDER);
+    await expect(page.getByTestId('editor-save'), 'the edit should mark main.vhd as changed').toBeVisible({ timeout: 5_000 });
+    await ctx.monaco.saveWithShortcut();
+    await expect(page.getByTestId('editor-save'), 'main.vhd should be saved').toBeHidden({ timeout: 5_000 });
+    await pickFpga(page, ctx);
+    await simulate(page, ctx, 's');
+
+    const root = path.join(dataRoot(readState().home), 'Projects');
+    const folder = fs.readdirSync(root).find((d) => d.startsWith(ctx.name.replace(/-/g, '_')));
+    expect(folder, `a folder of «${ctx.name}» under ${root}: ${fs.readdirSync(root).join(', ')}`).toBeDefined();
+    expect(fs.readFileSync(path.join(root, folder!, 'main.vhd'), 'utf8'), 'after the run, main.vhd on disk is the saved code')
+      .toBe(HALF_ADDER);
+    await page.reload();
+    await ctx.monaco.waitForReady();
+    await expect.poll(() => ctx.monaco.getValue(), { message: 'after a reload the editor shows the saved code', timeout: 15_000 })
+      .toBe(HALF_ADDER);
+  });
 });
