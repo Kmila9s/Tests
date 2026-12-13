@@ -192,3 +192,37 @@ test('an example opens in testbench mode with its testbench and runs it', async 
   await ctx.editor.openDockTab('Output');
   await expect(ctx.output.dangerRows, 'the author\'s testbench should run without errors').toHaveCount(0);
 });
+
+// UI2-B7 (P7): a testbench that does not load is a failed compilation with its problems, not a simulation error.
+// Fixtures: Tests/Unit/Kmila.Shared.Tests/Fixtures/V327/m2_and2.vhd and m2_tb_bad.vhd (instance of an and3 that does not
+// exist; GHDL 6: tb_bad.vhd:9:21).
+test('a testbench that does not load says where, as a failed compilation', async ({ page }) => {
+  const fixtures = path.join(__dirname, '../../../../Unit/Kmila.Shared.Tests/Fixtures/V327');
+  const ctx = await designReady(page, 'c4-tbbad', 'and2', fs.readFileSync(path.join(fixtures, 'm2_and2.vhd'), 'utf8'));
+  const tb = await ctx.editor.files.createFile('tb_bad', 'vhdl');
+  await ctx.editor.files.openFile(tb);
+  await ctx.monaco.waitForReady();
+  await ctx.monaco.setValue(fs.readFileSync(path.join(fixtures, 'm2_tb_bad.vhd'), 'utf8'));
+  await ctx.monaco.saveWithShortcut();
+  await expect(page.getByTestId('editor-save'), `«${tb}» should be saved`).toBeHidden({ timeout: 5_000 });
+
+  // The stimuli (in the inspector) list the testbench mode once a design is built.
+  await ctx.editor.files.openFile('and2.vhdl');
+  await ctx.run.build();
+  await ctx.run.waitForBuildIdle();
+  await page.getByTestId('stimuli-mode-testbench').click();
+  await page.getByTestId('stimuli-testbench').selectOption(tb);
+  await ctx.run.runBtn.click();
+  await ctx.run.waitForBuildIdle();
+
+  await ctx.editor.openDockTab('Output');
+  const last = ctx.output.dangerRows.last();
+  await expect(last, 'the failure should be in Output').toBeVisible({ timeout: 20_000 });
+  const text = (await last.innerText()).replace(/\s+/g, ' ');
+  expect(text, `a testbench that does not load is a failed compilation, not a simulation error: «${text}»`).toMatch(/Build failed|Compilación fallida/);
+  expect(text, `it names the missing unit and where: «${text}»`).toMatch(/and3/);
+  expect(text, `and the testbench's line 9: «${text}»`).toMatch(/tb_bad\.vhdl?:9\b/);
+  await page.getByTestId('timeline-tab-problems').click();
+  await expect(page.locator('[data-testid="problems-list"] .ed-problems__item.is-error').filter({ hasText: 'and3' }),
+    'Problems should list the failure').toHaveCount(1, { timeout: 10_000 });
+});

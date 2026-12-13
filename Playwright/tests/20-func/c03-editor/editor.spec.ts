@@ -90,9 +90,7 @@ test('a file moves into a folder from its ⋯ menu', async ({ page }) => {
 
 /**
  * Writes `line` as line 11 (the `c <=` assignment), saves, presses ⌘B and returns the first error of the
- * Problems tab (its text and where). The Output tab is not read: there «Revisar sintaxis» can say
- * «Build succeeded» with an error in Problems (ProgramBuilder.BuildAsync is true unless the load throws);
- * the user decided on 2026-12-11 that it must fail (M6, its own test below).
+ * Problems tab (its text and where). What Output says about the check is its own test below (M6/P11).
  */
 async function checkWithLine11(ctx: EditorCtx, page: import('@playwright/test').Page, line: string) {
   await ctx.monaco.setValue(HALF_ADDER.replace('  c <= a and b;', line));
