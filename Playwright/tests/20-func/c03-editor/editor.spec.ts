@@ -138,3 +138,19 @@ test('⌘B reports a failed check when Problems has errors', async ({ page }) =>
   await expect(ctx.output.rows.last(), 'with an error in Problems the check should end as a failure in Output')
     .toHaveClass(/output-row--danger/, { timeout: 10_000 });
 });
+
+// UI2-B8 (P8): a `use` of a unit the library does not have is a problem at that `use` (file, line and column), with
+// GHDL's reason and the nearest unit. Repro: Documentacion/handoffs/repros_ui/M1_numerstd.vhd (line 3).
+test('a use of an unknown unit is a problem at its line, naming the nearest unit', async ({ page }) => {
+  const ctx = await designReady(page, 'c3-m1', 'm1', HALF_ADDER.replace('use ieee.std_logic_1164.all;', 'use ieee.std_logic_1164.all;\nuse ieee.NUMERSTD.all;'));
+  await ctx.monaco.focusEditor();
+  await page.keyboard.press(`${mod}+KeyB`);
+  await new RunBar(page).waitForBuildIdle();
+  await page.getByTestId('timeline-tab-problems').click();
+  const error = page.locator('[data-testid="problems-list"] .ed-problems__item.is-error').first();
+  await expect(error, 'Problems should list the unknown unit').toBeVisible({ timeout: 15_000 });
+  const text = (await error.innerText()).replace(/\s+/g, ' ').trim();
+  expect(text, `it should say which unit and where: «${text}»`).toMatch(/numerstd/i);
+  expect(text, `at the use, line 3 of m1: «${text}»`).toMatch(/m1\.vhdl?:3\b|\b3:\d+/);
+  expect(text, `and the unit meant: «${text}»`).toMatch(/numeric_std/);
+});
