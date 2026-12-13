@@ -21,7 +21,11 @@ test.describe('UI2-B · a failed compile does not run the testbench', () => {
     return texts.map((t) => t.replace(/\s+/g, ' ').trim());
   }
 
-  test('testbench mode: typo in a library stops at the compile error; fixed code runs', async ({ page }) => {
+  /**
+   * Opens the «Traffic light FSM» example, breaks main.vhd with <mutate>, and checks that Run stops at the failed
+   * compile — Output and Problems name <marker> and the testbench never starts — and that the fixed code runs it.
+   */
+  async function brokenCompileStopsTheTestbench(page: Page, mutate: (original: string) => string, marker: (broken: string) => string) {
     await page.goto('/projects');
     await expect(page.getByTestId('projects-bar')).toBeVisible({ timeout: 20_000 });
     await page.getByTestId('projects-examples').click();
@@ -42,22 +46,23 @@ test.describe('UI2-B · a failed compile does not run the testbench', () => {
       await editor.openDockTab('Files');
       await editor.files.openFile('main.vhd');
       const original = await monaco.getValue();
-      const broken = original.replace(/(use\s+ieee\.std_logic_1164\.all;)/i, '$1\nuse ieee.NUMERSTD.all;');
-      expect(broken, 'the example must have a std_logic_1164 use clause to place the typo after').not.toBe(original);
+      const broken = mutate(original);
+      expect(broken, 'the example\'s main.vhd must have the text the case breaks').not.toBe(original);
+      const reason = marker(broken);
 
       // Broken: Run compiles, fails, and stops before the testbench.
       await monaco.setValue(broken);
       await runbar.save();
       await runbar.runBtn.click();
-      await expect.poll(async () => (await outputRows(page)).some((r) => r.includes('NUMERSTD')),
-        { timeout: 60_000, message: 'the Output never showed the failed compile naming NUMERSTD' }).toBe(true);
+      await expect.poll(async () => (await outputRows(page)).some((r) => r.includes(reason)),
+        { timeout: 60_000, message: `the Output never showed the failed compile naming ${reason}` }).toBe(true);
       await page.waitForTimeout(3_000);
       const rows = await outputRows(page);
       expect(rows.some((r) => r.includes('traffic_light_tb.vhd')),
         `the testbench started after a failed compile; Output rows:\n${rows.join('\n')}`).toBe(false);
       await editor.showTimelineTab('problems');
       await expect(page.locator('.ed-tl__panel[data-panel="problems"]'),
-        'Problems must list the failed compile with its reason').toContainText('NUMERSTD');
+        'Problems must list the failed compile with its reason').toContainText(reason);
 
       // Fixed: the same Run compiles and runs the testbench.
       await editor.files.openFile('main.vhd');
@@ -76,5 +81,23 @@ test.describe('UI2-B · a failed compile does not run the testbench', () => {
         await new ConfirmDialog(page).confirmDanger.click();
       }
     }
+  }
+
+  test('testbench mode: typo in a library stops at the compile error; fixed code runs', async ({ page }) => {
+    // Expected failure (user decision 2026-12-13): since v3.2.7 (queue M1) an unknown `use` is a rejection of the
+    // check (GHDL-UNKNOWN-UNIT) and the run goes on (rule 26), so this no longer stops the compile. The intent is
+    // covered by the syntax-error case below.
+    test.fail(true, 'since v3.2.7 an unknown use clause no longer stops the run (rule 26); see the syntax-error case');
+    await brokenCompileStopsTheTestbench(page,
+      (original) => original.replace(/(use\s+ieee\.std_logic_1164\.all;)/i, '$1\nuse ieee.NUMERSTD.all;'),
+      () => 'NUMERSTD');
+  });
+
+  test('testbench mode: a syntax error stops at the compile error; fixed code runs', async ({ page }) => {
+    // The case added by the user's decision of 2026-12-13: an error that stops the load, with the same intent.
+    // `entity traffic_light iss` does not parse (PARSE-ERROR, "found 'iss'"): the load stops there.
+    await brokenCompileStopsTheTestbench(page,
+      (original) => original.replace(/^(\s*entity\s+\w+\s+)is\b/im, '$1iss'),
+      () => "'iss'");
   });
 });
