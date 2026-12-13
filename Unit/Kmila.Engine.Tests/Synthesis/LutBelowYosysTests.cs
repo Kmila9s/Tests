@@ -4,13 +4,15 @@ using Xunit;
 namespace Kmila.Engine.Tests.Synthesis;
 
 /// <summary>
-/// Record fields in synthesis (v3.2.8 L2, found investigating PCWithBTB of <c>76_ProgramCounter.vhdl</c>, 32 LUTs where yosys
-/// maps 962). Each fault has its own design and the reference's count: a field of a record object written alone
+/// The causes of LUT estimates far below yosys (v3.2.8 L2, found investigating PCWithBTB, FIRDecimator and PopCountParallel of
+/// the corpus): each fault has its own design and the reference's count. A field of a record object written alone
 /// (<c>r.target &lt;= wd</c>) kept one bit of its register; a field of an element read while running (<c>t(i).valid</c>) was a
 /// net nothing drove, so the read — and the table behind it — vanished; a reset loop over a field (<c>t(i).valid &lt;= '0'</c>)
-/// hid the table from the LUT mapping; and the same read in two processes was two multiplexers.
+/// hid the table from the LUT mapping; the same read in two processes was two multiplexers; an element of an array of
+/// integers named by a constant was its lowest bit and <c>to_integer(signed)</c> was unsigned; and the signals of each copy
+/// of a generate body met in one net.
 /// </summary>
-public class RecordFieldSynthesisTests
+public class LutBelowYosysTests
 {
     [Fact]
     public void A_field_written_alone_keeps_all_its_register_bits()
@@ -50,5 +52,16 @@ public class RecordFieldSynthesisTests
             $"4 TO_INTEGER cells of to_integer(s(i)), s an array of signed, all with Signed=true; got {casts.Count}: "
             + string.Join(", ", casts.Select(c => c.Attrs?.GetValueOrDefault("Signed") ?? "(none)")),
             "Yosys/integer_coefficients.vhdl", SynthFixture.Describe(n));
+    }
+
+    [Fact]
+    public void Each_copy_of_a_generate_body_has_its_own_signals()
+    {
+        // yosys 0.33 synth_ice40 of ghdl synth (2026-12-13): 4 SB_LUT4, one 4-input parity per iteration. Before v3.2.8 L2 the
+        // copies' a and b met in one net each (by name), driven by every iteration: 1 LUT.
+        var n = SynthFixture.Netlist(Path.Combine("Yosys", "generate_locals.vhdl"), "generate_locals");
+        var luts = ResourceEstimator.LutsOf(n, FabricProfile.Ice40Hx);
+        SynthFixture.Expect(4, luts.Total, $"LUTs of four generated 4-input parities, each through its own a and b (yosys 4; {luts})",
+            "Yosys/generate_locals.vhdl", SynthFixture.Describe(n));
     }
 }
