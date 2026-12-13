@@ -246,3 +246,72 @@ test('the design tree shows the entity, flattens, picks a signal; the resources 
   await ctx.editor.openDockTab('Waveforms');
   await expect(row(page, 'r'), 'and selected in the waves too').toHaveClass(/is-sel/);
 });
+
+// UI2-B5 (P1): «Aplanado» flattens in the design's own load, so a package of the project in another file is seen.
+// Repro: Documentacion/handoffs/repros_gaps_2026-11-16/v327/ui_p1_aplanar_fuera_de_la_carga (WIDTH = 4 in my_pkg).
+const P1_FILES: [string, string][] = [
+  ['pkg', `library ieee;
+use ieee.numeric_std.all;
+package my_pkg is
+  constant WIDTH : integer := 4;
+  function inc(x : unsigned) return unsigned;
+end package;
+package body my_pkg is
+  function inc(x : unsigned) return unsigned is
+  begin
+    return x + 1;
+  end function;
+end package body;
+`],
+  ['cnt', `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.my_pkg.all;
+entity cnt is
+  port (clk : in std_logic; q : out unsigned(WIDTH-1 downto 0));
+end entity;
+architecture rtl of cnt is
+  signal r : unsigned(WIDTH-1 downto 0) := (others => '0');
+begin
+  process (clk) begin
+    if rising_edge(clk) then r <= inc(r); end if;
+  end process;
+  q <= r;
+end architecture;
+`],
+  ['top', `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.my_pkg.all;
+entity top is
+  port (clk : in std_logic; q : out unsigned(WIDTH-1 downto 0));
+end entity;
+architecture rtl of top is
+begin
+  u : entity work.cnt port map (clk => clk, q => q);
+end architecture;
+`],
+];
+
+test('«Aplanado» reads a package of the project from another file (its width, not a guess)', async ({ page }) => {
+  const ctx = await designReady(page, 'c5-flat', ...P1_FILES[0]);
+  for (const [name, source] of P1_FILES.slice(1)) {
+    const file = await ctx.editor.files.createFile(name, 'vhdl');
+    await ctx.editor.files.openFile(file);
+    await ctx.monaco.waitForReady();
+    await ctx.monaco.setValue(source);
+    await ctx.monaco.saveWithShortcut();
+    await expect(page.getByTestId('editor-save'), `«${file}» should be saved`).toBeHidden({ timeout: 5_000 });
+  }
+  await ctx.run.build();
+  await ctx.run.waitForBuildIdle();
+  const tree = page.getByTestId('design-outline');
+  await expect(tree.locator('[data-testid="design-entity"][data-entity="top"]'), 'the built top is in the tree').toBeVisible({ timeout: 15_000 });
+
+  await page.getByTestId('design-scope').selectOption({ index: 2 });
+  await page.getByTestId('view-circuit').click();
+  const svg = page.locator('svg.schematic-svg');
+  await expect(svg, 'the flattened schematic should draw').toBeVisible({ timeout: 20_000 });
+  await expect(svg, 'q is WIDTH = 4 bits from my_pkg (pkg.vhdl), read in the design\'s load').toContainText('q[3:0]');
+  await expect(svg, 'not the 8 bits of a WIDTH that was not found').not.toContainText('q[7:0]');
+});
