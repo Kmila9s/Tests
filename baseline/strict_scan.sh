@@ -20,7 +20,8 @@ trap 'rm -f $OUT $OUT.*' EXIT
 [[ -x $K ]] || { echo "missing $K — build Kmila.CLI -c Release first"; exit 2; }
 
 cd $ROOT
-find . \( -name bin -o -name obj -o -name node_modules -o -name .git \) -prune -o \
+# wt-*: worktrees of other lines of work inside the checkout (e.g. wt-hw): copies of the repos, not new designs.
+find . \( -name bin -o -name obj -o -name node_modules -o -name .git -o -path "./wt-*" \) -prune -o \
      -type f \( -name '*.vhd' -o -name '*.vhdl' \) -print | sed 's|^\./||' | sort > $OUT.files
 for dir in $(sed 's|/[^/]*$||' $OUT.files | sort -u); do
   files=(${(f)"$(grep -E "^${dir}/[^/]+$" $OUT.files)"})
