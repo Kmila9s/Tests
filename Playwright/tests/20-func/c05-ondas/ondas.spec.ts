@@ -1,0 +1,248 @@
+import { Page } from '@playwright/test';
+import { test, expect, downloadOf } from '../../../fixtures/func';
+import { designReady, simulate, COUNTER, EditorCtx } from '../../../helpers/funcEditor';
+
+/**
+ * UI2-C5 · waves, circuit and design: the waveform viewer (zoom, number base, clock, hide and restore,
+ * bus bits, value mode, drawing style, time breakpoint), its exports (image and VCD), the schematic
+ * (modes, styles, notes, export), the flow diagram's exports, the design tree (scope, signal pick) and
+ * the resources estimate following the FPGA. Advanced.
+ */
+test.use({ mode: 'advanced' });
+
+const row = (page: Page, signal: string) => page.locator(`[data-testid="wave-row"][data-signal="${signal}"]`);
+
+/** The waves' visible window, from the viewer body's data attributes. */
+async function viewSpanFs(page: Page): Promise<number> {
+  const body = page.locator('.waveform-viewer__body').first();
+  const start = Number(await body.getAttribute('data-view-start-fs'));
+  const end = Number(await body.getAttribute('data-view-end-fs'));
+  return end - start;
+}
+
+/** A counter project simulated for 200 ns, with its waves shown. */
+async function counterWaves(page: Page, prefix: string): Promise<EditorCtx> {
+  const ctx = await designReady(page, prefix, 'cnt', COUNTER);
+  await ctx.run.openSimSettings();
+  await page.getByTestId('sim-settings-time').fill('200');
+  await page.getByTestId('sim-settings-time').press('Tab');
+  await page.getByTestId('sim-settings-scale').selectOption('NS');
+  await simulate(page, ctx, 'q');
+  return ctx;
+}
+
+test('the waves zoom in, out and back; the clock, a hidden signal and a bus\'s bits come and go', async ({ page }) => {
+  await counterWaves(page, 'c5-view');
+
+  const full = await viewSpanFs(page);
+  await page.getByTestId('wave-zoom-in').click();
+  await expect.poll(() => viewSpanFs(page), { message: `zoom in should narrow the window (was ${full} fs)` }).toBeLessThan(full);
+  const zoomed = await viewSpanFs(page);
+  await page.getByTestId('wave-zoom-out').click();
+  await expect.poll(() => viewSpanFs(page), { message: `zoom out should widen the window (was ${zoomed} fs)` }).toBeGreaterThan(zoomed);
+  await page.getByTestId('wave-zoom-in').click();
+  await page.getByTestId('wave-zoom-reset').click();
+  await expect.poll(() => viewSpanFs(page), { message: 'reset should show the whole run again' }).toBe(full);
+
+  await expect(row(page, 'clk'), 'the clock is shown by default').toBeVisible();
+  await page.getByTestId('wave-clock').click();
+  await expect(row(page, 'clk'), 'the eye should hide the clock').toHaveCount(0);
+  await page.getByTestId('wave-clock').click();
+  await expect(row(page, 'clk'), 'and show it again').toBeVisible();
+
+  await row(page, 'r').getByTestId('wave-hide').click();
+  await expect(row(page, 'r'), 'a hidden signal leaves the waves').toHaveCount(0);
+  const chip = page.getByTestId('wave-hidden-chip').filter({ hasText: 'r' });
+  await expect(chip, 'and appears as a chip to restore').toBeVisible();
+  await chip.click();
+  await expect(row(page, 'r'), 'the chip restores it').toBeVisible();
+
+  await row(page, 'q').getByTestId('wave-expand').click();
+  await expect(page.getByTestId('wave-bit-row'), 'an 8-bit bus opens into 8 bit rows').toHaveCount(8);
+  await expect(page.getByTestId('wave-bit-row').first(), 'MSB first').toContainText('q[7]');
+  await row(page, 'q').getByTestId('wave-expand').click();
+  await expect(page.getByTestId('wave-bit-row'), 'and closes').toHaveCount(0);
+
+  // A bus starts in value mode (its value at the cursor); the toggle draws its trace instead, and back.
+  const valueTrack = row(page, 'q').locator('.waveform-row__value-track');
+  await expect(valueTrack, 'a bus starts showing its value').toBeVisible();
+  await row(page, 'q').getByTestId('wave-mode').click();
+  await expect(valueTrack, 'the toggle draws the bus\'s trace').toHaveCount(0);
+  await row(page, 'q').getByTestId('wave-mode').click();
+  await expect(valueTrack, 'and goes back to its value').toBeVisible();
+});
+
+test('the number base changes for all signals and for one; the drawing style switches', async ({ page }) => {
+  await counterWaves(page, 'c5-radix');
+
+  const radix = page.getByTestId('wave-radix');
+  const badge = async () => (await radix.innerText()).replace(/[#\s]/g, '');
+  const seen = [await badge()];
+  for (let i = 0; i < 6; i++) {
+    const was = seen[seen.length - 1];
+    await radix.click();
+    await expect.poll(badge, { message: `each click moves the global base on (it showed ${JSON.stringify(seen)})` }).not.toBe(was);
+    seen.push(await badge());
+  }
+  expect(seen[6], `six clicks go round the six bases back to the first: ${JSON.stringify(seen)}`).toBe(seen[0]);
+  expect(new Set(seen).size, `the bases it went through: ${JSON.stringify(seen)}`).toBe(6);
+
+  // The cursor sits at the start: q is 0 there, which every base writes with a 0 (and a prefix or not).
+  const value = row(page, 'q').getByTestId('wave-value');
+  const before = await value.innerText();
+  await value.click();
+  await expect.poll(async () => value.innerText(), { message: `a click on q's value should change its base (was «${before}»)` }).not.toBe(before);
+
+  const viewer = page.locator('.waveform-viewer').first();
+  await page.getByTestId('wave-style-classic').click();
+  await expect(viewer, 'the classic style should apply to the viewer').toHaveClass(/is-classic/);
+  await page.getByTestId('wave-style-kmila').click();
+  await expect(viewer, 'and Kmila\'s style back').not.toHaveClass(/is-classic/);
+});
+
+test('the waves export as SVG, PNG ×2 and a range, and as VCD with the run\'s signals', async ({ page }) => {
+  await counterWaves(page, 'c5-export');
+
+  const exportImage = async (setup: () => Promise<void>, what: string) => {
+    await page.getByTestId('wave-export-image').click();
+    await expect(page.locator('#export-format'), 'the export form should open').toBeVisible();
+    await setup();
+    const file = await downloadOf(page, () => page.getByTestId('wave-export-submit').click(), what);
+    await expect(page.locator('#export-format'), 'the export form closes once the file is saved').toBeHidden();
+    return file;
+  };
+
+  const svg = await exportImage(async () => { await page.locator('#export-format').selectOption({ index: 0 }); }, 'waves SVG');
+  expect(svg.name, 'the first format is SVG').toMatch(/\.svg$/);
+  expect(svg.text, 'an SVG with the counter\'s bus').toMatch(/<svg[\s\S]*q/);
+
+  const png = await exportImage(async () => {
+    await page.locator('#export-format').selectOption({ label: 'PNG' });
+    await page.locator('#export-scale').selectOption({ index: 1 });
+  }, 'waves PNG');
+  expect(png.name).toMatch(/\.png$/);
+  expect(png.bytes.subarray(1, 4).toString('latin1'), `«${png.name}» should be a PNG`).toBe('PNG');
+
+  // A range: the form starts in the unit that fits the run (ns for 200 ns), and refuses one past its end.
+  await page.getByTestId('wave-export-image').click();
+  await page.locator('#export-format').selectOption({ index: 0 });
+  await page.locator('label[for="export-range-custom"]').click();
+  await expect(page.locator('#export-from-scale'), 'a 200 ns run is measured in ns').toHaveValue('NS');
+  await page.locator('#export-from').fill('300');
+  await page.locator('#export-to').fill('400');
+  await page.getByTestId('wave-export-submit').click();
+  await expect(page.locator('.kmila-export-form [role="alert"]'), 'a range after the run says where the run ends')
+    .toContainText(/300 ns[\s\S]*200 ns/);
+  await page.locator('#export-from').fill('50');
+  await page.locator('#export-to').fill('100');
+  const range = await downloadOf(page, () => page.getByTestId('wave-export-submit').click(), 'waves SVG of a range');
+  expect(range.name, 'the file names its range').toMatch(/50ns-100ns\.svg$/);
+  expect(range.text, 'a range export is a drawing too').toMatch(/<svg/);
+  await expect(page.locator('#export-format')).toBeHidden();
+
+  const vcd = await downloadOf(page, () => page.getByTestId('wave-export-vcd').click(), 'waves VCD');
+  expect(vcd.name).toMatch(/\.vcd$/);
+  expect(vcd.text, 'a VCD with its timescale').toContain('$timescale');
+  expect(vcd.text, 'and the counter\'s bus').toMatch(/\$var\s+\S+\s+8\s+\S+\s+q\b/);
+  expect(vcd.text, 'and its changes').toMatch(/#\d+/);
+});
+
+test('a time breakpoint on the waves pauses the next run there', async ({ page }) => {
+  const ctx = await counterWaves(page, 'c5-tbp');
+  await page.getByTestId('wave-time-bp').click();
+  await expect(page.locator('.toast, .kmila-toast').filter({ hasText: /200 ns/ }).first(),
+    'adding the breakpoint should say where (the end of the run)').toBeVisible();
+
+  await ctx.run.openSimSettings();
+  await page.getByTestId('sim-settings-time').fill('400');
+  await page.getByTestId('sim-settings-time').press('Tab');
+  await ctx.monaco.focusEditor();
+  await page.keyboard.press('F5');
+  await expect(page.getByTestId('rail-run'), 'the run should pause at the breakpoint').toHaveClass(/is-paused/, { timeout: 30_000 });
+  await page.getByTestId('rail-run').click();
+  await page.getByTestId('rail-run-stop').click();
+  await expect(page.getByTestId('rail-run'), 'stop ends the run').toHaveCount(0, { timeout: 15_000 });
+});
+
+test('the schematic changes mode and style, keeps a note, and exports', async ({ page }) => {
+  await counterWaves(page, 'c5-schem');
+  await page.getByTestId('view-circuit').click();
+  await expect(page.getByTestId('circuit-view'), 'the Circuit view should open').toBeVisible();
+  await expect(page.locator('svg.schematic-svg'), 'the schematic should draw the built design').toBeVisible({ timeout: 20_000 });
+
+  const modes = page.getByTestId('schem-mode');
+  const count = await modes.count();
+  expect(count, 'the schematic offers more than one mode').toBeGreaterThan(1);
+  for (let i = 0; i < count; i++) {
+    await modes.nth(i).click();
+    await expect(modes.nth(i), `mode «${await modes.nth(i).innerText()}» should become the active one`).toHaveClass(/is-active/);
+    await expect(page.locator('svg.schematic-svg'), 'and still draw').toBeVisible();
+  }
+  await modes.first().click();
+
+  await page.getByTestId('schem-style').click();
+  const target = page.locator('[data-testid="schem-style-item"]:not(.is-active)').first();
+  const style = await target.getAttribute('data-style');
+  await target.click();
+  await expect(page.locator('.schematic-style-select'), `the style should become «${style}»`).toHaveAttribute('data-render-mode', style!);
+
+  await page.getByTestId('schem-note-add').click();
+  await expect(page.getByTestId('schem-note-editor'), 'a new note opens its editor').toBeVisible();
+  await page.getByTestId('schem-note-title').fill('nota c5');
+  await page.getByTestId('schem-note-title').press('Tab');
+  await page.getByTestId('schem-note-close').click();
+  await expect(page.getByTestId('schem-note').filter({ hasText: 'nota c5' }), 'the note stays on the drawing').toBeVisible();
+
+  await page.getByTestId('schem-export').click();
+  const svg = await downloadOf(page, () => page.getByTestId('schem-export-submit').click(), 'schematic export');
+  expect(svg.name, 'the default schematic export').toMatch(/\.(svg|png|pdf)$/);
+  expect(svg.bytes.length, `«${svg.name}» should not be empty`).toBeGreaterThan(100);
+
+  // The note is saved with the project: it is there after leaving and coming back.
+  await page.getByTestId('view-code').click();
+  await page.getByTestId('view-circuit').click();
+  await expect(page.getByTestId('schem-note').filter({ hasText: 'nota c5' }), 'the note should be kept').toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('schem-note').filter({ hasText: 'nota c5' }).dblclick();
+  await page.getByTestId('schem-note-delete').click();
+  await expect(page.getByTestId('schem-note'), 'and deleted').toHaveCount(0);
+});
+
+test('the flow diagram exports SVG, PNG and UML', async ({ page }) => {
+  await counterWaves(page, 'c5-flow');
+  await page.getByTestId('view-circuit').click();
+  await page.getByTestId('circuit-flow').click();
+  await expect(page.locator('.flow-diagram svg').first(), 'the flow diagram should draw').toBeVisible({ timeout: 20_000 });
+
+  const svg = await downloadOf(page, () => page.getByTestId('flow-export-svg').click(), 'flow SVG');
+  expect(svg.text, `«${svg.name}» should be an SVG`).toMatch(/<svg/);
+  const png = await downloadOf(page, () => page.getByTestId('flow-export-png').click(), 'flow PNG');
+  expect(png.bytes.subarray(1, 4).toString('latin1'), `«${png.name}» should be a PNG`).toBe('PNG');
+  const uml = await downloadOf(page, () => page.getByTestId('flow-export-uml').click(), 'flow UML');
+  expect(uml.text, `«${uml.name}» should be PlantUML naming the entity`).toMatch(/@startuml[\s\S]*cnt/);
+});
+
+test('the design tree shows the entity, flattens, picks a signal; the resources follow the FPGA', async ({ page }) => {
+  const ctx = await counterWaves(page, 'c5-tree');
+  await ctx.editor.openDockTab('Files');
+  const tree = page.getByTestId('design-outline');
+  await expect(tree.locator('[data-testid="design-entity"][data-entity="cnt"]'), 'the built entity is in the tree').toBeVisible();
+
+  await page.getByTestId('design-scope').selectOption({ index: 2 });
+  await expect(tree.locator('[data-testid="design-entity"][data-entity="cnt"]'), 'the flattened view keeps the top').toBeVisible();
+
+  const resources = page.getByTestId('design-resources-text');
+  const first = await resources.innerText();
+  expect(first, 'the resources name the FPGA').toMatch(/%/);
+  await ctx.run.openSimSettings();
+  await ctx.run.fpgaChip.click();
+  await expect(ctx.run.fpgaDrawer).toBeVisible({ timeout: 10_000 });
+  await ctx.run.fpgaOptions.nth(1).click();
+  await expect(ctx.run.fpgaDrawer).toBeHidden({ timeout: 10_000 });
+  await expect.poll(() => resources.innerText(), { message: `another FPGA should change the estimate (was «${first}»)` }).not.toBe(first);
+
+  const sig = tree.locator('[data-testid="design-signal"][data-signal="r"]');
+  await sig.click();
+  await expect(sig, 'a picked signal is marked').toHaveAttribute('aria-pressed', 'true');
+  await ctx.editor.openDockTab('Waveforms');
+  await expect(row(page, 'r'), 'and selected in the waves too').toHaveClass(/is-sel/);
+});

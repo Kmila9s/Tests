@@ -26,6 +26,25 @@ begin
 end architecture;
 `;
 
+/** A clocked counter: long runs to pause and stop, and runs that differ with the duration. */
+export const COUNTER = `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity cnt is
+  port (clk : in std_logic; q : out unsigned(7 downto 0));
+end entity;
+
+architecture rtl of cnt is
+  signal r : unsigned(7 downto 0) := (others => '0');
+begin
+  process (clk) begin
+    if rising_edge(clk) then r <= r + 1; end if;
+  end process;
+  q <= r;
+end architecture;
+`;
+
 /** A new empty project, open in the editor with its files shown. */
 export async function newEditor(page: Page, prefix: string) {
   const projects = new ProjectsPage(page);

@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, downloadOf } from '../../../fixtures/func';
-import { designReady, simulate, pickFpga, EditorCtx } from '../../../helpers/funcEditor';
+import { designReady, simulate, pickFpga, EditorCtx, COUNTER } from '../../../helpers/funcEditor';
 import { EditorPage } from '../../../pageobjects/EditorPage';
 import { Monaco } from '../../../pageobjects/Monaco';
 import { RunBar } from '../../../pageobjects/RunBar';
@@ -14,25 +14,6 @@ import { Page } from '@playwright/test';
  * export, import, compare, delete) and the Simple problems chip. Advanced, except the Simple test.
  */
 test.use({ mode: 'advanced' });
-
-/** A clocked counter: long runs to pause and stop, and runs that differ with the duration. */
-const COUNTER = `library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-
-entity cnt is
-  port (clk : in std_logic; q : out unsigned(7 downto 0));
-end entity;
-
-architecture rtl of cnt is
-  signal r : unsigned(7 downto 0) := (others => '0');
-begin
-  process (clk) begin
-    if rising_edge(clk) then r <= r + 1; end if;
-  end process;
-  q <= r;
-end architecture;
-`;
 
 /** A control of the rail's run popover, opening the popover when it is closed (it stays open after a click). */
 async function railAction(page: Page, action: 'pause' | 'resume' | 'stop') {
