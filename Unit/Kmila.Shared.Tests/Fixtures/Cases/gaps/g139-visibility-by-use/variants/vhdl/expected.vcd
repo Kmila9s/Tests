@@ -1,0 +1,133 @@
+$date
+  Fri Dec 11 16:16:42 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module gpk $end
+$var integer 32 ! m4 $end
+$var integer 32 " m8 $end
+$var integer 32 # na $end
+$var integer 32 $ nb $end
+$var reg 4 % va[3:0] $end
+$var reg 8 & vb[7:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b1111 !
+b11111111 "
+b0 #
+b0 $
+bUUUU %
+bUUUUUUUU &
+#1000000
+b1 #
+b11 $
+b0001 %
+b00000011 &
+#2000000
+b10 #
+b110 $
+b0010 %
+b00000110 &
+#3000000
+b11 #
+b1001 $
+b0011 %
+b00001001 &
+#4000000
+b100 #
+b1100 $
+b0100 %
+b00001100 &
+#5000000
+b101 #
+b1111 $
+b0101 %
+b00001111 &
+#6000000
+b110 #
+b10010 $
+b0110 %
+b00010010 &
+#7000000
+b111 #
+b10101 $
+b0111 %
+b00010101 &
+#8000000
+b1000 #
+b11000 $
+b1000 %
+b00011000 &
+#9000000
+b1001 #
+b11011 $
+b1001 %
+b00011011 &
+#10000000
+b1010 #
+b11110 $
+b1010 %
+b00011110 &
+#11000000
+b1011 #
+b100001 $
+b1011 %
+b00100001 &
+#12000000
+b1100 #
+b100100 $
+b1100 %
+b00100100 &
+#13000000
+b1101 #
+b100111 $
+b1101 %
+b00100111 &
+#14000000
+b1110 #
+b101010 $
+b1110 %
+b00101010 &
+#15000000
+b1111 #
+b101101 $
+b1111 %
+b00101101 &
+#16000000
+b0 #
+b110000 $
+b0000 %
+b00110000 &
+#17000000
+b1 #
+b110011 $
+b0001 %
+b00110011 &
+#18000000
+b10 #
+b110110 $
+b0010 %
+b00110110 &
+#19000000
+b11 #
+b111001 $
+b0011 %
+b00111001 &
+#20000000
+b100 #
+b111100 $
+b0100 %
+b00111100 &

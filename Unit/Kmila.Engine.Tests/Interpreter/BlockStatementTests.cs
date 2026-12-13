@@ -55,7 +55,7 @@ public static class BlockStatementTests
     /// <summary>Parses VHDL and returns the first entity that has an architecture.</summary>
     private static Entity ParseArch(string raw)
     {
-        var (entities, _) = Program.ProcessVhdlCode(raw);
+        var (entities, _) = Program.ProcessVhdlCode(new DesignContext(), raw);
         return entities.FirstOrDefault(e => e.Architecture != null)
                ?? throw new InvalidOperationException("No entity with architecture parsed");
     }

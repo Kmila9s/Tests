@@ -26,16 +26,38 @@ public class SignalAttributeTests
     }
 
     /// <summary>
-    /// The handler attached to a store of <paramref name="signals"/>, and the writes the engine
+    /// A run's attribute handler read with that run's context (v3.2.7 C3a: the handler takes the context of the
+    /// evaluation that reads it).
+    /// </summary>
+    private sealed class Attributes(SignalAttributeHandler h, Interpreter.Ir.Values.EvalContext ctx)
+    {
+        public bool GetEvent(Variable v) => h.GetEvent(ctx, v);
+        public object GetLastValue(Variable v) => h.GetLastValue(ctx, v);
+        public bool GetStable(Variable v) => h.GetStable(ctx, v);
+        public bool GetStable(Variable v, long fs) => h.GetStable(ctx, v, fs);
+        public bool HadEventThisDelta(Variable v) => h.HadEventThisDelta(ctx, v);
+        public void ClearEventsAtInstantEnd() => h.ClearEventsAtInstantEnd();
+        public void Reset() => h.Reset();
+        public void EnterTime(ulong fs) => h.EnterTime(fs);
+        public void BeginDelta() => h.BeginDelta();
+    }
+
+    /// <summary>
+    /// The handler of a run of its own attached to a store of <paramref name="signals"/>, and the writes the engine
     /// reports to it: a write from outside the design (<see cref="Write"/>), a delta's commit
-    /// (<see cref="Commit"/>) or a commit that changes nothing (<see cref="Advance"/>).
+    /// (<see cref="Commit"/>) or a commit that changes nothing (<see cref="Advance"/>); <see cref="Ctx"/> is the
+    /// run's evaluation context (what a <see cref="DeferredAttribute"/> is evaluated in).
     /// </summary>
     private sealed class Rig
     {
         private readonly Dictionary<Variable, IrSignal> _signals = new(ReferenceEqualityComparer.Instance);
-        private readonly SignalAttributeHandler _h = SignalAttributeHandler.Instance;
+        private readonly SimulationContext _run = new();
+        private SignalAttributeHandler _h => _run.Signals;
 
-        public static (SignalAttributeHandler, Rig) Of(params Variable[] signals)
+        /// <summary>The run's evaluation context.</summary>
+        public Interpreter.Ir.Values.EvalContext Ctx { get; private set; } = null!;
+
+        public static (Attributes, Rig) Of(params Variable[] signals)
         {
             var rig = new Rig();
             var cells = new Dictionary<IrSignal, Variable>();
@@ -45,8 +67,10 @@ public class SignalAttributeTests
                 cells[ir] = v;
                 rig._signals[v] = ir;
             }
-            rig._h.Attach(SignalStore.Start(new DesignCells(cells, cells.Keys), []));
-            return (rig._h, rig);
+            var store = SignalStore.Start(new DesignCells(cells, cells.Keys), []);
+            rig._h.Attach(store);
+            rig.Ctx = new Interpreter.Ir.Values.EvalContext(new DesignContext(), rig._run, store, strict: false);
+            return (new Attributes(rig._h, rig.Ctx), rig);
         }
 
         public void Write(Variable v, string value)
@@ -215,17 +239,17 @@ public class SignalAttributeTests
         var da = new DeferredAttribute(sig, "event", DATATYPES.BOOLEAN);
 
         // Initially: no event.
-        var r1 = da.Evaluate();
+        var r1 = da.Evaluate(rig.Ctx);
         Assert.Equal(false, r1.Value);
 
         // After a transition: event = true.
         rig.Write(sig, "1");
-        var r2 = da.Evaluate();
+        var r2 = da.Evaluate(rig.Ctx);
         Assert.Equal(true, r2.Value);
 
         // After tick-boundary clear: event = false again.
         h.ClearEventsAtInstantEnd();
-        var r3 = da.Evaluate();
+        var r3 = da.Evaluate(rig.Ctx);
         Assert.Equal(false, r3.Value);
     }
 
@@ -239,9 +263,9 @@ public class SignalAttributeTests
         var da = new DeferredAttribute(sig, "last_value", DATATYPES.STD_LOGIC_VECTOR);
 
         rig.Write(sig, "0011");
-        Assert.Equal("0000", da.Evaluate().Value);
+        Assert.Equal("0000", da.Evaluate(rig.Ctx).Value);
         rig.Write(sig, "1010");
-        Assert.Equal("0011", da.Evaluate().Value);
+        Assert.Equal("0011", da.Evaluate(rig.Ctx).Value);
     }
 
     [Fact]
@@ -254,13 +278,13 @@ public class SignalAttributeTests
         rig.Advance(T(21));
 
         var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 20 * Interpreter.Models.PhysicalTime.FsPerNs);
-        Assert.Equal(true, da.Evaluate().Value);
+        Assert.Equal(true, da.Evaluate(rig.Ctx).Value);
 
         // Advance less than threshold — should now report unstable relative
         // to a longer T.
         rig.Advance(T(22));
         var daShort = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Models.PhysicalTime.FsPerNs);
-        Assert.Equal(false, daShort.Evaluate().Value);
+        Assert.Equal(false, daShort.Evaluate(rig.Ctx).Value);
     }
 
     // --- Session isolation (Bug #18 regression guard) --------------------
@@ -296,10 +320,10 @@ public class SignalAttributeTests
         rig.Advance(T(20));
 
         var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 10 * Interpreter.Models.PhysicalTime.FsPerNs);
-        Assert.Equal(true, da.Evaluate().Value);
+        Assert.Equal(true, da.Evaluate(rig.Ctx).Value);
 
         var daLong = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Models.PhysicalTime.FsPerNs);
-        Assert.Equal(false, daLong.Evaluate().Value);
+        Assert.Equal(false, daLong.Evaluate(rig.Ctx).Value);
     }
 
     [Fact]
@@ -365,7 +389,7 @@ public class SignalAttributeTests
         var (h, rig) = Rig.Of(sig);
 
         var da = new DeferredAttribute(sig, "last_value", DATATYPES.STD_LOGIC_VECTOR);
-        var result = da.Evaluate();
+        var result = da.Evaluate(rig.Ctx);
 
         // Variable.Value normalizes the vector; the pre-normalization payload
         // should be "UUUU" (4-wide). After Variable.Value normalization, the

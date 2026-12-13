@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g152-nested-body-compiled-at-scan",
+  "title": "G152: float_pkg eq and gt with check_error => true",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/g152_anidado_compilado_al_escanear",
+  "license": "project",
+  "fetchedAt": "2026-12-11",
+  "problemDescription": "The nested \"=\" and \">\" of float_pkg's Nextafter were compiled while the package body was scanned, and with them eq and gt, before Unordered (declared further down) was registered: its call stayed unresolved and eq/gt read false. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "nest.vhdl"
+  ],
+  "top": "nest",
+  "entity": "nest"
+}

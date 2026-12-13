@@ -1,0 +1,39 @@
+$date
+  Sun Dec  6 23:13:33 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module wait_part $end
+$var reg 2 ! v[1:0] $end
+$var integer 32 " hits0 $end
+$var integer 32 # rises1 $end
+$upscope $end
+$enddefinitions $end
+#0
+b00 !
+b0 "
+b0 #
+#5000000
+b10 !
+b1 #
+#10000000
+b11 !
+b1 "
+#15000000
+b01 !
+#20000000
+b11 !
+b10 #
+#25000000
+b10 !
+b10 "

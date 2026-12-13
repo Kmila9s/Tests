@@ -148,4 +148,22 @@ public class V315LrmTests
         Assert.Equal("0", RawAt(didactic, "s0", 29));
         Assert.DoesNotContain(lrm.History.GetTrackedSignals(), v => v.Name == "_clk");
     }
+
+    /// <summary>
+    /// v3.2.7 E (user decision A): the didactic policy seeds by type, never by name. The old rule gave
+    /// GlitchFreeMux4's <c>signal en : bit_vector(3 downto 0)</c> a 1-character "1" and the run failed at
+    /// 20 ns with «several sources for unresolved signal "en"». Design verbatim from
+    /// <c>Interpreter/vhdl_projects/cat2_timing_sync/20_GlitchFreeSwitch.vhdl</c>.
+    /// </summary>
+    [Fact]
+    public async Task Didactic_policy_runs_a_vector_named_en_as_a_vector()
+    {
+        var files = new Dictionary<string, string> { ["glitch_free_switch.vhdl"] = Fixture("glitch_free_switch.vhdl") };
+        var run = await RunFilesAsync(files, "GlitchFreeMux4", 60, stimulus: StimulusOptions.Declared(InitialValuePolicy.Didactic, null, null));
+        Assert.True(run.EngineError is null,
+            $"GlitchFreeMux4 (glitch_free_switch.vhdl), didactic, 60 ns: expected the run to complete; it aborted with: {run.EngineError}");
+        string? en = RawAt(run, "en", 59);
+        Assert.True(en is { Length: 4 },
+            $"GlitchFreeMux4 (glitch_free_switch.vhdl:105, 'signal en : bit_vector(3 downto 0)'), didactic: expected a 4-element value at 59 ns, got \"{en ?? "(no value)"}\"");
+    }
 }

@@ -28,8 +28,7 @@ public class HdlVariantsTests
     public void A_newly_supported_language_without_a_variant_is_reported_missing()
     {
         var v = HdlVariants<string>.FromIds(new Dictionary<string, string> { ["vhdl"] = "a" });
-        using (HdlLanguages.RegisterForTesting(Fake))
-            Assert.Equal([Fake], v.MissingFrom(HdlLanguages.Supported));
+        Assert.Equal([Fake], v.MissingFrom(HdlRegistry.Default.With(Fake).Languages));
         Assert.Empty(v.MissingFrom(HdlLanguages.Supported));
     }
 }

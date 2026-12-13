@@ -1,0 +1,47 @@
+$date
+  Fri Dec 11 16:16:45 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module fixed_float_types $end
+$upscope $end
+$scope module numeric_std $end
+$upscope $end
+$scope module math_real $end
+$upscope $end
+$scope module fcmp $end
+$var reg 32 ! c[8:-23] $end
+$var reg 32 " b[8:-23] $end
+$var reg 1 # e1 $end
+$var reg 1 $ e2 $end
+$var reg 1 % u1 $end
+$var reg 1 & g1 $end
+$var reg 1 ' g2 $end
+$var integer 32 ( cl $end
+$upscope $end
+$enddefinitions $end
+#0
+b01000000110110000000000000000000 !
+b10111111101000000000000000000000 "
+0#
+0$
+0%
+0&
+0'
+b0 (
+#1000000
+1#
+1$
+1&
+1'
+b1000 (

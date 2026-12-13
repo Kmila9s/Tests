@@ -10,7 +10,7 @@
 
 ## Qué es
 
-Las suites de prueba de Kmila: pruebas unitarias xUnit del motor y de la librería compartida, pruebas de extremo a extremo con Playwright, benchmarks de rendimiento y las líneas base del golden master contra las que se verifica cada cambio.
+Las suites de prueba de Kmila: pruebas unitarias xUnit del motor y de la librería compartida, pruebas de extremo a extremo con Playwright, benchmarks de rendimiento y las líneas base del golden master contra las que se verifica cada cambio. Desde v3.2.7 las dos suites xUnit corren en paralelo (cada carga y cada corrida tiene su contexto), y `run-all.sh` comprueba además que los casos de la bench y los fixtures, corridos todos a la vez, dan la misma historia que uno por uno.
 
 <p align="center"><img src="docs/assets/screenshot.png" alt="" width="90%"></p>
 

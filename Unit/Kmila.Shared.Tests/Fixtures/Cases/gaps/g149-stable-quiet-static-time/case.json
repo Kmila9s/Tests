@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g149-stable-quiet-static-time",
+  "title": "G149: 'stable(T) y 'quiet(T) con un tiempo estático que no es literal",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/g149_stable_quiet_tiempo_estatico",
+  "license": "project",
+  "fetchedAt": "2026-12-06",
+  "problemDescription": "En un proceso con reloj, data_in'stable(2 ns), data_in'stable(SETUP_TIME) y data_in'quiet(SETUP_TIME) (constante de 2 ns) son falsos en los flancos de 5 y 15 ns (data_in cambió 1 ns antes) y verdaderos en el de 25 ns. Kmila v3.2.6 solo leía un literal y no reconocía 'quiet. Debe coincidir con GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 40
+}

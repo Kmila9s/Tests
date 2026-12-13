@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "c4c_func_bounds.vhd"
+  ],
+  "top": "c4c_func_bounds",
+  "entity": "c4c_func_bounds"
+}

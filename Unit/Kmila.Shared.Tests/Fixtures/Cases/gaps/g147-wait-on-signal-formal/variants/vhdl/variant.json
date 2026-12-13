@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "proc_wait_formal.vhdl"
+  ],
+  "top": "proc_wait_formal",
+  "entity": "proc_wait_formal"
+}

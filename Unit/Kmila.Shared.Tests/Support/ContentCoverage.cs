@@ -10,11 +10,14 @@ public enum ContentKind { Practice, Template, Learn, Fixture }
 
 /// <summary>
 /// One content item that must exist in several HDL languages, and how to ask it
-/// which required languages it lacks (evaluated on demand, so a language registered
-/// afterwards is required too).
+/// which languages of a registry it lacks (so a test's registry with one more
+/// language requires that one too).
 /// </summary>
-public sealed record CoverageItem(ContentKind Kind, string Id, Func<IEnumerable<HdlLanguage>> Missing)
+public sealed record CoverageItem(ContentKind Kind, string Id, Func<HdlRegistry, IEnumerable<HdlLanguage>> MissingIn)
 {
+    /// <summary>The languages of the product's registry the item lacks.</summary>
+    public IEnumerable<HdlLanguage> Missing() => MissingIn(HdlRegistry.Default);
+
     /// <summary>"Kind id", for messages.</summary>
     public string Label => $"{Kind} {Id}";
 }
@@ -36,19 +39,19 @@ public static class ContentCoverage
         foreach (var m in await catalog.ListAsync())
         {
             var exercise = await catalog.GetAsync(m.Id) ?? throw new InvalidOperationException($"{m.Id} did not load");
-            items.Add(new(ContentKind.Practice, m.Id, () => exercise.Variants.MissingFrom(HdlLanguages.Supported)));
+            items.Add(new(ContentKind.Practice, m.Id, r => exercise.Variants.MissingFrom(r.Languages)));
         }
 
         foreach (var t in await ContentRoot.Templates.ListAsync())
-            items.Add(new(ContentKind.Template, t.Id, () => t.Variants.MissingFrom(HdlLanguages.Supported)));
+            items.Add(new(ContentKind.Template, t.Id, r => t.Variants.MissingFrom(r.Languages)));
 
         var manifest = await ContentRoot.Lessons.GetManifestAsync();
         foreach (var module in manifest.Modules)
             foreach (var lesson in module.Lessons.Where(l => l.Sample != null))
-                items.Add(new(ContentKind.Learn, $"{module.Id}/{lesson.Id}", () => lesson.Sample!.ByLanguage.MissingFrom(module.RequiredLanguages())));
+                items.Add(new(ContentKind.Learn, $"{module.Id}/{lesson.Id}", r => lesson.Sample!.ByLanguage.MissingFrom(module.RequiredLanguages(r))));
 
         foreach (var c in CaseLoader.FindAll(HdlVariantCases.Root))
-            items.Add(new(ContentKind.Fixture, c.Spec.Id, () => c.Variants.MissingFrom(HdlLanguages.Supported)));
+            items.Add(new(ContentKind.Fixture, c.Spec.Id, r => c.Variants.MissingFrom(r.Languages)));
         return items;
     }
 }

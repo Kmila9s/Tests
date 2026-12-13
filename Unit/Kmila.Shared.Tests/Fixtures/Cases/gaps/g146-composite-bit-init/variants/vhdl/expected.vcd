@@ -1,0 +1,55 @@
+$date
+  Sun Dec  6 14:02:00 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module composite_bit_init $end
+$var reg 4 ! s_bit_arr[0:3] $end
+$comment s_bv_arr is not handled $end
+$var reg 2 " s_sl_arr[0:1] $end
+$comment s_bool is not handled $end
+$comment s_rec is not handled $end
+$comment s_rec_arr is not handled $end
+$var reg 4 # s_word[3:0] $end
+$comment s_2d is not handled $end
+$comment s_slv_arr is not handled $end
+$var reg 1 $ p_bit $end
+$var reg 3 % p_bv[2:0] $end
+$var reg 1 & p_sl $end
+$var reg 1 ' p_bool $end
+$var reg 1 ( p_rb $end
+$var reg 2 ) p_rbv[1:0] $end
+$var reg 1 * p_rsl $end
+$var reg 1 + p_rf $end
+$var reg 1 , p_arb $end
+$var reg 2 - p_arbv[1:0] $end
+$var reg 1 . p_2d $end
+$var reg 2 / p_slv[1:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+b0000 !
+bUU "
+b0000 #
+0$
+b000 %
+U&
+0'
+0(
+b00 )
+U*
+0+
+0,
+b00 -
+0.
+bUU /

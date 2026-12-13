@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g147-wait-on-signal-formal",
+  "title": "G147: a process that waits inside a procedure on its signal formal resumes",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/g147_wait_formal_senal",
+  "license": "project",
+  "fetchedAt": "2026-12-06",
+  "problemDescription": "A procedure waits on its signal formal (wait until c = '1'; wait on c): the caller's process must resume on each event of the actual clk. Kmila v3.2.6 resolved the formal outside its call, so the process never resumed. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 40
+}

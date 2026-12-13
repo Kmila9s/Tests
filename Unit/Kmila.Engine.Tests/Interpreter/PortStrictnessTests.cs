@@ -64,7 +64,7 @@ public static class PortStrictnessTests
         // rejecting custom types the simulator can't yet model.
         try
         {
-            var entity = new Entity();
+            var entity = new Entity(new Interpreter.Services.DesignContext());
             entity.Syntetize(EntityLines("foo", "data : in my_custom_bus_t"));
             return true; // parsed without throwing — desired behaviour
         }
@@ -96,11 +96,11 @@ public static class PortStrictnessTests
                 entityLines.Add((i, t));
             }
 
-            Interpreter.Services.SkipDiagnosticLog.Instance.Clear();
-            var e = new Entity();
+            var design = new Interpreter.Services.DesignContext();   // a load of its own (v3.2.7 C3)
+            var e = new Entity(design);
             e.Syntetize(entityLines);
             // Rule 26 (v3.2.5 I4g): it runs as std_logic and the notice is placed on the typo.
-            var entry = Interpreter.Services.SkipDiagnosticLog.Instance.Entries.Single(n => n.Code == "GHDL-UNKNOWN-TYPE");
+            var entry = design.Diagnostics.Entries.Single(n => n.Code == "GHDL-UNKNOWN-TYPE");
             var diag = entry.ToDiagnostic().OnText(entry.Subject, source);
             // Line "    bit2   : out STDLOGIC": STDLOGIC starts at character
             // index 17 → 1-based column 18.
@@ -123,10 +123,10 @@ public static class PortStrictnessTests
         IReadOnlyList<(int sourceLine, string text)> lines,
         string expectedHint)
     {
-        Interpreter.Services.SkipDiagnosticLog.Instance.Clear();
-        var entity = new Entity();
+        var design = new Interpreter.Services.DesignContext();   // a load of its own (v3.2.7 C3)
+        var entity = new Entity(design);
         entity.Syntetize(lines);   // a rejection propagates and fails the case with its message
-        var notice = Interpreter.Services.SkipDiagnosticLog.Instance.Entries.FirstOrDefault(n => n.Code == "GHDL-UNKNOWN-TYPE");
+        var notice = design.Diagnostics.Entries.FirstOrDefault(n => n.Code == "GHDL-UNKNOWN-TYPE");
         bool ok = notice is not null
                   && notice.Message.Contains($"did you mean '{expectedHint}'", StringComparison.OrdinalIgnoreCase)
                   && entity.Ports.Any(p => p.Type == Parser.Models.Constants.DATATYPES.STD_LOGIC);

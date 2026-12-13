@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-architecture-by-name",
+  "title": "Each instance gets the architecture it names; one that names none gets the last analysed",
+  "sourceUrl": "own design (v3.2.7 L7: several architectures per entity, entity work.e(arch))",
+  "license": "project",
+  "fetchedAt": "2026-12-11",
+  "problemDescription": "An entity with two architectures keeps both: entity work.op(and_arch) elaborates and_arch although or_arch was analysed last, and the instance without an architecture gets or_arch (LRM 7.3.3). Synthesis maps each instance with its own (LutGoldenTests arch_select). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 5
+}

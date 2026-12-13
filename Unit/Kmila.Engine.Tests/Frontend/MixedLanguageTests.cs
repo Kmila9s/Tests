@@ -35,13 +35,16 @@ public class MixedLanguageTests
         public string? LibraryUnitText(string source, string name) => _vhdl.LibraryUnitText(source, name);
         public IReadOnlyList<string> DiscoverSources(string root, bool recursive = true) =>
             Directory.EnumerateFiles(root, "*.kvt", recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).ToList();
-        public void ScanSources(IEnumerable<string> files, Action<string>? log = null) => _vhdl.ScanSources(files, log);
+        public void ScanSources(Interpreter.Services.DesignContext load, IEnumerable<string> files, Action<string>? log = null) => _vhdl.ScanSources(load, files, log);
         public ParsedUnit ParseSource(string source, CancellationToken ct = default) => _vhdl.ParseSource(source, ct);
+        public ParsedUnit ParseSource(Interpreter.Services.DesignContext load, string source, CancellationToken ct = default) => _vhdl.ParseSource(load, source, ct);
         public ParsedUnit ParseFile(string path, CancellationToken ct = default) => _vhdl.ParseFile(path, ct);
+        public ParsedUnit ParseFile(Interpreter.Services.DesignContext load, string path, CancellationToken ct = default) => _vhdl.ParseFile(load, path, ct);
         public Interpreter.Services.Entity? PickTop(IEnumerable<Interpreter.Services.Entity> entities, string? entry) => _vhdl.PickTop(entities, entry);
-        public ParsedUnit? SpecializeUnit(string source, string unit, IReadOnlyDictionary<string, string> generics, CancellationToken ct = default) =>
-            _vhdl.SpecializeUnit(source, unit, generics, ct);
+        public ParsedUnit? SpecializeUnit(Interpreter.Services.DesignContext load, string source, string unit, IReadOnlyDictionary<string, string> generics, CancellationToken ct = default) =>
+            _vhdl.SpecializeUnit(load, source, unit, generics, ct);
         public string? ElaborateSource(IReadOnlyList<string> files, string entry) => _vhdl.ElaborateSource(files, entry);
+        public ParsedUnit? Flatten(DesignResult design, string top, CancellationToken ct = default) => _vhdl.Flatten(design, top, ct);
         public Interpreter.Ir.IrValue ParseValue(Interpreter.Ir.IrSignal signal, Interpreter.Ir.IrPath? part, string text) => _vhdl.ParseValue(signal, part, text);
         public Interpreter.Ir.IrPortRef? ResolvePort(Interpreter.Ir.IrDesign design, string path) => _vhdl.ResolvePort(design, path);
         // The VHDL front-end's library scan reads .vhd/.vhdl files only: this language names its own units.
@@ -82,7 +85,7 @@ public class MixedLanguageTests
     [Fact]
     public void A_design_in_two_languages_is_analysed_per_file_and_loaded_by_its_tops_language()
     {
-        using var registration = Frontends.RegisterForTesting(TestLanguage, new TestFrontend());
+        var registry = HdlRegistry.Default.With(TestLanguage, new TestFrontend());
         var dir = Directory.CreateTempSubdirectory("kmila-mixed-").FullName;
         try
         {
@@ -91,7 +94,7 @@ public class MixedLanguageTests
             File.WriteAllText(other, Other);
             IReadOnlyList<string> files = [top, other];
 
-            var frontend = Frontends.ForSources(files);
+            var frontend = registry.ForSources(files);
             var analyzed = frontend.AnalyzeEach(files);
             Assert.True(analyzed.Count == 2 && analyzed.All(a => a.Unit.Error is null),
                 $"both files must be analysed by their own front-end without error; got {analyzed.Count}: " +

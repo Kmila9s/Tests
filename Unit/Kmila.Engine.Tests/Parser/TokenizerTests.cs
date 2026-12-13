@@ -1,5 +1,6 @@
 using Parser.Repositories;
 using Parser.Models;
+using Parser.Services;
 using Xunit;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,7 +32,7 @@ public class TokenizerTests
     public void TokenizeLine_VariousInputs_ShouldProduceCorrectTokens(string vhdlLine, int expectedTokenCount, string? expectedFirstToken, string? expectedLastToken)
     {
         // Arrange
-        var tokenizer = new Tokenizer();
+        var tokenizer = new Tokenizer(new ParserContext());
 
         // Act
         tokenizer.ReadString(vhdlLine);
@@ -62,7 +63,7 @@ public class TokenizerTests
     [InlineData("c <= x\"FF\";", "x\"FF\"")]
     public void BitStringLiteral_separators_are_dropped(string line, string expectedLiteral)
     {
-        var tokens = new Tokenizer().TokenizeLineReturn(line);
+        var tokens = new Tokenizer(new ParserContext()).TokenizeLineReturn(line);
         Assert.Contains(expectedLiteral, tokens);
     }
 
@@ -71,13 +72,13 @@ public class TokenizerTests
     [InlineData("signal data_bus : std_logic;", "data_bus")]
     public void Underscores_outside_bit_string_literals_are_kept(string line, string fragment)
     {
-        var joined = string.Join(" ", new Tokenizer().TokenizeLineReturn(line));
+        var joined = string.Join(" ", new Tokenizer(new ParserContext()).TokenizeLineReturn(line));
         Assert.Contains(fragment, joined);
     }
 
     private static List<Token> Tokens(string line)
     {
-        var tokenizer = new Tokenizer();
+        var tokenizer = new Tokenizer(new ParserContext());
         tokenizer.ReadString(line);
         tokenizer.Evaluate();
         return tokenizer.GetDictionaryType();

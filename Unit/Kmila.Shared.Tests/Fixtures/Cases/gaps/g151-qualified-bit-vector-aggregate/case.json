@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g151-qualified-bit-vector-aggregate",
+  "title": "G151: a qualified aggregate of a vector of bits takes its own ascending index range",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/g151_agregado_calificado",
+  "license": "project",
+  "fetchedAt": "2026-12-07",
+  "problemDescription": "unsigned'(3 downto 0 => '1'), unsigned'(3 => '1', 2 downto 0 => '0'), signed'(2 downto 0 => '1') and std_logic_vector'(5 downto 3 => '1', 2 downto 0 => 'Z'), also as arguments of resize/to_integer: the range comes from the choices, ascending (LRM 9.3.3.3), and signed' reads signed. Kmila v3.2.6 took the target's shape and skipped an aggregate group in a standard function's argument. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

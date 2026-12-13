@@ -53,14 +53,30 @@ public class FunctionGoldenTests
         list.Add(V("bs", "False", DATATYPES.BOOLEAN));
         list.Add(V("st", "IDLE", DATATYPES.INTEGER));
         list.Add(V("str", "\"ab\"", DATATYPES.STRING));
-        foreach (object lit in new object[] { 0, 3, 8, -2, 40, "5", "-1", "0110", "\"1X0\"", "2.75", "abc", "(others=>'0')" })
+        foreach (object lit in new object[] { 0, 3, 8, -2, 40, "5", "-1", "0110", "\"1X0\"", "2.75", "abc" })
             list.Add(lit);
+        list.Add(QualifiedAggregate());
         return list;
     }
 
+    // An `(others => '0')` argument as VHDL writes it (G151, v3.2.7 C6; rule 33): a bare `(others => '0')` has no index
+    // range in an argument (GHDL rejects it), so the valid form is qualified, `unsigned'(3 downto 0 => '0')` — taken
+    // here as the compiler gives it, not as text (the text `(others=>'0')` was the parser's internal marker, gone in C6).
+    private static Variable QualifiedAggregate()
+    {
+        const string text = "unsigned'(3 downto 0 => '0')";
+        var expr = ExpressionCompiler.Compile(text, EngineFixture.Scope());
+        return expr.Postfix is [Aggregate aggregate]
+            ? aggregate.Evaluate(Ctx)
+            : throw new Xunit.Sdk.XunitException($"{text} must compile to one aggregate operand; it compiled to [{string.Join(", ", expr.Postfix.Select(p => p.GetType().Name))}]");
+    }
+
+    // The evaluation the functions run in: outside any run, permissive (v3.2.7 C3a: passed explicitly).
+    private static EvalContext Ctx => EngineFixture.Evaluation();
+
     private static StandardFunctions.Arg Packed(object arg) => arg switch
     {
-        Variable v => new(IrValues.Of(v.Value, OperandForm.Of(v).Kind, v.EnumLiterals), OperandForm.Of(v), v, null, true),
+        Variable v => new(IrValues.Of(v.Value, OperandForm.Of(Ctx, v).Kind, v.EnumLiterals), OperandForm.Of(Ctx, v), v, null, true),
         int i => StandardFunctions.IntLiteral(i),
         string s => StandardFunctions.TextLiteral(s),
         _ => throw new ArgumentException($"no packed form for {arg.GetType().Name}"),
@@ -78,7 +94,7 @@ public class FunctionGoldenTests
         object? boxed = null; OperandForm? form = null; string? error = null;
         try
         {
-            var value = StandardFunctions.Apply(name, args.Select(Packed).ToArray(), out var f);
+            var value = StandardFunctions.Apply(Ctx, name, args.Select(Packed).ToArray(), out var f);
             (boxed, form) = (Operator.Box(value, f), f);
         }
         catch (Exception e) { error = $"{e.GetType().Name}: {e.Message}"; }
@@ -116,8 +132,10 @@ public class FunctionGoldenTests
                 {
                     // A width or count beyond 64 is not a call anyone writes (and builds huge vectors).
                     if (!SmallCount(b)) continue;
-                    // Keep the run bounded: integer-like second arguments always, vector ones one in four.
-                    if (b is Variable { Type: DATATYPES.STD_LOGIC_VECTOR } && Seeded.Next(4) != 0) continue;
+                    // Keep the run bounded: integer-like second arguments always, vector ones one in four. The qualified
+                    // aggregate takes the place of the literal it replaced (always, without a draw), so the seeded
+                    // sequence — and every other row — stays as it was.
+                    if (b is Variable { Type: DATATYPES.STD_LOGIC_VECTOR } v && !ReferenceEquals(v, args[^1]) && Seeded.Next(4) != 0) continue;
                     Check(name, [a, b]);
                     }
         }

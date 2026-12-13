@@ -6,9 +6,8 @@ namespace Interpreter.Tests;
 /// Regression coverage for <see cref="IEEELibraryLoader"/>. Verifies that
 /// the loader populates <see cref="FunctionRegistry"/> with the canonical
 /// IEEE function names — both via the .vhd stub files when available and
-/// via the in-process fallback list when not — and that
-/// <see cref="FunctionRegistry.Clear"/> preserves IEEE seeds across
-/// per-fixture resets.
+/// via the in-process fallback list when not — and that each load's
+/// registry is its own, seeded with the IEEE names.
 /// </summary>
 public static class IEEELibraryLoaderTests
 {
@@ -24,8 +23,7 @@ public static class IEEELibraryLoaderTests
             ("std_logic_1164 names are registered",                 Test_StdLogic1164Names),
             ("numeric_std names are registered",                    Test_NumericStdNames),
             ("PackageName is recorded on every IEEE entry",         Test_PackageNameTagged),
-            ("FunctionRegistry.Clear preserves IEEE seeds",         Test_ClearPreservesSeeds),
-            ("FunctionRegistry.ClearAll wipes everything",          Test_ClearAllResets),
+            ("A load's functions are its own; the IEEE seeds are in every load", Test_LoadsAreIsolated),
         };
 
         foreach (var (name, run) in tests)
@@ -49,68 +47,58 @@ public static class IEEELibraryLoaderTests
 
     private static bool Test_Idempotent()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
         bool wasLoaded = IEEELibraryLoader.Instance.IsLoaded;
-        IEEELibraryLoader.Instance.EnsureLoaded(); // second call must be a no-op
+        IEEELibraryLoader.Instance.EnsureLoaded(design); // second call must be a no-op
         return wasLoaded && IEEELibraryLoader.Instance.IsLoaded;
     }
 
     private static bool Test_StdLogic1164Names()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
         string[] expected = { "rising_edge", "falling_edge", "to_x01", "is_x" };
         foreach (var n in expected)
-            if (!FunctionRegistry.Instance.IsKnown(n))
+            if (!design.Functions.IsKnown(n))
                 return false;
         return true;
     }
 
     private static bool Test_NumericStdNames()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
         string[] expected =
         {
             "to_integer", "to_unsigned", "to_signed", "resize",
             "shift_left", "shift_right", "rotate_left", "rotate_right"
         };
         foreach (var n in expected)
-            if (!FunctionRegistry.Instance.IsKnown(n))
+            if (!design.Functions.IsKnown(n))
                 return false;
         return true;
     }
 
     private static bool Test_PackageNameTagged()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
-        var def = FunctionRegistry.Instance.Get("rising_edge");
+        var design = new DesignContext();   // the load the library is seeded in (v3.2.7 C3)
+        IEEELibraryLoader.Instance.EnsureLoaded(design);
+        var def = design.Functions.Get("rising_edge");
         if (def == null) return false;
         return !string.IsNullOrEmpty(def.PackageName);
     }
 
-    private static bool Test_ClearPreservesSeeds()
+    private static bool Test_LoadsAreIsolated()
     {
-        IEEELibraryLoader.Instance.EnsureLoaded();
-        // Add a user-declared (PackageName = null) entry, then clear.
-        FunctionRegistry.Instance.Register(new Models.FunctionDefinition
-        {
-            Name        = "user_func_xyz",
-            PackageName = null
-        });
-        if (!FunctionRegistry.Instance.IsKnown("user_func_xyz")) return false;
-        FunctionRegistry.Instance.Clear();
-        // User entry is gone, IEEE seeds remain.
-        return !FunctionRegistry.Instance.IsKnown("user_func_xyz")
-            && FunctionRegistry.Instance.IsKnown("to_integer");
-    }
-
-    private static bool Test_ClearAllResets()
-    {
-        IEEELibraryLoader.Instance.EnsureLoaded();
-        FunctionRegistry.Instance.ClearAll();
-        if (FunctionRegistry.Instance.IsKnown("to_integer")) return false;
-        // Restore for downstream tests.
-        IEEELibraryLoader.Instance.Reset();
-        IEEELibraryLoader.Instance.EnsureLoaded();
-        return FunctionRegistry.Instance.IsKnown("to_integer");
+        // Each load has its own registry seeded from the shared library (v3.2.7 C7b: no Clear between loads).
+        var first = new DesignContext();
+        var second = new DesignContext();
+        IEEELibraryLoader.Instance.EnsureLoaded(first);
+        IEEELibraryLoader.Instance.EnsureLoaded(second);
+        first.Functions.Register(new Models.FunctionDefinition { Name = "user_func_xyz", PackageName = null });
+        return first.Functions.IsKnown("user_func_xyz")
+            && !second.Functions.IsKnown("user_func_xyz")
+            && second.Functions.IsKnown("to_integer");
     }
 }

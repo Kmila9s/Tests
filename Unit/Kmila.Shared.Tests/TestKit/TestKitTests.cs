@@ -53,9 +53,10 @@ public class TestKitTests
     [Fact]
     public async Task InProcessRunner_SimulatesLikeTheApiAndLeavesNoProject()
     {
-        string sandbox = Path.Combine(Path.GetTempPath(), "kmila-bench", "sandbox");
-        int before = Directory.Exists(sandbox) ? Directory.GetDirectories(sandbox).Length : 0;
-        var response = await new InProcessKmilaRunner().SimulateAsync(
+        // A sandbox of its own: the shared one is in use by the tests that run beside this one (v3.2.7 C7d).
+        string sandbox = Directory.CreateTempSubdirectory("kmila-runner-").FullName;
+        int before = Directory.GetDirectories(sandbox).Length;
+        var response = await new InProcessKmilaRunner(sandboxRoot: sandbox).SimulateAsync(
             [new SourceFile("and_gate.vhdl", AndGate)],
             new SimulateRequest
             {
@@ -74,6 +75,7 @@ public class TestKitTests
         Assert.Equal("0", y.Last(c => c.TimeFs <= 10_000_000).Value);
         Assert.Equal("1", y.Last(c => c.TimeFs <= 30_000_000).Value);
         Assert.Equal(before, Directory.GetDirectories(sandbox).Length);
+        Directory.Delete(sandbox, recursive: true);
     }
 
     [Fact]

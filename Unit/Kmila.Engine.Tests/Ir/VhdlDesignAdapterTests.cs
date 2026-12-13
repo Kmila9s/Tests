@@ -255,4 +255,54 @@ public class VhdlDesignAdapterTests
             $"u2 bound by position: [{string.Join(", ", bound.Select(b => $"{b.Formal.Name}={b.Actual.Kind}"))}]");
         Assert.True(u1.BindGenerics(leaf).Single() is { Formal.Name: "W", Actual.Text: "3" }, $"u1 generics bound: {u1.BindGenerics(leaf).Single()}");
     }
+
+    private const string GeneratedInstances = """
+        library ieee; use ieee.std_logic_1164.all;
+        entity cell is
+          generic (K : integer := 0);
+          port (a, ci : in std_logic; co : out std_logic);
+        end entity;
+        architecture rtl of cell is begin co <= a xor ci; end architecture;
+        library ieee; use ieee.std_logic_1164.all;
+        entity chain is
+          port (a : in std_logic_vector(3 downto 0); ci : in std_logic; co : out std_logic);
+        end entity;
+        architecture rtl of chain is
+          signal c : std_logic_vector(4 downto 0);
+        begin
+          c(0) <= ci;
+          stages : for i in 0 to 3 generate
+            even : if i mod 2 = 0 generate
+              u : entity work.cell generic map (K => i) port map (a => a(i), ci => c(i), co => c(i + 1));
+            end generate;
+            odd : if i mod 2 = 1 generate
+              u : entity work.cell port map (a(i), c(i), c(i + 1));
+            end generate;
+          end generate;
+          co <= c(4);
+        end architecture;
+        """;
+
+    [Fact]
+    public void Instances_in_a_generate_are_one_copy_per_iteration_with_the_parameter_replaced()
+    {
+        // v3.2.7 L5: before, a generate body skipped its instances (the hierarchy counted none of them).
+        var unit = EngineFixture.AnalyzeSource(GeneratedInstances);
+        unit.ThrowIfFailed();
+        var chain = unit.IrOf(unit.Entities.Single(e => e.Name == "chain"));
+        string[] expected = ["stages__0__u", "stages__1__u", "stages__2__u", "stages__3__u"];
+        Assert.True(chain.Instances.Select(i => i.Label).SequenceEqual(expected),
+            $"expected the copies [{string.Join(", ", expected)}] (one per iteration, the branch its if-generate keeps); got [{string.Join(", ", chain.Instances.Select(i => i.Label))}]");
+        for (int i = 0; i < 4; i++)
+        {
+            var instance = chain.Instances[i];
+            // The actuals as written, token by token (spaces between tokens do not matter).
+            string actuals = string.Join(", ", instance.Ports.Select(p => p.Actual.Text.Replace(" ", "")));
+            Assert.True(actuals == $"a({i}), c({i}), c({i}+1)",
+                $"{instance.Label}: the port actuals with i replaced by {i} should be \"a({i}), c({i}), c({i}+1)\"; got \"{actuals}\"");
+        }
+        var even = chain.Instances[2].Generics.Single();
+        Assert.True(even is { FormalName: "K" } && even.Actual.Text == "2",
+            $"stages__2__u: the generic map K => i should give K => 2; got {even.FormalName} => {even.Actual.Text}");
+    }
 }

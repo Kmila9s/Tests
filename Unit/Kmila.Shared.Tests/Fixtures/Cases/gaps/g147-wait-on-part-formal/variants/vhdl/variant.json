@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "wait_part.vhdl"
+  ],
+  "top": "wait_part",
+  "entity": "wait_part"
+}

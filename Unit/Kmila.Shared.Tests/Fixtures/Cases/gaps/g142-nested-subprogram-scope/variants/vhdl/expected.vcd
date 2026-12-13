@@ -1,0 +1,67 @@
+$date
+  Fri Dec 11 16:16:43 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module nest_pkg $end
+$upscope $end
+$scope module nest $end
+$var integer 32 ! a $end
+$var integer 32 " b $end
+$var integer 32 # c $end
+$var integer 32 $ d $end
+$var integer 32 % gt $end
+$upscope $end
+$enddefinitions $end
+#0
+b0 !
+b0 "
+b0 #
+b0 $
+b0 %
+#1000000
+b11111111111111111111111111111100 !
+b11111111111111111111111111101011 "
+b11111111111111111111111111111100 #
+b1100011 $
+b11111111111111111111111111111110 %
+#2000000
+b11111111111111111111111111111110 !
+b11111111111111111111111111110101 "
+b11111111111111111111111111111110 #
+b1100100 $
+b11111111111111111111111111111111 %
+#3000000
+b0 !
+b11111111111111111111111111111111 "
+b0 #
+b1100101 $
+b0 %
+#4000000
+b10 !
+b1011 "
+b10 #
+b1100110 $
+b1 %
+#5000000
+b100 !
+b10101 "
+b100 #
+b1100111 $
+b10 %
+#6000000
+b110 !
+b11111 "
+b110 #
+b1101000 $
+b11 %

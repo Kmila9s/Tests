@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "driver_initial.vhdl"
+  ],
+  "top": "driver_initial",
+  "entity": "driver_initial"
+}

@@ -62,12 +62,39 @@ public class InitialValueTests
         var entity = Parse("signal v : std_logic_vector(3 downto 0); signal w : std_logic := '1'; signal r : integer range 1 to 4; signal en : std_logic;");
         var design = VhdlDesignAdapter.From(entity);
         // The run's values are in its store (v3.2.5 D9), not in the parsed objects.
-        var store = InitialValueSeeder.Seed(design, new RunSeed(InitialValuePolicy.Didactic));
+        var store = InitialValueSeeder.Start(design, new RunSeed(InitialValuePolicy.Didactic), new Interpreter.Services.SimulationContext(), strict: false).Store!;
         string Value(string name) => store.Read(design.Objects.Single(o => o.Name == name)).ToString();
         Assert.Equal("0000", Value("v"));
         Assert.Equal("1", Value("w"));
         Assert.Equal("1", Value("r")); // 0 clamped into 1 to 4
-        Assert.Equal("1", Value("en"));
+        // v3.2.7 (user decision A): no exception by name; an enable starts at 0 like everything else.
+        Assert.True(Value("en") == "0",
+            $"didactic seeding of 'signal en : std_logic;' (no :=): expected \"0\" (every object without := starts at 0, no rule by name), got \"{Value("en")}\"");
+    }
+
+    [Theory]
+    [InlineData("signal en : bit_vector(3 downto 0);", "en", "0000")]
+    [InlineData("signal enable : std_logic_vector(1 downto 0);", "enable", "00")]
+    [InlineData("signal enable : boolean;", "enable", "False")]
+    public void Didactic_policy_seeds_an_enable_by_its_type_not_its_name(string decl, string name, string expected)
+    {
+        // v3.2.7 E: the rule that gave every object named en/enable a 1-character "1" broke vectors
+        // (GlitchFreeMux4's 'en : bit_vector(3 downto 0)' started as "1" and the run failed at 20 ns).
+        var design = VhdlDesignAdapter.From(Parse(decl));
+        var store = InitialValueSeeder.Start(design, new RunSeed(InitialValuePolicy.Didactic), new Interpreter.Services.SimulationContext(), strict: false).Store!;
+        string got = store.Read(design.Objects.Single(o => o.Name == name)).ToString()!;
+        Assert.True(got == expected,
+            $"didactic seeding of '{decl}': expected \"{expected}\" (the zero of its type, whatever its name), got \"{got}\"");
+    }
+
+    [Fact]
+    public void Didactic_policy_seeds_an_undriven_enable_port_at_zero()
+    {
+        var design = VhdlDesignAdapter.From(Parse("signal s : std_logic;", ports: "clk : in std_logic; enable : in std_logic"));
+        var store = InitialValueSeeder.Start(design, new RunSeed(InitialValuePolicy.Didactic), new Interpreter.Services.SimulationContext(), strict: false).Store!;
+        string got = store.Read(design.Objects.Single(o => o.Name == "enable")).ToString()!;
+        Assert.True(got == "0",
+            $"didactic seeding of the undriven port 'enable : in std_logic': expected \"0\" (a run that wants it at 1 says so: --initial enable=1, portInitials or a switch), got \"{got}\"");
     }
 
     [Fact]
@@ -75,7 +102,7 @@ public class InitialValueTests
     {
         var entity = Parse("signal v : std_logic_vector(3 downto 0);");
         var design = VhdlDesignAdapter.From(entity);
-        var store = InitialValueSeeder.Seed(design, new RunSeed(InitialValuePolicy.Lrm));
+        var store = InitialValueSeeder.Start(design, new RunSeed(InitialValuePolicy.Lrm), new Interpreter.Services.SimulationContext(), strict: false).Store!;
         Assert.Equal("UUUU", store.Read(design.Objects.Single(o => o.Name == "v")).ToString());
     }
 

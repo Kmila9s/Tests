@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "qualified_aggregate.vhdl"
+  ],
+  "top": "qualified_aggregate",
+  "entity": "qualified_aggregate"
+}

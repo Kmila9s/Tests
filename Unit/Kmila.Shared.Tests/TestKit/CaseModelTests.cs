@@ -16,7 +16,10 @@ public class CaseModelTests
     private const string Golden = "$timescale 1 fs $end $scope module tb $end $var reg 1 ! y $end $upscope $end $enddefinitions $end #0 0! #5000000 1!";
 
     private static HdlVariants<VariantOutcome> Outcomes(params (string Id, VariantOutcome Outcome)[] items) =>
-        HdlVariants<VariantOutcome>.FromIds(items.ToDictionary(i => i.Id, i => i.Outcome));
+        Outcomes(HdlRegistry.Default, items);
+
+    private static HdlVariants<VariantOutcome> Outcomes(HdlRegistry registry, params (string Id, VariantOutcome Outcome)[] items) =>
+        HdlVariants<VariantOutcome>.FromIds(items.ToDictionary(i => i.Id, i => i.Outcome), registry);
 
     [Fact]
     public void Loader_ReadsTheSpecAndEachVariant()
@@ -65,25 +68,20 @@ public class CaseModelTests
     public void Verdict_MissingVariantFailsTheCase()
     {
         var pass = Outcomes(("vhdl", new(true, VcdReader.Parse(Golden))));
-        using (HdlLanguages.RegisterForTesting(Fake))
-        {
-            var v = VariantVerdict.Aggregate(HdlLanguages.Supported, pass, ["y"]);
-            Assert.Equal(CaseOutcome.MissingVariant, v.Outcome);
-            Assert.Equal([Fake], v.Missing);
-        }
+        var v = VariantVerdict.Aggregate(HdlRegistry.Default.With(Fake).Languages, pass, ["y"]);
+        Assert.Equal(CaseOutcome.MissingVariant, v.Outcome);
+        Assert.Equal([Fake], v.Missing);
     }
 
     [Fact]
     public void Verdict_DisagreeingGoldensFailTheCase()
     {
         var other = VcdReader.Parse(Golden.Replace("#5000000 1!", "#5000000 0!"));
-        using (HdlLanguages.RegisterForTesting(Fake))
-        {
-            var both = Outcomes(("vhdl", new(true, VcdReader.Parse(Golden))), ("fakehdl", new(true, other)));
-            var v = VariantVerdict.Aggregate(HdlLanguages.Supported, both, ["y"]);
-            Assert.Equal(CaseOutcome.Fail, v.Outcome);
-            Assert.False(v.GoldensAgree, "expected (v.GoldensAgree) to be false in CaseModelTests");
-        }
+        var registry = HdlRegistry.Default.With(Fake);
+        var both = Outcomes(registry, ("vhdl", new(true, VcdReader.Parse(Golden))), ("fakehdl", new(true, other)));
+        var v = VariantVerdict.Aggregate(registry.Languages, both, ["y"]);
+        Assert.Equal(CaseOutcome.Fail, v.Outcome);
+        Assert.False(v.GoldensAgree, "expected (v.GoldensAgree) to be false in CaseModelTests");
     }
 
     [Fact]

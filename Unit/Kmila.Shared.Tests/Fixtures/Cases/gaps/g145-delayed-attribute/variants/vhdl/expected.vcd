@@ -1,0 +1,31 @@
+$date
+  Sun Dec  6 13:34:08 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module delayed_attr $end
+$var reg 1 ! data_in $end
+$var reg 1 " data_delayed $end
+$upscope $end
+$enddefinitions $end
+#0
+0!
+0"
+#5000000
+1!
+#8000000
+1"
+#10000000
+0!
+#13000000
+0"

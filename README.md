@@ -10,7 +10,7 @@
 
 ## What it is
 
-The test suites of Kmila: xUnit unit tests for the engine and the shared app library, Playwright end-to-end tests, performance benchmarks and the golden-master baselines every change is checked against.
+The test suites of Kmila: xUnit unit tests for the engine and the shared app library, Playwright end-to-end tests, performance benchmarks and the golden-master baselines every change is checked against. Since v3.2.7 the two xUnit suites run in parallel (every load and run has its own context), and `run-all.sh` also checks that the bench and fixture cases run all at once give the histories they give one by one.
 
 <p align="center"><img src="docs/assets/screenshot.png" alt="" width="90%"></p>
 

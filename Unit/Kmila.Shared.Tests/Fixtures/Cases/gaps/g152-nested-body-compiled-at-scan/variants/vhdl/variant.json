@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "fcmp.vhdl"
+  ],
+  "top": "fcmp",
+  "entity": "fcmp"
+}

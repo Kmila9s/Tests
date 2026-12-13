@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g146-composite-bit-init",
+  "title": "G146: los elementos bit/bit_vector/boolean de un compuesto sin := arrancan en su 'left",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v327/g146_arreglo_bit_inicial",
+  "license": "project",
+  "fetchedAt": "2026-12-06",
+  "problemDescription": "Arreglos de bit, de bit_vector, de boolean y 2-D de bit, campos bit/bit_vector de un record (y de un arreglo de records) y un subtipo de bit_vector declarados sin := arrancan en '0'/false (T'left por escalar, LRM 6.4.2.3); los de std_logic en 'U'. Kmila v3.2.6 los dejaba en 'U'. Debe coincidir con GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 5
+}

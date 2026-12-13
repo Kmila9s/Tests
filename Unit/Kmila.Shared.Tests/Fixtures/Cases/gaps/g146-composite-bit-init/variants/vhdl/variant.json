@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "composite_bit_init.vhdl"
+  ],
+  "top": "composite_bit_init",
+  "entity": "composite_bit_init"
+}

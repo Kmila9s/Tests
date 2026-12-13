@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "urot.vhdl"
+  ],
+  "top": "urot",
+  "entity": "urot"
+}

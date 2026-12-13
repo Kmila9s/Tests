@@ -264,6 +264,35 @@ public class SynthesisFixtureTests
         SynthFixture.Expect(4, SynthFixture.DffBits(n), "register bits (ghdl synth: one 4-bit $adff)", "s1_async_set_reset", SynthFixture.Describe(n));
     }
 
+    /// <summary>
+    /// v3.2.7 L8 (the pattern of 36_ElevatorSystem): a function synthesis draws opaque (its loop bounds are read while
+    /// running), called at one site inside a function the process calls twice, is reported once, with its cause; before,
+    /// each inlining added the cause and a second «see the diagnostic above» line (4 for one site).
+    /// </summary>
+    [Fact]
+    public void An_opaque_function_is_reported_once_per_site_with_its_cause()
+    {
+        var n = SynthFixture.Netlist("opaque_once.vhdl", "opaque_once");
+        var opaque = n.Diagnostics.Where(d => d.Kind == "UserFunctionBlackBox").ToList();
+        SynthFixture.Holds(opaque.Count == 1 && opaque[0].Message.Contains("\"any_above\"") && opaque[0].Message.Contains("not constant"),
+            $"one UserFunctionBlackBox for any_above at its one site, with its cause (loop bounds not constant); got {opaque.Count}: "
+            + string.Join(" | ", opaque.Select(d => d.Message)), "opaque_once", SynthFixture.Describe(n));
+    }
+
+    /// <summary>
+    /// v3.2.7 L9 (the add_bv of 76_ProgramCounter PCWithBTB): <c>orv(a, to_bv(4, W))</c>, whose formal <c>b</c> takes its range
+    /// from an actual that is a call, is inlined with the body for the width synthesis draws for that actual; before, it
+    /// was an opaque constant («its body is not available»).
+    /// </summary>
+    [Fact]
+    public void A_function_shaped_by_an_actual_that_is_a_call_is_inlined()
+    {
+        var n = SynthFixture.Netlist("call_actual_call.vhdl", "argcall");
+        var opaque = n.Diagnostics.Where(d => d.Kind == "UserFunctionBlackBox").Select(d => d.Message).ToList();
+        SynthFixture.Holds(opaque.Count == 0, "orv inlined at both calls (no opaque constant); got: " + string.Join(" | ", opaque),
+            "call_actual_call", SynthFixture.Describe(n));
+    }
+
     [Fact]
     public void S9_a_function_with_an_early_return_in_a_loop_is_inlined()
     {
