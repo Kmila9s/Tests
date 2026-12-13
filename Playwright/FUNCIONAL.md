@@ -17,7 +17,7 @@ KEEP_FUNC_HOME=1 zsh run-func.sh                               # conservar datos
 - **Proyectos de Playwright:**
   - `func-escritorio` (1440×900) corre todo salvo `@movil`;
   - `func-movil` (390×844, táctil) corre solo `@movil`.
-- **Medidor de testids:** `helpers/testidCoverage.mjs` lo corre al final y deja la lista en `test-results/func/testid-coverage.txt`. Al cerrar UI2-C (2026-12-13): 263 de 414 (63,5 %).
+- **Medidor de testids:** `helpers/testidCoverage.mjs` lo corre al final y deja la lista en `test-results/func/testid-coverage.txt`. Al cerrar UI2-C (2026-12-13): 264 de 414 (63,8 %).
 
 ## Matriz de cobertura
 
