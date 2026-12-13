@@ -164,6 +164,29 @@ test('a time breakpoint on the waves pauses the next run there', async ({ page }
   await expect(page.getByTestId('rail-run'), 'stop ends the run').toHaveCount(0, { timeout: 15_000 });
 });
 
+test('a time breakpoint of another session does not pause this one\'s run (UI2-C11 fix)', async ({ page, browser }) => {
+  // Session A keeps a breakpoint at 200 ns with its page open.
+  await counterWaves(page, 'c5-bp-a');
+  await page.getByTestId('wave-time-bp').click();
+  await expect(page.locator('.kmila-toast').filter({ hasText: /200 ns/ }).first(), 'A adds its breakpoint').toBeVisible();
+
+  // Session B (another browser context, Simple) runs its own clocked design to 400 ns, past A's 200 ns.
+  const other = await browser.newContext();
+  try {
+    const b = await other.newPage();
+    const ctx = await designReady(b, 'c5-bp-b', 'cnt', COUNTER);
+    await b.getByTestId('editor-sim-chip').click();
+    await b.getByTestId('sim-settings-time').fill('400');
+    await b.getByTestId('sim-settings-time').press('Tab');
+    await b.getByTestId('sim-settings-scale').selectOption('NS');
+    await b.keyboard.press('Escape');
+    await simulate(b, ctx, 'q');
+    await expect(b.getByTestId('rail-run'), 'B\'s run ends: A\'s breakpoint does not pause it').toHaveCount(0, { timeout: 30_000 });
+  } finally {
+    await other.close();
+  }
+});
+
 test('the schematic changes mode and style, keeps a note, and exports', async ({ page }) => {
   await counterWaves(page, 'c5-schem');
   await page.getByTestId('view-circuit').click();
