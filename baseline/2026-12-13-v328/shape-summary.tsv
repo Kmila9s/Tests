@@ -559,7 +559,7 @@ projects/cat7_signal_processing/64_Decimator.vhdl/SimpleDecimator	ADD:1,DFF:3,EQ
 projects/cat7_signal_processing/65_Interpolator.vhdl/LinearInterpolator	ADD:33,BUF:64,DFF:6,DIV:17,EQ:17,LT:1,MOD:32,MUL:31,MUX:73,RESIZE:2,SUB:3	52	0	0	52	590	0	0	36	1	178
 projects/cat7_signal_processing/65_Interpolator.vhdl/CICInterpolator	ADD:607,BUF:1013,DFF:14,DIV:168,EQ:176,LT:6,MOD:336,MUL:594,MUX:826,RAM_READ:504,RESIZE:1,SUB:28	301	0	0	301	3210	0	0	36	1	178
 projects/cat7_signal_processing/65_Interpolator.vhdl/ZeroOrderHold	ADD:1,DFF:5,EQ:1,MUX:14,RESIZE:1	36	0	0	36	4	0	0	36	1	178
-projects/cat7_signal_processing/65_Interpolator.vhdl/PolyphaseInterpolator	ADD:130,BUF:191,DFF:12,DIV:17,EQ:17,LT:1,MOD:32,MUL:128,MUX:161,RAM_READ:136,RESIZE:9,ROM_LOOKUP:8,SUB:8	148	0	0	148	1092	0	1	36	1	178
+projects/cat7_signal_processing/65_Interpolator.vhdl/PolyphaseInterpolator	ADD:130,BUF:191,DFF:12,DIV:17,EQ:17,LT:1,MOD:32,MUL:128,MUX:161,RAM_READ:136,RESIZE:1,ROM_LOOKUP:8,SUB:8	148	0	0	148	9028	0	1	36	1	178
 projects/cat7_signal_processing/66_NoiseGenerator.vhdl/WhiteNoiseGenerator	BUF:5,CONCAT:1,DFF:3,EQ:1,MUX:10,XOR:1	48	0	0	48	33	0	0	52	1	170
 projects/cat7_signal_processing/66_NoiseGenerator.vhdl/PinkNoiseGenerator	ADD:139,BUF:552,CONCAT:8,DFF:19,DIV:153,EQ:160,LT:10,MOD:312,MUL:128,MUX:328,RAM_READ:160,SUB:8,XOR:24	281	0	0	281	650	0	0	20	1	170
 projects/cat7_signal_processing/66_NoiseGenerator.vhdl/GaussianNoiseGenerator	ADD:109,BUF:704,CONCAT:12,DFF:14,DIV:208,EQ:208,GT:1,LT:14,MOD:416,MUL:97,MUX:329,RAM_READ:120,SUB:1,XOR:12	209	0	0	209	595	0	0	20	1	170

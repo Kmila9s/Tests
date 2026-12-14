@@ -497,7 +497,7 @@ projects/cat7_signal_processing/64_Decimator.vhdl/SimpleDecimator	3	4
 projects/cat7_signal_processing/65_Interpolator.vhdl/LinearInterpolator	671	590
 projects/cat7_signal_processing/65_Interpolator.vhdl/CICInterpolator	5569	3210
 projects/cat7_signal_processing/65_Interpolator.vhdl/ZeroOrderHold	4	4
-projects/cat7_signal_processing/65_Interpolator.vhdl/PolyphaseInterpolator	n/a:yosys: /tmp/kmila-lutcheck-B1YOOi/design.v:1668: ERROR: syntax error, unexpected TOK_CONSTVAL	1092
+projects/cat7_signal_processing/65_Interpolator.vhdl/PolyphaseInterpolator	n/a:yosys: /tmp/kmila-lutcheck-B1YOOi/design.v:1668: ERROR: syntax error, unexpected TOK_CONSTVAL	9028
 projects/cat7_signal_processing/66_NoiseGenerator.vhdl/WhiteNoiseGenerator	44	33
 projects/cat7_signal_processing/66_NoiseGenerator.vhdl/PinkNoiseGenerator	782	650
 projects/cat7_signal_processing/66_NoiseGenerator.vhdl/GaussianNoiseGenerator	680	595

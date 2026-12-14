@@ -42,9 +42,9 @@ public class PredefinedHidingTests
         await runner.RunAsync(config);
         Assert.True(runner.Error is null, $"the run failed: {runner.Error}");
         var vcd = runner.Engine!.History.ExportToVcd("l5_top");
-        // y is the only signal: its last vector value is the result (a VCD integer dump, in binary).
-        string? last = vcd.Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith('b'))?.Split(' ')[0][1..];
-        return last is null ? $"no value in\n{vcd}" : Convert.ToInt32(last, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // y's last value is the result (a VCD integer dump, in binary).
+        string? last = Kmila.Shared.Services.Vcd.VcdReader.Parse(vcd).ByName.GetValueOrDefault("y")?.Transitions.LastOrDefault().Value;
+        return last is null ? $"no value of y in\n{vcd}" : Convert.ToInt32(last, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     [Fact]

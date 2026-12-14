@@ -48,24 +48,12 @@ public class ActiveFileElaborationTests
     /// <summary>The value of the testbench signal <paramref name="name"/> at each instant of <paramref name="vcd"/> where it changes: "ns=v".</summary>
     private static string Changes(string vcd, string name)
     {
-        var lines = vcd.Split('\n').Select(l => l.Trim()).ToList();
-        // $var <kind> 1 <id> <name> $end, in the testbench's own scope (the first declaration of that name).
-        string? id = lines.Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            .FirstOrDefault(p => p.Length >= 5 && p[0] == "$var" && p[4] == name)?[3];
-        if (id is null) return $"no {name} in the dump";
-        // The dump's time unit, from its $timescale (e.g. "1ps"), in ns.
-        var scale = System.Text.RegularExpressions.Regex.Match(vcd, @"\$timescale\s+(\d+)\s*(fs|ps|ns|us|ms)");
-        if (!scale.Success) return "no $timescale in the dump";
-        double perTick = int.Parse(scale.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
-            * scale.Groups[2].Value switch { "fs" => 1e-6, "ps" => 1e-3, "ns" => 1, "us" => 1e3, _ => 1e6 };
-        var changes = new List<string>();
-        long ticks = 0;
-        foreach (var l in lines.SkipWhile(l => !l.StartsWith("$enddefinitions", StringComparison.Ordinal)))
-        {
-            if (l.StartsWith('#')) ticks = long.Parse(l[1..], System.Globalization.CultureInfo.InvariantCulture);
-            else if (l.Length > 1 && l[1..] == id) changes.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{ticks * perTick:0.###}={l[0]}"));
-        }
-        return string.Join(' ', changes);
+        var doc = Kmila.Shared.Services.Vcd.VcdReader.Parse(vcd);
+        // The testbench's own signal: the first declaration of that name.
+        if (doc.Signals.FirstOrDefault(v => v.Name == name) is not { } signal)
+            return $"no {name} in the dump (signals: {string.Join(", ", doc.Signals.Select(v => v.Name))})";
+        return string.Join(' ', signal.Transitions.Select(t =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{t.TimeFs / 1e6:0.###}={t.Value}")));
     }
 
     [Fact]
