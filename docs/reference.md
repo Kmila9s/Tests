@@ -135,7 +135,10 @@ folder under `baseline/` with a `bench-kmila-vcd.sha256` — today
 `baseline/2026-11-24-v320/` (bench verbatim: each author's testbench, 149/149
 with an empty `known-gaps.json` since time is in fs, G103; `cli/` outputs over `baseline/cli-designs/`;
 `strict_scan.txt`; its README lists what changed and how it was checked
-against GHDL). Older folders are kept as history; `baseline/2026-11-15/`
+against GHDL). The CLI outputs, the strict scan, `shape` and the LUT oracle use the newest folder with
+`cli/`, `strict_scan.txt`, `shape.sha256` and `oracle-lut.tsv` — today `baseline/2026-12-13-v328/` (end of Phase 2:
+`oracle-lut.tsv` for `lutcheck --ratchet`, `lut-residual.tsv` with the cause of each design outside the tolerance,
+`oracle-ff.tsv`, `shape-explained.tsv` with the reason of each section that changed from v3.2.7). Older folders are kept as history; `baseline/2026-11-15/`
 is the pre-refactor golden master.
 
 `Kmila.Shared.Tests` exercises, e.g.:
