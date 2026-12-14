@@ -733,8 +733,8 @@ Documentacion/handoffs/repros_gaps_2026-11-16/v327/ui_p1_aplanar_fuera_de_la_car
 Documentacion/handoffs/repros_gaps_2026-11-16/v327/ui_p1_aplanar_fuera_de_la_carga/design/pkg.vhd	OK
 Documentacion/handoffs/repros_gaps_2026-11-16/v327/ui_p1_aplanar_fuera_de_la_carga/design/top.vhd	OK
 Documentacion/handoffs/repros_ui/M1_numerstd.vhd	ERR 3
-Documentacion/handoffs/repros_ui/M10_texto_fuera_de_unidad/declaracion_rota.vhd	OK
-Documentacion/handoffs/repros_ui/M10_texto_fuera_de_unidad/fuera_de_unidad.vhd	OK
+Documentacion/handoffs/repros_ui/M10_texto_fuera_de_unidad/declaracion_rota.vhd	ERR 18
+Documentacion/handoffs/repros_ui/M10_texto_fuera_de_unidad/fuera_de_unidad.vhd	ERR 3
 Documentacion/handoffs/repros_ui/M3_traffic_light.vhd	OK
 Documentacion/handoffs/repros_ui/M5_and_sin_operando.vhd	ERR 11
 Documentacion/handoffs/repros_ui/M5_parentesis_sin_cerrar.vhd	ERR 11
@@ -1377,7 +1377,7 @@ Tests/baseline/cli-designs/003-counter-8bit.vhdl	OK
 Tests/baseline/cli-designs/128-unsigned-slice-assign.vhdl	OK
 Tests/baseline/cli-designs/166-case-expr-selector.vhdl	OK
 Tests/Playwright/data/lib/test_lib.vhd	OK
-Tests/Playwright/data/vhdl/half-adder-broken.vhdl	OK
+Tests/Playwright/data/vhdl/half-adder-broken.vhdl	ERR 1
 Tests/Playwright/data/vhdl/half-adder-ok.vhdl	OK
 Tests/Playwright/data/vhdl/practice/half-adder-cheat-hardcode.vhdl	OK
 Tests/Playwright/data/vhdl/practice/half-adder-half.vhdl	OK
