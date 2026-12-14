@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import base from './playwright.config';
 import { FUNC_URL } from './fixtures/funcServer';
+import { wait } from './fixtures/funcTime';
 
 /**
  * UI2-C · the functional and integration suite (tests/20-func), the UI's gate. It brings up its own
@@ -20,7 +21,9 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: 0,
-  timeout: 120_000,
+  // KMILA_FUNC_TIME_FACTOR (fixtures/funcTime.ts) scales every default wait on a slower machine.
+  timeout: wait(120_000),
+  expect: { ...base.expect, timeout: wait(base.expect?.timeout ?? 5_000) },
   reporter: [['list'], ['html', { open: 'never', outputFolder: process.env.KMILA_FUNC_REPORT ?? 'playwright-report/func' }]],
   use: { ...base.use, baseURL: FUNC_URL },
   projects: [

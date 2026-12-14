@@ -1,4 +1,4 @@
-import { test, expect, downloadOf } from '../../../fixtures/func';
+import { test, expect, downloadOf, wait } from '../../../fixtures/func';
 import { mod, pickFpga, showFiles, EditorCtx } from '../../../helpers/funcEditor';
 import { lampOnVisualPage, widgets, widget, visualMenu, shownTick, openRunOptions, closeRunOptions } from '../../../helpers/funcVisual';
 import { EditorPage } from '../../../pageobjects/EditorPage';
@@ -51,7 +51,7 @@ test('wiring a pin saves on its own to the .kviz, survives a reload, and Backspa
     new MutationObserver(() => seen.push(el.getAttribute('data-state') ?? '?')).observe(el, { attributes: true, attributeFilter: ['data-state'] });
   });
   await page.getByTestId('visual-wire-anode').selectOption('led');
-  await expect(state, 'the change should be saved on its own a moment later').toHaveAttribute('data-state', 'saved', { timeout: 15_000 });
+  await expect(state, 'the change should be saved on its own a moment later').toHaveAttribute('data-state', 'saved', { timeout: wait(15_000) });
   const seen: string[] = await page.evaluate(() => (window as any).__kvizStates);
   expect(seen.some((s) => s === 'pending' || s === 'saving'), `the save state should go through pending or saving before saved; it went ${seen.join(' → ')}`).toBe(true);
 
@@ -59,11 +59,11 @@ test('wiring a pin saves on its own to the .kviz, survives a reload, and Backspa
   await page.getByTestId('visual-wire-anode').focus();
   await page.keyboard.press('Backspace');
   // A delete goes through Blazor: give it the time it takes before checking that nothing happened.
-  await page.waitForTimeout(1_000);
+  await page.waitForTimeout(wait(1_000));
   await expect(widgets(page), 'Backspace with the focus in a pin list should not delete the widget').toHaveCount(2);
 
   await page.reload();
-  await expect(widgets(page), 'after a reload the canvas should have its two widgets').toHaveCount(2, { timeout: 20_000 });
+  await expect(widgets(page), 'after a reload the canvas should have its two widgets').toHaveCount(2, { timeout: wait(20_000) });
   const led = widgets(page).and(page.locator('.kviz-led'));
   await led.click();
   await expect(page.getByTestId('visual-wire-anode'), 'after a reload the LED should still read the port led').toHaveValue('led');
@@ -105,15 +105,15 @@ test('on /visual a run lights the LED from the switch, changes speed and stops; 
   await page.getByTestId('visual-wire-out').selectOption('sw');
   await page.getByTestId('visual-palette-led').click();
   await page.getByTestId('visual-wire-anode').selectOption('led');
-  await expect(page.getByTestId('visual-save-state')).toHaveAttribute('data-state', 'saved', { timeout: 15_000 });
+  await expect(page.getByTestId('visual-save-state')).toHaveAttribute('data-state', 'saved', { timeout: wait(15_000) });
 
   await page.getByTestId('visual-run').click();
-  await expect(page.getByTestId('visual-transport'), 'a run shows its transport').toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => shownTick(page), { message: 'the run should advance its ticks', timeout: 15_000 }).toBeGreaterThan(0);
+  await expect(page.getByTestId('visual-transport'), 'a run shows its transport').toBeVisible({ timeout: wait(30_000) });
+  await expect.poll(() => shownTick(page), { message: 'the run should advance its ticks', timeout: wait(15_000) }).toBeGreaterThan(0);
   const led = widgets(page).and(page.locator('.kviz-led'));
   await expect(led, 'the LED is off while the switch is off').not.toHaveClass(/kviz-led--on/);
   await widgets(page).and(page.locator('.kviz-switch')).click();
-  await expect(led, 'turning the switch on should light the LED (led <= sw)').toHaveClass(/kviz-led--on/, { timeout: 10_000 });
+  await expect(led, 'turning the switch on should light the LED (led <= sw)').toHaveClass(/kviz-led--on/, { timeout: wait(10_000) });
 
   await visualMenu(page, 'visual-speed-fast');
   await page.getByTestId('visual-more-toggle').click();
@@ -125,7 +125,7 @@ test('on /visual a run lights the LED from the switch, changes speed and stops; 
   await closeRunOptions(page);
 
   await page.getByTestId('visual-stop').click();
-  await expect(page.getByTestId('visual-run'), 'stopped, the Run button is back').toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId('visual-run'), 'stopped, the Run button is back').toBeVisible({ timeout: wait(10_000) });
   await page.getByTestId('visual-pagebar-back').click();
   await expect(page, '«Volver» should open the project in the editor').toHaveURL(new RegExp(`/editor/${ctx.id}$`));
 });
@@ -150,15 +150,15 @@ test('a pause at a tick stops the run there, says so, and play goes on', async (
 
   await page.getByTestId('visual-run').click();
   const hit = page.getByTestId('visual-breakpoint-hit');
-  await expect(hit, 'the run should pause at tick 50 and say so').toContainText('50', { timeout: 30_000 });
+  await expect(hit, 'the run should pause at tick 50 and say so').toContainText('50', { timeout: wait(30_000) });
   const at = await shownTick(page);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(wait(600));
   expect(await shownTick(page), 'paused, the tick should not move').toBe(at);
 
   await page.getByTestId('visual-transport-play').click();
-  await expect.poll(() => shownTick(page), { message: 'play should go on past the pause', timeout: 10_000 }).toBeGreaterThan(at + 5);
+  await expect.poll(() => shownTick(page), { message: 'play should go on past the pause', timeout: wait(10_000) }).toBeGreaterThan(at + 5);
   await page.getByTestId('visual-stop').click();
-  await expect(page.getByTestId('visual-run')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId('visual-run')).toBeVisible({ timeout: wait(10_000) });
 });
 
 test('paused at a tick, the transport shows that tick', async ({ page }) => {
@@ -174,7 +174,7 @@ test('paused at a tick, the transport shows that tick', async ({ page }) => {
   await page.getByTestId('visual-bp-add').click();
   await closeRunOptions(page);
   await page.getByTestId('visual-run').click();
-  await expect(page.getByTestId('visual-breakpoint-hit')).toContainText('50', { timeout: 30_000 });
+  await expect(page.getByTestId('visual-breakpoint-hit')).toContainText('50', { timeout: wait(30_000) });
   await expect(page.getByTestId('visual-transport-time'), 'the transport should show the tick it paused at').toHaveText(/\b50$/);
   await page.getByTestId('visual-stop').click();
 });
@@ -203,33 +203,33 @@ test.describe('Simple', () => {
     await page.goto('/projects');
     await page.getByTestId('projects-examples').click();
     await page.locator('[data-testid="projects-examples-drawer"].is-open button.examples-gallery-card[data-example-id="full-adder"]').click();
-    await expect(page, 'opening the example creates its project').toHaveURL(/\/editor\/.+/, { timeout: 15_000 });
+    await expect(page, 'opening the example creates its project').toHaveURL(/\/editor\/.+/, { timeout: wait(15_000) });
     const editor = new EditorPage(page);
-    await expect(editor.root).toBeVisible({ timeout: 15_000 });
+    await expect(editor.root).toBeVisible({ timeout: wait(15_000) });
     const ctx: EditorCtx = { editor, monaco: new Monaco(page), run: new RunBar(page), output: new OutputPanel(page), name: 'full-adder' };
     await pickFpga(page, ctx);
 
     await page.getByTestId('view-visual').click();
-    await expect(widget(page, 'sw-a'), 'the example\'s board should show its switches').toBeVisible({ timeout: 20_000 });
+    await expect(widget(page, 'sw-a'), 'the example\'s board should show its switches').toBeVisible({ timeout: wait(20_000) });
     await page.keyboard.press('F5');
-    await expect(page.getByTestId('visual-transport'), 'F5 in the Visual view runs the board').toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('visual-transport'), 'F5 in the Visual view runs the board').toBeVisible({ timeout: wait(30_000) });
     await expect(widget(page, 'led-sum'), 'with every switch off the sum is off').not.toHaveClass(/kviz-led--on/);
     await widget(page, 'sw-a').click();
-    await expect(widget(page, 'led-sum'), 'A on: the sum lights (1 + 0 + 0)').toHaveClass(/kviz-led--on/, { timeout: 10_000 });
+    await expect(widget(page, 'led-sum'), 'A on: the sum lights (1 + 0 + 0)').toHaveClass(/kviz-led--on/, { timeout: wait(10_000) });
     await expect(widget(page, 'led-cout'), 'A on alone: no carry').not.toHaveClass(/kviz-led--on/);
 
     const play = page.getByTestId('visual-transport-play');
     await page.getByTestId('rail-run').click();
     await page.getByTestId('rail-run-pause').click();
-    await expect(play, 'paused from the rail, the transport should offer Play').toHaveAttribute('aria-label', /^(Play|Reproducir)/, { timeout: 10_000 });
+    await expect(play, 'paused from the rail, the transport should offer Play').toHaveAttribute('aria-label', /^(Play|Reproducir)/, { timeout: wait(10_000) });
     const at = await shownTick(page);
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(wait(600));
     expect(await shownTick(page), 'paused from the rail, the board should not move').toBe(at);
     if (!(await page.getByTestId('rail-run-resume').isVisible())) await page.getByTestId('rail-run').click();
     await page.getByTestId('rail-run-resume').click();
-    await expect.poll(() => shownTick(page), { message: 'resumed from the rail, the board goes on', timeout: 10_000 }).toBeGreaterThan(at);
+    await expect.poll(() => shownTick(page), { message: 'resumed from the rail, the board goes on', timeout: wait(10_000) }).toBeGreaterThan(at);
 
     await page.getByTestId('editor-run').click();
-    await expect(page.getByTestId('visual-transport'), 'the Simulate button stops the board').toBeHidden({ timeout: 10_000 });
+    await expect(page.getByTestId('visual-transport'), 'the Simulate button stops the board').toBeHidden({ timeout: wait(10_000) });
   });
 });

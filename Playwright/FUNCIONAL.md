@@ -11,13 +11,15 @@ KEEP_FUNC_HOME=1 zsh run-func.sh                               # conservar datos
 
 - **Instancia propia por corrida:** Kmila.Web en `:5301` (`KMILA_FUNC_PORT`) con un HOME vacío en `$TMPDIR/kmila-pw-func-*`. Sus datos van a `<HOME>/KmilaData` por `KMILA_DATA_DIR` (P13, regla 36): la suite falla si aparece una base en `<HOME>/Library/Application Support/KmilaData`. Nunca usa la instancia de `:5299` ni sus datos, ni la base real del usuario.
 - **Al terminar** solo detiene ese puerto. Borra el HOME si la corrida pasó; si falló, lo conserva con `kmila-web.log`.
-- **No entra a `run-all.sh` ni al CI** (decisión del usuario del 2026-12-11).
+- **No entra a `run-all.sh`** (decisión del usuario del 2026-12-11). Desde el 2026-12-13 (regla 38) también corre en el CI, en el homelab.
 - **Presupuesto de errores** (`fixtures/func.ts`): un error de página, un `console.error`, una petición fallida o una respuesta 5xx hacen fallar la prueba. Las excepciones están listadas con su motivo.
 - **Presupuesto del log del servidor** (`helpers/serverLogBudget.mjs`, lo corre `run-func.sh`): una entrada `warn:`, `fail:` o `crit:` del `kmila-web.log` de la instancia hace fallar la corrida aunque pasen todas las pruebas. Se lista con su línea, su categoría y su mensaje. Solo se aceptan las de su lista `EXPECTED`, cada una con su motivo: la redirección HTTPS (la instancia es solo HTTP), la primera clave de DataProtection en un HOME vacío y el acomodo roto que provoca a propósito `c06-mesa`. El reporte va a `test-results/func/server-log-budget.txt`.
 - **Proyectos de Playwright:**
   - `func-escritorio` (1440×900) corre todo salvo `@movil`;
   - `func-movil` (390×844, táctil) corre solo `@movil`.
 - **Medidor de testids:** `helpers/testidCoverage.mjs` lo corre al final y deja la lista en `test-results/func/testid-coverage.txt`. Al cerrar UI2-C (2026-12-13): 264 de 414 (63,8 %).
+- **Esperas y el factor de tiempo** (`fixtures/funcTime.ts`, decisión del usuario del 2026-12-13): todas las esperas de la suite se midieron en la Mac. En una máquina más lenta, `KMILA_FUNC_TIME_FACTOR` las multiplica por el mismo factor: el `timeout` de cada `expect`, las esperas por omisión de la config, los `test.setTimeout` y el arranque de la instancia. Solo cambia cuánto se espera; lo que se comprueba no cambia. Sin la variable vale 1, así que la Mac espera como antes. Un valor inválido da un error que dice qué poner.
+- **En el CI** (regla 38): el job `func-suite` de Tests corre en el runner `kmila-e2e` del homelab (`homelab-ai`) con el factor en 4. Su reporte, los resultados y el log de la instancia quedan como artefactos durante 2 semanas.
 
 ## Matriz de cobertura
 

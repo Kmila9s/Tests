@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { test, expect } from '../../../fixtures/func';
+import { test, expect, wait } from '../../../fixtures/func';
 import { readState, dataRoot } from '../../../fixtures/funcServer';
 import { ConfirmDialog } from '../../../pageobjects/ConfirmDialog';
 import { RunBar } from '../../../pageobjects/RunBar';
@@ -21,12 +21,12 @@ test('⌘S saves the open file and the text survives a reload', async ({ page })
   await monaco.waitForReady();
   await monaco.setValue(HALF_ADDER);
   const save = page.getByTestId('editor-save');
-  await expect(save, 'an edit should show the save button (unsaved changes)').toBeVisible({ timeout: 5_000 });
+  await expect(save, 'an edit should show the save button (unsaved changes)').toBeVisible({ timeout: wait(5_000) });
   await expect(page.locator('.editor-tab.is-active'), 'the tab should be marked dirty').toHaveClass(/is-dirty/);
 
   await monaco.focusEditor();
   await page.keyboard.press(`${mod}+KeyS`);
-  await expect(save, '⌘S should save (the save button goes away)').toBeHidden({ timeout: 5_000 });
+  await expect(save, '⌘S should save (the save button goes away)').toBeHidden({ timeout: wait(5_000) });
   await expect(page.locator('.editor-tab.is-active'), 'a saved tab is not dirty').not.toHaveClass(/is-dirty/);
 
   await page.reload();
@@ -87,7 +87,7 @@ test('a file moves into a folder from its ⋯ menu', async ({ page }) => {
   await move.dispatchEvent('click');
   // The tree is one flat list indented by depth: a file inside «docs» is one level in (1rem).
   const row = editor.files.fileRowByName(file);
-  await expect(row, 'the moved file should still be listed').toBeVisible({ timeout: 10_000 });
+  await expect(row, 'the moved file should still be listed').toBeVisible({ timeout: wait(10_000) });
   await expect(row, 'the file should now be inside «docs» (indented one level)').toHaveAttribute('style', /padding-inline-start:\s*1rem/);
 });
 
@@ -103,7 +103,7 @@ async function checkWithLine11(ctx: EditorCtx, page: import('@playwright/test').
   await new RunBar(page).waitForBuildIdle();
   await page.getByTestId('timeline-tab-problems').click();
   const error = page.locator('[data-testid="problems-list"] .ed-problems__item.is-error').first();
-  await expect(error, `after ⌘B with «${line.trim()}» the Problems tab should list an error`).toBeVisible({ timeout: 15_000 });
+  await expect(error, `after ⌘B with «${line.trim()}» the Problems tab should list an error`).toBeVisible({ timeout: wait(15_000) });
   return { error, text: (await error.innerText()).replace(/\s+/g, ' ').trim() };
 }
 
@@ -139,7 +139,7 @@ test('⌘B reports a failed check when Problems has errors', async ({ page }) =>
   await checkWithLine11(ctx, page, '  c <= a nand2 b;');
   await ctx.editor.openDockTab('Output');
   await expect(ctx.output.rows.last(), 'with an error in Problems the check should end as a failure in Output')
-    .toHaveClass(/output-row--danger/, { timeout: 10_000 });
+    .toHaveClass(/output-row--danger/, { timeout: wait(10_000) });
 });
 
 // UI2-B8 (P8): a `use` of a unit the library does not have is a problem at that `use` (file, line and column), with
@@ -151,7 +151,7 @@ test('a use of an unknown unit is a problem at its line, naming the nearest unit
   await new RunBar(page).waitForBuildIdle();
   await page.getByTestId('timeline-tab-problems').click();
   const error = page.locator('[data-testid="problems-list"] .ed-problems__item.is-error').first();
-  await expect(error, 'Problems should list the unknown unit').toBeVisible({ timeout: 15_000 });
+  await expect(error, 'Problems should list the unknown unit').toBeVisible({ timeout: wait(15_000) });
   const text = (await error.innerText()).replace(/\s+/g, ' ').trim();
   expect(text, `it should say which unit and where: «${text}»`).toMatch(/numerstd/i);
   expect(text, `at the use, line 3 of m1: «${text}»`).toMatch(/m1\.vhdl?:3\b|\b3:\d+/);
@@ -164,12 +164,12 @@ test.describe('Simple', () => {
   test('the saved code of the project\'s own main.vhd is what runs, and a run does not put the old code back (UI2-C11 fix)', async ({ page }) => {
     const ctx = await newEditor(page, 'c3-main');
     // main.vhd loads after Monaco is ready: writing before it shows would be overwritten by the load.
-    await expect.poll(() => ctx.monaco.getValue(), { message: 'main.vhd should open with its scaffold', timeout: 15_000 })
+    await expect.poll(() => ctx.monaco.getValue(), { message: 'main.vhd should open with its scaffold', timeout: wait(15_000) })
       .toContain('Empty scaffold');
     await ctx.monaco.setValue(HALF_ADDER);
-    await expect(page.getByTestId('editor-save'), 'the edit should mark main.vhd as changed').toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId('editor-save'), 'the edit should mark main.vhd as changed').toBeVisible({ timeout: wait(5_000) });
     await ctx.monaco.saveWithShortcut();
-    await expect(page.getByTestId('editor-save'), 'main.vhd should be saved').toBeHidden({ timeout: 5_000 });
+    await expect(page.getByTestId('editor-save'), 'main.vhd should be saved').toBeHidden({ timeout: wait(5_000) });
     await pickFpga(page, ctx);
     await simulate(page, ctx, 's');
 
@@ -180,7 +180,7 @@ test.describe('Simple', () => {
       .toBe(HALF_ADDER);
     await page.reload();
     await ctx.monaco.waitForReady();
-    await expect.poll(() => ctx.monaco.getValue(), { message: 'after a reload the editor shows the saved code', timeout: 15_000 })
+    await expect.poll(() => ctx.monaco.getValue(), { message: 'after a reload the editor shows the saved code', timeout: wait(15_000) })
       .toBe(HALF_ADDER);
   });
 });

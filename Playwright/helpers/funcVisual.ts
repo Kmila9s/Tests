@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { expect } from '../fixtures/func';
+import { expect, wait } from '../fixtures/func';
 import { newEditor } from './funcEditor';
 
 /**
@@ -28,7 +28,7 @@ export async function lampOnVisualPage(page: Page, prefix: string) {
   await ctx.monaco.waitForReady();
   await ctx.monaco.setValue(LAMP);
   await ctx.monaco.saveWithShortcut();
-  await expect(page.getByTestId('editor-save'), 'main.vhd should be saved').toBeHidden({ timeout: 5_000 });
+  await expect(page.getByTestId('editor-save'), 'main.vhd should be saved').toBeHidden({ timeout: wait(5_000) });
   const id = page.url().match(/\/editor\/(\d+)/)?.[1];
   if (!id) throw new Error(`the editor's URL ${page.url()} has no project id`);
   await openVisualPage(page, id);
@@ -38,8 +38,8 @@ export async function lampOnVisualPage(page: Page, prefix: string) {
 /** Opens /visual/{id} and waits until the design's top entity is read (its name in the page bar). */
 export async function openVisualPage(page: Page, id: string, entity = 'lamp') {
   await page.goto(`/visual/${id}`);
-  await expect(page.getByTestId('visual-panel'), `/visual/${id} should show the Visual`).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('.vis-entity'), `the Visual should read the design's entity «${entity}»`).toHaveText(entity, { timeout: 20_000 });
+  await expect(page.getByTestId('visual-panel'), `/visual/${id} should show the Visual`).toBeVisible({ timeout: wait(20_000) });
+  await expect(page.locator('.vis-entity'), `the Visual should read the design's entity «${entity}»`).toHaveText(entity, { timeout: wait(20_000) });
 }
 
 /** The widgets on the canvas (each has its component id). */

@@ -1,7 +1,7 @@
 import { Page } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
-import { test, expect, unique, downloadOf } from '../../../fixtures/func';
+import { test, expect, unique, downloadOf, wait } from '../../../fixtures/func';
 import { ProjectsPage } from '../../../pageobjects/ProjectsPage';
 
 /**
@@ -19,7 +19,7 @@ async function rowId(projects: ProjectsPage, name: string): Promise<string> {
 
 /** The rows of /projects, once the list has loaded (counting earlier reads 0). */
 async function rowCount(page: Page): Promise<number> {
-  await expect(page.getByTestId('projects-list'), 'the projects list should load').toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('projects-list'), 'the projects list should load').toBeVisible({ timeout: wait(15_000) });
   return page.locator('[data-testid^="project-row-"]').count();
 }
 
@@ -55,7 +55,7 @@ test('the new-project gallery lists the templates; the library one offers to reg
   await projects.templateCard('counter').click();
   await projects.modalNameInput.fill(name);
   await projects.modalSubmit.click();
-  await expect(page, 'creating should open the new project in the editor').toHaveURL(/\/editor\/.+/, { timeout: 15_000 });
+  await expect(page, 'creating should open the new project in the editor').toHaveURL(/\/editor\/.+/, { timeout: wait(15_000) });
   await expect(page.getByTestId('editor-topbar')).toContainText(name);
   await expect(page.locator('.files-list'), 'the counter template should bring its VHDL files').toContainText(/\.vhdl?/);
 });
@@ -77,7 +77,7 @@ test('the examples gallery searches and opens an example as a new project', asyn
   const traffic = drawer.locator('button.examples-gallery-card[data-example-id="traffic"]');
   await expect(traffic, 'the traffic-light example should be listed').toBeVisible();
   await traffic.click();
-  await expect(page, 'opening an example creates a project and opens it').toHaveURL(/\/editor\/.+/, { timeout: 15_000 });
+  await expect(page, 'opening an example creates a project and opens it').toHaveURL(/\/editor\/.+/, { timeout: wait(15_000) });
   await expect(page.locator('.files-list'), 'the example brings its testbench').toContainText('traffic_light_tb');
 });
 
@@ -151,7 +151,7 @@ test('⋯ › Export downloads a .kmila that imports back as a project and as a 
   await drawer.locator('[data-testid="projects-import-file-pick"] input[type=file]').setInputFiles(saved);
   await drawer.getByTestId('import-mode-project').check();
   await drawer.getByTestId('import-mode-confirm').click();
-  await expect(page, 'importing as a project opens it in the editor').toHaveURL(/\/editor\/.+/, { timeout: 15_000 });
+  await expect(page, 'importing as a project opens it in the editor').toHaveURL(/\/editor\/.+/, { timeout: wait(15_000) });
   await projects.goto();
   await expect(page.locator('[data-testid^="project-row-"]'), 'the import should add one project').toHaveCount(before + 1);
 

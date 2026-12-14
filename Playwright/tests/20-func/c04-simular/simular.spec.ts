@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { test, expect, downloadOf } from '../../../fixtures/func';
+import { test, expect, downloadOf, wait } from '../../../fixtures/func';
 import { designReady, simulate, pickFpga, EditorCtx, COUNTER, HALF_ADDER } from '../../../helpers/funcEditor';
 import { EditorPage } from '../../../pageobjects/EditorPage';
 import { Monaco } from '../../../pageobjects/Monaco';
@@ -63,9 +63,9 @@ test('an edit after a run is what the next run simulates (UI2-C11 fix: F5 ran th
   const ctx = await designReady(page, 'c4-edit');
   await simulate(page, ctx, 's');
   await ctx.monaco.setValue(HALF_ADDER.replaceAll('s <=', 'sum <=').replace('s, c : out', 'sum, c : out'));
-  await expect(page.getByTestId('editor-save'), 'the edit should mark the file as changed').toBeVisible({ timeout: 5_000 });
+  await expect(page.getByTestId('editor-save'), 'the edit should mark the file as changed').toBeVisible({ timeout: wait(5_000) });
   await ctx.monaco.saveWithShortcut();
-  await expect(page.getByTestId('editor-save'), 'the edit should be saved').toBeHidden({ timeout: 5_000 });
+  await expect(page.getByTestId('editor-save'), 'the edit should be saved').toBeHidden({ timeout: wait(5_000) });
   await simulate(page, ctx, 'sum');
   await expect(page.locator('[data-testid="wave-label"][title="s"]'), 'the port renamed by the edit should be gone from the waves').toHaveCount(0);
 });
@@ -95,12 +95,12 @@ test('a long run pauses and resumes from the timeline and the rail, and stops fr
   await ctx.monaco.focusEditor();
   await page.keyboard.press('F5');
   const pause = page.getByTestId('timeline-pause');
-  await expect(pause, 'a running signal run shows its pause button').toBeVisible({ timeout: 30_000 });
+  await expect(pause, 'a running signal run shows its pause button').toBeVisible({ timeout: wait(30_000) });
   await pause.click();
   await expect(page.getByTestId('rail-run'), 'the rail should show the run as paused').toHaveClass(/is-paused/);
   const progress = page.getByTestId('timeline-progress');
   const held = await progress.innerText();
-  await page.waitForTimeout(1_500);
+  await page.waitForTimeout(wait(1_500));
   const after = await progress.innerText();
   if (after !== held) {
     await ctx.editor.openDockTab('Output');
@@ -112,7 +112,7 @@ test('a long run pauses and resumes from the timeline and the rail, and stops fr
   await expect(page.getByTestId('rail-run'), 'resume from the rail should clear the paused state').not.toHaveClass(/is-paused/);
 
   await railAction(page, 'stop');
-  await expect(page.getByTestId('rail-run'), 'stop should end the run').toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByTestId('rail-run'), 'stop should end the run').toHaveCount(0, { timeout: wait(15_000) });
   await expect(page.locator('[data-testid="editor-run"].is-running'), 'the Simulate button should be back').toHaveCount(0);
 });
 
@@ -179,7 +179,7 @@ test.describe('Simple', () => {
     await ctx.monaco.focusEditor();
     await page.keyboard.press('F5');
     const chip = page.getByTestId('timeline-problems-chip');
-    await expect(chip, 'Simple shows the problems as a chip in the timeline').toBeVisible({ timeout: 30_000 });
+    await expect(chip, 'Simple shows the problems as a chip in the timeline').toBeVisible({ timeout: wait(30_000) });
     await expect(chip, 'the chip names the file and line').toContainText(/ha\.vhdl?.*\b11\b/);
     await chip.click();
     await expect.poll(() => page.evaluate(() => (window as any).monaco?.editor?.getEditors?.()[0]?.getPosition()?.lineNumber),
@@ -191,7 +191,7 @@ test('an example opens in testbench mode with its testbench and runs it', async 
   await page.goto('/projects');
   await page.getByTestId('projects-examples').click();
   await page.locator('[data-testid="projects-examples-drawer"].is-open button.examples-gallery-card[data-example-id="traffic"]').click();
-  await expect(page, 'opening the example creates its project').toHaveURL(/\/editor\/.+/, { timeout: 15_000 });
+  await expect(page, 'opening the example creates its project').toHaveURL(/\/editor\/.+/, { timeout: wait(15_000) });
   const editor = new EditorPage(page);
   await editor.waitForReady();
   const ctx = { editor, monaco: new Monaco(page), run: new RunBar(page), output: new OutputPanel(page), name: 'traffic' };
@@ -215,7 +215,7 @@ test('a testbench that does not load says where, as a failed compilation', async
   await ctx.monaco.waitForReady();
   await ctx.monaco.setValue(fs.readFileSync(path.join(fixtures, 'm2_tb_bad.vhd'), 'utf8'));
   await ctx.monaco.saveWithShortcut();
-  await expect(page.getByTestId('editor-save'), `«${tb}» should be saved`).toBeHidden({ timeout: 5_000 });
+  await expect(page.getByTestId('editor-save'), `«${tb}» should be saved`).toBeHidden({ timeout: wait(5_000) });
 
   // The stimuli (in the inspector) list the testbench mode once a design is built.
   await ctx.editor.files.openFile('and2.vhdl');
@@ -228,12 +228,12 @@ test('a testbench that does not load says where, as a failed compilation', async
 
   await ctx.editor.openDockTab('Output');
   const last = ctx.output.dangerRows.last();
-  await expect(last, 'the failure should be in Output').toBeVisible({ timeout: 20_000 });
+  await expect(last, 'the failure should be in Output').toBeVisible({ timeout: wait(20_000) });
   const text = (await last.innerText()).replace(/\s+/g, ' ');
   expect(text, `a testbench that does not load is a failed compilation, not a simulation error: «${text}»`).toMatch(/Build failed|Compilación fallida/);
   expect(text, `it names the missing unit and where: «${text}»`).toMatch(/and3/);
   expect(text, `and the testbench's line 9: «${text}»`).toMatch(/tb_bad\.vhdl?:9\b/);
   await page.getByTestId('timeline-tab-problems').click();
   await expect(page.locator('[data-testid="problems-list"] .ed-problems__item.is-error').filter({ hasText: 'and3' }),
-    'Problems should list the failure').toHaveCount(1, { timeout: 10_000 });
+    'Problems should list the failure').toHaveCount(1, { timeout: wait(10_000) });
 });

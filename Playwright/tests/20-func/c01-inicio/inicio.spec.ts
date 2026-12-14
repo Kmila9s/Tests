@@ -1,4 +1,4 @@
-import { test, expect, unique } from '../../../fixtures/func';
+import { test, expect, unique, wait } from '../../../fixtures/func';
 import { HomePage } from '../../../pageobjects/HomePage';
 import { ProjectsPage } from '../../../pageobjects/ProjectsPage';
 
@@ -91,7 +91,7 @@ test('Simple: «Continue» shows the last opened project and the others are rece
   await projects.createProject(a);
   await projects.createProject(b);
   await projects.openProject(a);              // a is now the last opened one
-  await expect(page.getByTestId('editor-topbar')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('editor-topbar')).toBeVisible({ timeout: wait(15_000) });
 
   const home = new HomePage(page);
   await home.railItem('home').click();   // the rail, not page.goto: see c02 «the last opened project comes first»

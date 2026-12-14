@@ -2,6 +2,7 @@ import { spawn, execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { wait } from './funcTime';
 
 /**
  * UI2-C · the functional suite's own Kmila.Web: a fresh instance per run, on its own port and with an
@@ -70,7 +71,7 @@ async function isUp(): Promise<boolean> {
   }
 }
 
-async function waitDown(timeoutMs = 20_000) {
+async function waitDown(timeoutMs = wait(20_000)) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
     if (!(await isUp())) return;
@@ -84,7 +85,7 @@ async function waitDown(timeoutMs = 20_000) {
  * until it answers 200 and has created its database in that HOME. Fails with the reason and the tail of
  * its log otherwise (rule 25).
  */
-export async function startServer(home: string, log: string, timeoutMs = 120_000) {
+export async function startServer(home: string, log: string, timeoutMs = wait(120_000)) {
   stopServer();
   await waitDown();
   fs.mkdirSync(path.join(home, 'Library', 'Application Support'), { recursive: true });

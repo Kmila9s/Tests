@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Page } from '@playwright/test';
-import { test, expect, downloadOf } from '../../../fixtures/func';
+import { test, expect, downloadOf, wait, waitText } from '../../../fixtures/func';
 import { readState, dataRoot, restartServer } from '../../../fixtures/funcServer';
 import { newEditor, pickFpga, EditorCtx } from '../../../helpers/funcEditor';
 import { engineVcd, readVcd, vcdDifferences } from '../../../helpers/engineVcd';
@@ -39,7 +39,7 @@ async function writeFile(page: Page, ctx: EditorCtx, name: string, source: strin
   await ctx.monaco.waitForReady();
   await ctx.monaco.setValue(source);
   await ctx.monaco.saveWithShortcut();
-  await expect(page.getByTestId('editor-save'), `«${file}» should be saved`).toBeHidden({ timeout: 5_000 });
+  await expect(page.getByTestId('editor-save'), `«${file}» should be saved`).toBeHidden({ timeout: wait(5_000) });
   return file;
 }
 
@@ -55,9 +55,9 @@ async function runFor(page: Page, ctx: EditorCtx, ns: number, signal: string) {
   await ctx.monaco.focusEditor();
   await page.keyboard.press('F5');
   await expect.poll(async () => (await ctx.output.rows.allInnerTexts()).filter((r) => done.test(r)).length,
-    { message: 'the run should end with «Simulation completed»', timeout: 60_000 }).toBe(before + 1);
+    { message: 'the run should end with «Simulation completed»', timeout: wait(60_000) }).toBe(before + 1);
   await ctx.editor.openDockTab('Waveforms');
-  await expect(page.locator(`[data-testid="wave-label"][title="${signal}"]`), `the waves should list «${signal}»`).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(`[data-testid="wave-label"][title="${signal}"]`), `the waves should list «${signal}»`).toBeVisible({ timeout: wait(30_000) });
 }
 
 /** The App's VCD against the engine's, for the files of the project, up to `ns`. */
@@ -201,7 +201,7 @@ test('I1 · an example (an FSM with an enumerated state and its testbench): the 
   await page.goto('/projects');
   await page.getByTestId('projects-examples').click();
   await page.locator('[data-testid="projects-examples-drawer"].is-open button.examples-gallery-card[data-example-id="traffic"]').click();
-  await expect(page).toHaveURL(/\/editor\/.+/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/editor\/.+/, { timeout: wait(15_000) });
   const editor = new EditorPage(page);
   await editor.waitForReady();
   const ctx: EditorCtx = { editor, monaco: new Monaco(page), run: new RunBar(page), output: new OutputPanel(page), name: 'traffic' };
@@ -228,7 +228,7 @@ test('I3 · a project goes out as a bundle and comes back with the same files', 
   await expect.poll(() => {
     const root = path.dirname(srcDir);
     return fs.readdirSync(root).filter((d) => d !== path.basename(srcDir) && fs.existsSync(path.join(root, d, 'ha_tb.vhdl'))).length;
-  }, { message: 'importing the bundle creates a second project with the same files', timeout: 20_000 }).toBeGreaterThan(0);
+  }, { message: 'importing the bundle creates a second project with the same files', timeout: wait(20_000) }).toBeGreaterThan(0);
 
   const root = path.dirname(srcDir);
   const copy = fs.readdirSync(root).map((d) => path.join(root, d))
@@ -259,7 +259,7 @@ test('I4 · projects, files, lesson progress and settings survive a server resta
 
   const projects = new ProjectsPage(page);
   await projects.goto();
-  await expect(page.getByText(ctx.name).first(), 'the project is still listed').toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(ctx.name).first(), 'the project is still listed').toBeVisible({ timeout: wait(20_000) });
   await projects.openProject(ctx.name);
   const editor = new EditorPage(page);
   await editor.waitForReady();
@@ -278,7 +278,7 @@ test('I4 · projects, files, lesson progress and settings survive a server resta
 });
 
 test('I5 · every example opens, builds and runs without an error', async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(wait(600_000));
   await page.goto('/projects');
   await page.getByTestId('projects-examples').click();
   const drawer = page.locator('[data-testid="projects-examples-drawer"].is-open');
@@ -290,7 +290,7 @@ test('I5 · every example opens, builds and runs without an error', async ({ pag
     await page.goto('/projects');
     await page.getByTestId('projects-examples').click();
     await drawer.locator(`button.examples-gallery-card[data-example-id="${id}"]`).click();
-    await expect(page, `example «${id}» should open its project`).toHaveURL(/\/editor\/.+/, { timeout: 20_000 });
+    await expect(page, `example «${id}» should open its project`).toHaveURL(/\/editor\/.+/, { timeout: wait(20_000) });
     const editor = new EditorPage(page);
     await editor.waitForReady();
     const ctx: EditorCtx = { editor, monaco: new Monaco(page), run: new RunBar(page), output: new OutputPanel(page), name: id };
@@ -300,16 +300,16 @@ test('I5 · every example opens, builds and runs without an error', async ({ pag
     await ctx.monaco.focusEditor().catch(() => page.locator('body').click());
     await page.keyboard.press('F5');
     const ended = await expect.poll(async () => (await ctx.output.rows.allInnerTexts()).some((r) => done.test(r)) || (await ctx.output.dangerRows.count()) > 0,
-      { timeout: 90_000 }).toBe(true).then(() => true, () => false);
+      { timeout: wait(90_000) }).toBe(true).then(() => true, () => false);
     const danger = await ctx.output.dangerRows.allInnerTexts();
-    if (!ended) failures.push(`«${id}»: the run did not end within 90 s`);
+    if (!ended) failures.push(`«${id}»: the run did not end within ${waitText(90_000)}`);
     else if (danger.length) failures.push(`«${id}»: ${danger.map((d) => d.replace(/\s+/g, ' ')).join(' | ')}`);
     else {
       await editor.openDockTab('Waveforms');
       const rows = await page.locator('[data-testid="wave-label"]').count();
       if (rows === 0) failures.push(`«${id}»: the run ended with no signal in the waves`);
     }
-    if (ended) await expect(ctx.run.stopBtn, `«${id}»: the run should stop`).toHaveCount(0, { timeout: 60_000 });
+    if (ended) await expect(ctx.run.stopBtn, `«${id}»: the run should stop`).toHaveCount(0, { timeout: wait(60_000) });
   }
   expect(failures, `every example should run cleanly:\n${failures.join('\n')}`).toEqual([]);
 });

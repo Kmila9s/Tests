@@ -1,4 +1,4 @@
-import { test, expect } from '../../../fixtures/func';
+import { test, expect, wait } from '../../../fixtures/func';
 import { newEditor } from '../../../helpers/funcEditor';
 import { head, heads, zoneDivider, zoneSizes, openView, closeView, panelMenu, pointerDrag } from '../../../helpers/funcWorkbench';
 
@@ -148,9 +148,9 @@ test('«Guardar acomodo» for every project survives a reload and another projec
   await closeView(page);
 
   await page.reload();
-  await expect(zoneDivider(page, 'Bottom'), `after a reload «${first.name}» keeps the saved arrangement (bottom 45 %)`).toHaveAttribute('aria-valuenow', '45', { timeout: 20_000 });
+  await expect(zoneDivider(page, 'Bottom'), `after a reload «${first.name}» keeps the saved arrangement (bottom 45 %)`).toHaveAttribute('aria-valuenow', '45', { timeout: wait(20_000) });
   await newEditor(page, 'c6-save-all-other');
-  await expect(zoneDivider(page, 'Bottom'), 'another project uses the arrangement saved for every project').toHaveAttribute('aria-valuenow', '45', { timeout: 20_000 });
+  await expect(zoneDivider(page, 'Bottom'), 'another project uses the arrangement saved for every project').toHaveAttribute('aria-valuenow', '45', { timeout: wait(20_000) });
 
   // Back to the factory arrangement for the tests after this one (the arrangement is kept on this device).
   await openView(page);
@@ -159,7 +159,7 @@ test('«Guardar acomodo» for every project survives a reload and another projec
   await page.getByTestId('wb-save-confirm').click();
   await expect(page.getByTestId('wb-save-dialog')).toBeHidden();
   await page.goto(firstUrl);
-  await expect(zoneDivider(page, 'Bottom'), 'the factory arrangement saved again').toHaveAttribute('aria-valuenow', '32', { timeout: 20_000 });
+  await expect(zoneDivider(page, 'Bottom'), 'the factory arrangement saved again').toHaveAttribute('aria-valuenow', '32', { timeout: wait(20_000) });
 });
 
 test('the timeline folds, stays folded after a reload and a tab unfolds it', async ({ page }) => {
@@ -171,7 +171,7 @@ test('the timeline folds, stays folded after a reload and a tab unfolds it', asy
   await expect(head(page, 'waves'), 'a folded zone shows only its headers').toHaveClass(/is-folded/);
 
   await page.reload();
-  await expect(page.getByTestId('timeline-fold'), 'folded is remembered on this device (kmila-tl-folded)').toHaveAttribute('aria-expanded', 'false', { timeout: 20_000 });
+  await expect(page.getByTestId('timeline-fold'), 'folded is remembered on this device (kmila-tl-folded)').toHaveAttribute('aria-expanded', 'false', { timeout: wait(20_000) });
   await page.getByTestId('timeline-tab-output').click();
   await expect(page.getByTestId('timeline-fold'), 'picking a tab of the folded zone unfolds it').toHaveAttribute('aria-expanded', 'true');
 });
@@ -185,7 +185,7 @@ test('a broken saved arrangement is reported with its reason and the factory one
   });
   await newEditor(page, 'c6-broken');
   const toast = page.locator('.kmila-toast', { hasText: /not a valid layout|no es un acomodo válido/ });
-  await expect(toast, 'the App should say the saved arrangement is not valid and that the factory one is on show').toBeVisible({ timeout: 20_000 });
+  await expect(toast, 'the App should say the saved arrangement is not valid and that the factory one is on show').toBeVisible({ timeout: wait(20_000) });
   await expect(toast, 'the message should say where the JSON broke (line, position and why)').toContainText(/(line|línea) \d+, (position|posición) \d+: \S/);
   expect(await zoneSizes(page), 'the factory arrangement is on show').toEqual({ Left: 16, Right: 20, Bottom: 32 });
   await page.evaluate(() => localStorage.removeItem('kmila-workbench'));

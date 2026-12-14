@@ -1,5 +1,5 @@
 import { Locator, Page } from '@playwright/test';
-import { test, expect, downloadOf, unique } from '../../../fixtures/func';
+import { test, expect, downloadOf, unique, wait } from '../../../fixtures/func';
 import { ConfirmDialog } from '../../../pageobjects/ConfirmDialog';
 import { ProjectsPage } from '../../../pageobjects/ProjectsPage';
 
@@ -12,7 +12,7 @@ test.describe.configure({ mode: 'serial' });
 
 async function openSettings(page: Page) {
   await page.goto('/settings');
-  await expect(page.getByTestId('settings-page'), '/settings should open').toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('settings-page'), '/settings should open').toBeVisible({ timeout: wait(20_000) });
 }
 
 const toast = (page: Page, text: RegExp) => page.locator('.kmila-toast').filter({ hasText: text }).first();
@@ -35,7 +35,7 @@ test('appearance: theme, text size, wave style and reading mode apply at once an
   await expect(html, 'the reading switch here is the lessons\' one').toHaveAttribute('data-reading', readingOn);
 
   await page.reload();
-  await expect(page.getByTestId('settings-page')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('settings-page')).toBeVisible({ timeout: wait(20_000) });
   await expect(html, 'the theme stays after a reload').toHaveAttribute('data-bs-theme', 'light');
   await expect(page.getByTestId('text-size-lg'), 'the text size stays').toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('wave-style-classic'), 'the wave style stays').toHaveAttribute('aria-checked', 'true');
@@ -70,7 +70,7 @@ test('editor and simulation preferences are kept: sync mode, live replay, initia
   await lib.selectOption(libOther);
 
   await page.reload();
-  await expect(page.getByTestId('settings-page')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('settings-page')).toBeVisible({ timeout: wait(20_000) });
   expect(await sync.inputValue(), 'the sync mode is kept').toBe(before.sync === 'auto' ? 'manual' : 'auto');
   expect(await live.isChecked(), 'live replay is kept').toBe(!before.live);
   expect(await init.isChecked(), 'the initial values choice is kept').toBe(!before.init);
@@ -84,7 +84,7 @@ test('editor and simulation preferences are kept: sync mode, live replay, initia
   await ring.blur();
   await lib.selectOption(before.lib);
   await page.reload();
-  await expect(page.getByTestId('settings-page')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('settings-page')).toBeVisible({ timeout: wait(20_000) });
   expect(await ring.inputValue(), 'put back').toBe(before.ring);
 
   await page.getByTestId('settings-lib-cache-clear').click();
@@ -207,7 +207,7 @@ test('learning progress resets after confirming; a project exports as a bundle; 
 
 test('Logs filter by level and text, pause, follow, export and clear; Sources filter; Privacy opens', async ({ page }) => {
   await page.goto('/logs');
-  await expect(page.getByTestId('logs-page')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('logs-page')).toBeVisible({ timeout: wait(20_000) });
   const count = page.getByTestId('logs-count');
   const read = async () => (await count.innerText()).split('/').map((s) => Number(s.trim()));
   await expect.poll(async () => (await read())[1], { message: 'the instance has written log entries' }).toBeGreaterThan(0);
@@ -237,7 +237,7 @@ test('Logs filter by level and text, pause, follow, export and clear; Sources fi
   await expect.poll(async () => (await read())[1], { message: 'clear empties the list' }).toBe(0);
 
   await page.goto('/sources');
-  await expect(page.getByTestId('sources-page')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('sources-page')).toBeVisible({ timeout: wait(20_000) });
   const items = page.locator('.sources-list__item');
   const all = await items.count();
   expect(all, 'the sources list its references').toBeGreaterThan(0);
@@ -247,5 +247,5 @@ test('Logs filter by level and text, pause, follow, export and clear; Sources fi
   await expect.poll(() => items.count()).toBe(all);
 
   await page.goto('/privacy');
-  await expect(page.getByTestId('privacy-page'), '/privacy opens').toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('privacy-page'), '/privacy opens').toBeVisible({ timeout: wait(20_000) });
 });

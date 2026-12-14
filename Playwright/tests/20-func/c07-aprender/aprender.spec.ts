@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { test, expect } from '../../../fixtures/func';
+import { test, expect, wait } from '../../../fixtures/func';
 
 /**
  * UI2-C7 · Aprender: the map and the subjects, the search, a lesson (reading mode, done, previous and next, the
@@ -19,7 +19,7 @@ async function meter(page: Page, id: 'lessons' | 'concepts'): Promise<{ done: nu
 
 async function openLearn(page: Page) {
   await page.goto('/learn');
-  await expect(page.getByTestId('learn-map'), '/learn should open on the map of steps').toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('learn-map'), '/learn should open on the map of steps').toBeVisible({ timeout: wait(20_000) });
 }
 
 test('the map puts each module after what it needs; subjects group the same cards; the search finds lessons', async ({ page }) => {
@@ -54,7 +54,7 @@ test('a lesson: previous and next, reading mode, done (counted on /learn), the i
   const before = await meter(page, 'lessons');
 
   await page.goto('/learn/digital-fundamentals/02-boolean-algebra');
-  await expect(page.getByTestId('lesson-body'), 'the lesson should show its text').toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('lesson-body'), 'the lesson should show its text').toBeVisible({ timeout: wait(20_000) });
   await expect(page.getByTestId('lesson-prev'), 'previous is lesson 01').toHaveAttribute('href', '/learn/digital-fundamentals/01-number-systems');
   await page.getByTestId('lesson-next').click();
   await expect(page, 'next goes to lesson 03').toHaveURL(/\/learn\/digital-fundamentals\/03-logic-gates$/);
@@ -109,19 +109,19 @@ async function tryCode(page: Page, value?: string): Promise<string> {
 test('«Try it»: the sample runs, a broken change says why, restore puts it back, and it opens in the editor', async ({ page }) => {
   await page.goto('/learn/combinational/02-decoder');
   const panel = page.getByTestId('lesson-try');
-  await expect(panel, 'at 1440 px «Try it» is a column beside the text').toBeVisible({ timeout: 20_000 });
-  await expect.poll(() => tryCode(page).catch(() => ''), { message: 'the sample should load in «Try it»', timeout: 15_000 }).toMatch(/entity/i);
+  await expect(panel, 'at 1440 px «Try it» is a column beside the text').toBeVisible({ timeout: wait(20_000) });
+  await expect.poll(() => tryCode(page).catch(() => ''), { message: 'the sample should load in «Try it»', timeout: wait(15_000) }).toMatch(/entity/i);
   const original = await tryCode(page);
 
   await page.getByTestId('lesson-try-run').click();
-  await expect(page.getByTestId('lesson-try-waves'), 'running the sample shows its waves').toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('lesson-try-waves'), 'running the sample shows its waves').toBeVisible({ timeout: wait(30_000) });
 
   // An architecture of an entity that does not exist does not load (a broken statement would still run: rule 26).
   await tryCode(page, original.replace('architecture rtl of decoder38', 'architecture rtl of decoder99'));
   await expect(page.getByTestId('lesson-try-restore'), 'a change offers «Restore»').toBeVisible();
   await page.getByTestId('lesson-try-run').click();
   const error = page.getByTestId('lesson-try-error');
-  await expect(error, 'a design that does not build says so').toBeVisible({ timeout: 30_000 });
+  await expect(error, 'a design that does not build says so').toBeVisible({ timeout: wait(30_000) });
   const text = (await error.innerText()).replace(/\s+/g, ' ');
   expect(text, `the error should name what is missing: «${text}»`).toMatch(/decoder99/);
   expect(text, `and where (line 11): «${text}»`).toMatch(/\b11:\d+|line 11\b/i);
@@ -132,14 +132,14 @@ test('«Try it»: the sample runs, a broken change says why, restore puts it bac
   await expect(page.getByTestId('lesson-try-restore'), 'and the button goes').toHaveCount(0);
 
   await page.getByTestId('lesson-try-open').click();
-  await expect(page, '«Open in the editor» makes a project and opens it').toHaveURL(/\/editor\/\d+/, { timeout: 30_000 });
+  await expect(page, '«Open in the editor» makes a project and opens it').toHaveURL(/\/editor\/\d+/, { timeout: wait(30_000) });
 });
 
 test('«Try it»: a broken statement still runs, and says where it is', async ({ page }) => {
   // User decision 2026-12-13: rule 26 runs it, but never silently.
   await page.goto('/learn/combinational/03-full-adder');
-  await expect(page.getByTestId('lesson-try'), '«Try it» shows').toBeVisible({ timeout: 20_000 });
-  await expect.poll(() => tryCode(page).catch(() => ''), { message: 'the sample should load in «Try it»', timeout: 15_000 }).toMatch(/entity/i);
+  await expect(page.getByTestId('lesson-try'), '«Try it» shows').toBeVisible({ timeout: wait(20_000) });
+  await expect.poll(() => tryCode(page).catch(() => ''), { message: 'the sample should load in «Try it»', timeout: wait(15_000) }).toMatch(/entity/i);
   const lines = (await tryCode(page)).split('\n');
   const at = lines.findIndex((l) => l.includes('cout <= t(4);'));
   expect(at, `the 4-bit adder sample should have «cout <= t(4);» to break; it reads:\n${lines.join('\n')}`).toBeGreaterThanOrEqual(0);
@@ -148,7 +148,7 @@ test('«Try it»: a broken statement still runs, and says where it is', async ({
   await page.getByTestId('lesson-try-run').click();
 
   const notices = page.getByTestId('lesson-try-notices');
-  await expect(notices, 'a broken statement warns').toBeVisible({ timeout: 30_000 });
+  await expect(notices, 'a broken statement warns').toBeVisible({ timeout: wait(30_000) });
   const text = (await notices.innerText()).replace(/\s+/g, ' ');
   expect(text, `the notice should point at line ${at + 1}: «${text}»`).toContain(`:${at + 1}:`);
   await expect(page.getByTestId('lesson-try-waves'), 'and the rest of the design still runs (rule 26)').toBeVisible();
@@ -161,7 +161,7 @@ test('a concept: the player steps, a wrong answer explains and lets retry, the r
 
   await page.goto('/concepts/m-execution-models/01-what-does-run-mean');
   const player = page.getByTestId('exec-player');
-  await expect(player, 'the concept has its player').toBeVisible({ timeout: 20_000 });
+  await expect(player, 'the concept has its player').toBeVisible({ timeout: wait(20_000) });
   const step = page.getByTestId('exec-player-step');
   await expect(step, 'the player starts at step 1').toHaveText(/^1 \/ \d+$/);
   await player.getByRole('button', { name: /step forward/i }).click();
@@ -189,9 +189,9 @@ test('a concept: the player steps, a wrong answer explains and lets retry, the r
 
 test('a block exercise: a wrong program gives a hint, the right one three stars and done, kept as the best', async ({ page }) => {
   await page.goto('/concepts/exercise/e1-sequential-pizza');
-  await expect(page.getByTestId('exercise-page')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('exercise-page')).toBeVisible({ timeout: wait(20_000) });
   const ws = page.locator('[id^="kmila-blockly-"]').first();
-  await expect(ws, 'the block editor should be there').toBeVisible({ timeout: 15_000 });
+  await expect(ws, 'the block editor should be there').toBeVisible({ timeout: wait(15_000) });
   await expect(page.getByTestId('lesson-complete'), 'the exercise starts not done').toHaveAttribute('aria-pressed', 'false');
 
   const id = await ws.getAttribute('id');
@@ -206,18 +206,18 @@ test('a block exercise: a wrong program gives a hint, the right one three stars 
   }, [id!, steps] as const);
   await load(['knead', 'cheese', 'sauce', 'bake', 'serve']);
   await page.getByTestId('exercise-run').click();
-  await expect(page.getByTestId('exercise-result'), 'cheese before sauce misses the goal').toHaveAttribute('data-ok', 'false', { timeout: 15_000 });
+  await expect(page.getByTestId('exercise-result'), 'cheese before sauce misses the goal').toHaveAttribute('data-ok', 'false', { timeout: wait(15_000) });
   await expect(page.getByTestId('exercise-hint'), 'a miss shows the first hint').toContainText('1/3');
   await expect(page.getByTestId('exec-player'), 'and replays the program').toBeVisible();
 
   await load(['knead', 'sauce', 'cheese', 'bake', 'serve']);
   await page.getByTestId('exercise-run').click();
-  await expect(page.getByTestId('exercise-result'), 'the classic order meets the goal').toHaveAttribute('data-ok', 'true', { timeout: 15_000 });
+  await expect(page.getByTestId('exercise-result'), 'the classic order meets the goal').toHaveAttribute('data-ok', 'true', { timeout: wait(15_000) });
   await expect(page.getByTestId('exercise-stars'), 'with no extra step: three stars').toHaveAttribute('data-stars', '3');
   await expect(page.getByTestId('lesson-complete'), 'meeting the goal marks it done').toHaveAttribute('aria-pressed', 'true');
 
   await page.reload();
-  await expect(page.getByTestId('exercise-best'), 'the best stars are kept on this device').toHaveAttribute('data-stars', '3', { timeout: 15_000 });
+  await expect(page.getByTestId('exercise-best'), 'the best stars are kept on this device').toHaveAttribute('data-stars', '3', { timeout: wait(15_000) });
   await page.getByTestId('lesson-complete').click();
   await expect(page.getByTestId('lesson-complete'), 'put back as not done').toHaveAttribute('aria-pressed', 'false');
 });

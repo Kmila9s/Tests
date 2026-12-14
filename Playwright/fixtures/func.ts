@@ -1,5 +1,6 @@
 import { test as base, expect, Page, Download, Request, Response } from '@playwright/test';
 import * as fs from 'fs';
+import { wait } from './funcTime';
 
 /**
  * UI2-C · the base of every functional test (tests/20-func).
@@ -93,7 +94,7 @@ export interface Downloaded {
 /** Runs `action` and returns the file it downloads. */
 export async function downloadOf(page: Page, action: () => Promise<unknown>, what: string): Promise<Downloaded> {
   const [download]: [Download, unknown] = await Promise.all([
-    page.waitForEvent('download', { timeout: 30_000 }).catch((e) => {
+    page.waitForEvent('download', { timeout: wait(30_000) }).catch((e) => {
       throw new Error(`${what}: no download started within 30 s`, { cause: e });
     }),
     action(),
@@ -103,3 +104,5 @@ export async function downloadOf(page: Page, action: () => Promise<unknown>, wha
   const bytes = fs.readFileSync(file);
   return { name: download.suggestedFilename(), bytes, text: bytes.toString('utf8') };
 }
+
+export { wait, waitText, TIME_FACTOR } from './funcTime';

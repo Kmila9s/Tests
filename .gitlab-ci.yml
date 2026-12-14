@@ -59,7 +59,7 @@ unit-tests:
 
 # =====================================================================
 # UI2 · the functional and integration suite (Playwright, tests/20-func) — the UI's gate — on the
-# homelab (2026-12-13, by the user's decision: the Mac has little disk). A fresh Kmila.Web on :5301
+# homelab (2026-12-13, by the user's decision: the Mac has little disk; runner kmila-e2e on homelab-ai). A fresh Kmila.Web on :5301
 # with an empty HOME (run-func.sh), Chromium from the Playwright image, the App and its CLI built
 # here in Release. It runs on the `kmila-e2e` runner of the homelab (one job at a time, memory
 # capped so the other services keep theirs); slower than the Mac, so a long timeout.
@@ -79,6 +79,8 @@ func-suite:
         NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget"
         TMPDIR: "$CI_PROJECT_DIR/.tmp"
         KMILA_FUNC_REPORT: "$CI_PROJECT_DIR/Playwright/playwright-report/func"
+        # The Pi is 3–5× slower than the Mac the waits were measured on: every wait × 4 (fixtures/funcTime.ts).
+        KMILA_FUNC_TIME_FACTOR: "4"
     cache:
         key: "func-suite-dotnet10-pw1.60"
         paths:

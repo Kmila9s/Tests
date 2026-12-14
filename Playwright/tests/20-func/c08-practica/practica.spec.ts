@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Page } from '@playwright/test';
-import { test, expect, downloadOf } from '../../../fixtures/func';
+import { test, expect, downloadOf, wait } from '../../../fixtures/func';
 import { Monaco } from '../../../pageobjects/Monaco';
 
 /**
@@ -26,7 +26,7 @@ async function expectStarter(monaco: Monaco, id: string, folder: string) {
 
 async function openExercise(page: Page, id: string): Promise<Monaco> {
   await page.goto(`/practice/${id}`);
-  await expect(page.getByTestId('practice-view'), `/practice/${id} should open the exercise`).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('practice-view'), `/practice/${id} should open the exercise`).toBeVisible({ timeout: wait(20_000) });
   const monaco = new Monaco(page);
   await monaco.waitForReady();
   return monaco;
@@ -38,10 +38,10 @@ async function submit(page: Page): Promise<string> {
   const attempts = page.locator('.practice-history__item');
   const before = await attempts.count();
   await page.getByTestId('practice-submit').click();
-  await expect(attempts, 'the submission should be graded and kept in the history').toHaveCount(before + 1, { timeout: 60_000 });
+  await expect(attempts, 'the submission should be graded and kept in the history').toHaveCount(before + 1, { timeout: wait(60_000) });
   const verdict = page.getByTestId('practice-verdict');
-  await expect(verdict, 'a submission should give a verdict').toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId('practice-submit'), 'grading should finish').toBeEnabled({ timeout: 60_000 });
+  await expect(verdict, 'a submission should give a verdict').toBeVisible({ timeout: wait(60_000) });
+  await expect(page.getByTestId('practice-submit'), 'grading should finish').toBeEnabled({ timeout: wait(60_000) });
   return (await verdict.getAttribute('data-kind')) ?? '';
 }
 
@@ -56,7 +56,7 @@ async function solvedNow(page: Page): Promise<number> {
 test('the catalog filters by difficulty and kind, and the search finds an exercise', async ({ page }) => {
   await page.goto('/practice');
   const andGate = page.getByTestId('practice-card-m1-and-gate');
-  await expect(andGate, 'the catalog lists the AND gate').toBeVisible({ timeout: 20_000 });
+  await expect(andGate, 'the catalog lists the AND gate').toBeVisible({ timeout: wait(20_000) });
 
   await page.getByTestId('practice-difficulty-expert').click();
   await expect(andGate, '«Hard» hides an easy exercise').toBeHidden();

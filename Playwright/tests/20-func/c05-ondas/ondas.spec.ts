@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { test, expect, downloadOf } from '../../../fixtures/func';
+import { test, expect, downloadOf, wait } from '../../../fixtures/func';
 import { designReady, simulate, COUNTER, EditorCtx } from '../../../helpers/funcEditor';
 
 /**
@@ -158,10 +158,10 @@ test('a time breakpoint on the waves pauses the next run there', async ({ page }
   await page.getByTestId('sim-settings-time').press('Tab');
   await ctx.monaco.focusEditor();
   await page.keyboard.press('F5');
-  await expect(page.getByTestId('rail-run'), 'the run should pause at the breakpoint').toHaveClass(/is-paused/, { timeout: 30_000 });
+  await expect(page.getByTestId('rail-run'), 'the run should pause at the breakpoint').toHaveClass(/is-paused/, { timeout: wait(30_000) });
   await page.getByTestId('rail-run').click();
   await page.getByTestId('rail-run-stop').click();
-  await expect(page.getByTestId('rail-run'), 'stop ends the run').toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByTestId('rail-run'), 'stop ends the run').toHaveCount(0, { timeout: wait(15_000) });
 });
 
 test('a time breakpoint of another session does not pause this one\'s run (UI2-C11 fix)', async ({ page, browser }) => {
@@ -181,7 +181,7 @@ test('a time breakpoint of another session does not pause this one\'s run (UI2-C
     await b.getByTestId('sim-settings-scale').selectOption('NS');
     await b.keyboard.press('Escape');
     await simulate(b, ctx, 'q');
-    await expect(b.getByTestId('rail-run'), 'B\'s run ends: A\'s breakpoint does not pause it').toHaveCount(0, { timeout: 30_000 });
+    await expect(b.getByTestId('rail-run'), 'B\'s run ends: A\'s breakpoint does not pause it').toHaveCount(0, { timeout: wait(30_000) });
   } finally {
     await other.close();
   }
@@ -200,13 +200,13 @@ test('another session\'s run does not reach this session: no log line, no waves,
     const b = await other.newPage();
     const ctx = await designReady(b, 'c5-iso-b', 'cnt', COUNTER);
     await simulate(b, ctx, 'q');
-    await expect(b.getByTestId('rail-run'), 'B\'s run ends').toHaveCount(0, { timeout: 30_000 });
+    await expect(b.getByTestId('rail-run'), 'B\'s run ends').toHaveCount(0, { timeout: wait(30_000) });
   } finally {
     await other.close();
   }
 
   // A heard nothing of it: the engine is shared, the run layer is per session (EngineRunOwner).
-  await page.waitForTimeout(1_000);
+  await page.waitForTimeout(wait(1_000));
   const after = (await output.innerText()).replace(/\s+/g, ' ');
   expect(after, `A's Output should not get lines of B's run; before: «${before}»; after: «${after}»`).toBe(before);
   await expect(page.locator('[data-testid="wave-row"]'), 'and A\'s waves stay empty').toHaveCount(0);
@@ -217,7 +217,7 @@ test('the schematic changes mode and style, keeps a note, and exports', async ({
   await counterWaves(page, 'c5-schem');
   await page.getByTestId('view-circuit').click();
   await expect(page.getByTestId('circuit-view'), 'the Circuit view should open').toBeVisible();
-  await expect(page.locator('svg.schematic-svg'), 'the schematic should draw the built design').toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('svg.schematic-svg'), 'the schematic should draw the built design').toBeVisible({ timeout: wait(20_000) });
 
   const modes = page.getByTestId('schem-mode');
   const count = await modes.count();
@@ -250,7 +250,7 @@ test('the schematic changes mode and style, keeps a note, and exports', async ({
   // The note is saved with the project: it is there after leaving and coming back.
   await page.getByTestId('view-code').click();
   await page.getByTestId('view-circuit').click();
-  await expect(page.getByTestId('schem-note').filter({ hasText: 'nota c5' }), 'the note should be kept').toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('schem-note').filter({ hasText: 'nota c5' }), 'the note should be kept').toBeVisible({ timeout: wait(20_000) });
   await page.getByTestId('schem-note').filter({ hasText: 'nota c5' }).dblclick();
   await page.getByTestId('schem-note-delete').click();
   await expect(page.getByTestId('schem-note'), 'and deleted').toHaveCount(0);
@@ -260,7 +260,7 @@ test('the flow diagram exports SVG, PNG and UML', async ({ page }) => {
   await counterWaves(page, 'c5-flow');
   await page.getByTestId('view-circuit').click();
   await page.getByTestId('circuit-flow').click();
-  await expect(page.locator('.flow-diagram svg').first(), 'the flow diagram should draw').toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.flow-diagram svg').first(), 'the flow diagram should draw').toBeVisible({ timeout: wait(20_000) });
 
   const svg = await downloadOf(page, () => page.getByTestId('flow-export-svg').click(), 'flow SVG');
   expect(svg.text, `«${svg.name}» should be an SVG`).toMatch(/<svg/);
@@ -284,9 +284,9 @@ test('the design tree shows the entity, flattens, picks a signal; the resources 
   expect(first, 'the resources name the FPGA').toMatch(/%/);
   await ctx.run.openSimSettings();
   await ctx.run.fpgaChip.click();
-  await expect(ctx.run.fpgaDrawer).toBeVisible({ timeout: 10_000 });
+  await expect(ctx.run.fpgaDrawer).toBeVisible({ timeout: wait(10_000) });
   await ctx.run.fpgaOptions.nth(1).click();
-  await expect(ctx.run.fpgaDrawer).toBeHidden({ timeout: 10_000 });
+  await expect(ctx.run.fpgaDrawer).toBeHidden({ timeout: wait(10_000) });
   await expect.poll(() => resources.innerText(), { message: `another FPGA should change the estimate (was «${first}»)` }).not.toBe(first);
 
   const sig = tree.locator('[data-testid="design-signal"][data-signal="r"]');
@@ -350,17 +350,17 @@ test('«Aplanado» reads a package of the project from another file (its width, 
     await ctx.monaco.waitForReady();
     await ctx.monaco.setValue(source);
     await ctx.monaco.saveWithShortcut();
-    await expect(page.getByTestId('editor-save'), `«${file}» should be saved`).toBeHidden({ timeout: 5_000 });
+    await expect(page.getByTestId('editor-save'), `«${file}» should be saved`).toBeHidden({ timeout: wait(5_000) });
   }
   await ctx.run.build();
   await ctx.run.waitForBuildIdle();
   const tree = page.getByTestId('design-outline');
-  await expect(tree.locator('[data-testid="design-entity"][data-entity="top"]'), 'the built top is in the tree').toBeVisible({ timeout: 15_000 });
+  await expect(tree.locator('[data-testid="design-entity"][data-entity="top"]'), 'the built top is in the tree').toBeVisible({ timeout: wait(15_000) });
 
   await page.getByTestId('design-scope').selectOption({ index: 2 });
   await page.getByTestId('view-circuit').click();
   const svg = page.locator('svg.schematic-svg');
-  await expect(svg, 'the flattened schematic should draw').toBeVisible({ timeout: 20_000 });
+  await expect(svg, 'the flattened schematic should draw').toBeVisible({ timeout: wait(20_000) });
   await expect(svg, 'q is WIDTH = 4 bits from my_pkg (pkg.vhdl), read in the design\'s load').toContainText('q[3:0]');
   await expect(svg, 'not the 8 bits of a WIDTH that was not found').not.toContainText('q[7:0]');
 });

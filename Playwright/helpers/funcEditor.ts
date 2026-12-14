@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { expect, unique } from '../fixtures/func';
+import { expect, unique, wait } from '../fixtures/func';
 import { ProjectsPage } from '../pageobjects/ProjectsPage';
 import { EditorPage } from '../pageobjects/EditorPage';
 import { Monaco } from '../pageobjects/Monaco';
@@ -54,7 +54,7 @@ export async function newEditor(page: Page, prefix: string) {
   const editor = new EditorPage(page);
   // EditorPage.waitForReady switches to Advanced (what the older specs need); a Simple test keeps its mode.
   if ((await page.evaluate(() => localStorage.getItem('kmila-ui-mode'))) === 'advanced') await editor.waitForReady();
-  else await expect(editor.root, 'the editor should open').toBeVisible({ timeout: 15_000 });
+  else await expect(editor.root, 'the editor should open').toBeVisible({ timeout: wait(15_000) });
   await showFiles(page, editor);
   return { name, editor, monaco: new Monaco(page), run: new RunBar(page), output: new OutputPanel(page) };
 }
@@ -68,7 +68,7 @@ export type EditorCtx = Awaited<ReturnType<typeof newEditor>>;
 export async function showFiles(page: Page, editor: EditorPage) {
   const toggle = page.getByTestId('editor-tree-toggle');
   await expect.poll(async () => (await editor.files.root.isVisible()) || (await toggle.isVisible()),
-    { message: 'the editor should show its files, or the button that shows them', timeout: 15_000 }).toBe(true);
+    { message: 'the editor should show its files, or the button that shows them', timeout: wait(15_000) }).toBe(true);
   await editor.openDockTab('Files');
 }
 
@@ -80,7 +80,7 @@ export async function designReady(page: Page, prefix: string, fileName = 'ha', s
   await ctx.monaco.waitForReady();
   await ctx.monaco.setValue(source);
   await ctx.monaco.saveWithShortcut();
-  await expect(page.getByTestId('editor-save'), `«${file}» should be saved`).toBeHidden({ timeout: 5_000 });
+  await expect(page.getByTestId('editor-save'), `«${file}» should be saved`).toBeHidden({ timeout: wait(5_000) });
   await pickFpga(page, ctx);
   return { ...ctx, file };
 }
@@ -95,9 +95,9 @@ export async function pickFpga(page: Page, ctx: EditorCtx) {
   await expect(chip, 'the chip should open the simulation settings').toBeVisible();
   if (await chip.evaluate((el) => el.classList.contains('is-missing'))) {
     await chip.click();
-    await expect(ctx.run.fpgaDrawer).toBeVisible({ timeout: 10_000 });
+    await expect(ctx.run.fpgaDrawer).toBeVisible({ timeout: wait(10_000) });
     await ctx.run.fpgaOptions.first().click();
-    await expect(ctx.run.fpgaDrawer).toBeHidden({ timeout: 10_000 });
+    await expect(ctx.run.fpgaDrawer).toBeHidden({ timeout: wait(10_000) });
   }
   await page.keyboard.press('Escape');
 }
@@ -119,10 +119,10 @@ export async function simulate(page: Page, ctx: EditorCtx, signal: string) {
   await page.keyboard.press('F5');
   if (advanced) {
     await expect.poll(async () => (await ctx.output.rows.allInnerTexts()).filter((r) => COMPLETED.test(r)).length,
-      { message: 'the run should end with a new «Simulation completed» line', timeout: 60_000 }).toBe(before + 1);
+      { message: 'the run should end with a new «Simulation completed» line', timeout: wait(60_000) }).toBe(before + 1);
     await ctx.editor.openDockTab('Waveforms');
   }
   await expect(page.locator(`[data-testid="wave-label"][title="${signal}"]`),
-    `after F5 the waves should list «${signal}»`).toBeVisible({ timeout: 60_000 });
+    `after F5 the waves should list «${signal}»`).toBeVisible({ timeout: wait(60_000) });
 }
 
