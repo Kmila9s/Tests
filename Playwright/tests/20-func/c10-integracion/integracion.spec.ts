@@ -155,10 +155,9 @@ begin
 end architecture;
 `;
 
-// M9 (PENDIENTES_MOTOR_desde_la_UI.md): «Run active file» simulates the testbench without elaborating its instance
-// (ProgramBuilder.RunSimulationAsync runs Design.Ir), so the DUT's outputs never change. Engine file: the UI waits.
+// M9 (PENDIENTES_MOTOR_desde_la_UI.md), fixed in v3.2.8: «Run active file» simulated the testbench without
+// elaborating its instance, so the DUT's outputs never changed.
 test('I1 · a testbench in its own file, run as the active file: the App\'s waves are the engine\'s', async ({ page }) => {
-  test.fail(true, 'M9: running the active file does not elaborate its instances (engine queue)');
   const ctx = await newEditor(page, 'c10-ha');
   const ha = await writeFile(page, ctx, 'ha', HA);
   const tb = await writeFile(page, ctx, 'ha_tb', HA_TB);

@@ -162,10 +162,7 @@ test('a pause at a tick stops the run there, says so, and play goes on', async (
 });
 
 test('paused at a tick, the transport shows that tick', async ({ page }) => {
-  // Engine fault, queued as M8 in Documentacion/handoffs/planes/PENDIENTES_MOTOR_desde_la_UI.md: VisualRunCoordinator
-  // pauses before running the tick of a breakpoint, so the transport shows the tick before it («Tick 49» beside
-  // «Paused at tick 50»).
-  test.fail(true, 'M8 (PENDIENTES_MOTOR_desde_la_UI.md): paused at tick 50, the transport shows tick 49');
+  // M8 (PENDIENTES_MOTOR_desde_la_UI.md), fixed in v3.2.8: the transport showed «Tick 49» beside «Paused at tick 50».
   await lampOnVisualPage(page, 'c6-bp-tick');
   await page.getByTestId('visual-palette-led').click();
   await openRunOptions(page);
