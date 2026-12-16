@@ -64,4 +64,33 @@ public class BuildFabricTests
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary folder is harmless */ }
         }
     }
+
+    [Fact]
+    public async Task Another_fabric_prices_the_build_units_without_reading_the_sources_again()
+    {
+        var project = Path.Combine(Path.GetTempPath(), $"kmila_fabric_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(project);
+        try
+        {
+            string source = Path.Combine(project, "and6.vhd");
+            File.WriteAllText(source, Design);
+            using var builder = new ProgramBuilder();
+            var file = new ProjectFile { FileName = "and6.vhd", Project = new Project { BasePath = project } };
+            Assert.True(await builder.BuildAsync(file, fabric: FabricProfile.Default),
+                $"the project should build; diagnostics: [{string.Join(" | ", builder.Design?.Diagnostics.Select(d => d.Message) ?? [])}]");
+
+            // v3.2.8 S6: the fabric only prices the netlists, so the build's units serve any FPGA.
+            File.Delete(source);
+            var other = builder.HierarchyFor(Lut6) ?? throw new Xunit.Sdk.XunitException("HierarchyFor(LUT6) gave null after a build");
+            var top = other.Find("and6")
+                ?? throw new Xunit.Sdk.XunitException($"with the source gone, the LUT6 hierarchy should still have the build's unit 'and6'; it has [{string.Join(", ", other.Units.Select(u => u.Entity.Name))}] and diagnostics [{string.Join(" | ", other.Diagnostics.Select(d => d.Message))}]");
+            int luts6 = other.HierarchicalOf(top).LUTs;
+            Assert.True(luts6 == 1, $"a 6-input AND priced on 6-input LUTs should take 1 LUT; got {luts6}");
+        }
+        finally
+        {
+            try { Directory.Delete(project, true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best effort: a leftover temporary folder is harmless */ }
+        }
+    }
 }
