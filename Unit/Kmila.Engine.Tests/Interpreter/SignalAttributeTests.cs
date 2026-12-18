@@ -1,7 +1,9 @@
 using Interpreter.Ir;
-using Interpreter.Models;
-using Interpreter.Services;
 using Parser.Models;
+using Interpreter.Engine;
+using Interpreter.Engine.Models;
+using Interpreter.Vhdl.Analysis;
+using Interpreter.Vhdl.Models;
 using static Parser.Models.Constants;
 
 namespace Kmila.Engine.Tests;
@@ -14,8 +16,8 @@ namespace Kmila.Engine.Tests;
 public class SignalAttributeTests
 {
     /// <summary>The moment <paramref name="ns"/> nanoseconds, delta <paramref name="delta"/>.</summary>
-    private static Interpreter.Models.SimTime T(long ns, int delta = 0) =>
-        new((ulong)ns * (ulong)Interpreter.Models.PhysicalTime.FsPerNs, delta);
+    private static Interpreter.Engine.Models.SimTime T(long ns, int delta = 0) =>
+        new((ulong)ns * (ulong)Interpreter.Vhdl.Models.PhysicalTime.FsPerNs, delta);
 
     private static Variable MakeSignal(string name, string initial = "0",
         DATATYPES type = DATATYPES.STD_LOGIC)
@@ -211,9 +213,9 @@ public class SignalAttributeTests
         rig.Advance(T(21));
 
         // stable(20 ns): quiet for 20 ns → True.
-        Assert.True(h.GetStable(sig, 20 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 20 * Interpreter.Models.PhysicalTime.FsPerNs)) to hold in SignalAttributeTests");
+        Assert.True(h.GetStable(sig, 20 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 20 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs)) to hold in SignalAttributeTests");
         // stable(30 ns): only 20 ns → False.
-        Assert.False(h.GetStable(sig, 30 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 30 * Interpreter.Models.PhysicalTime.FsPerNs)) to be false in SignalAttributeTests");
+        Assert.False(h.GetStable(sig, 30 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 30 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs)) to be false in SignalAttributeTests");
     }
 
     [Fact]
@@ -225,7 +227,7 @@ public class SignalAttributeTests
         rig.Commit(sig, "1", T(5));
 
         // Same moment as the commit — elapsed 0 — stable(1 ns) must be False.
-        Assert.False(h.GetStable(sig, 1 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 1 * Interpreter.Models.PhysicalTime.FsPerNs)) to be false in SignalAttributeTests");
+        Assert.False(h.GetStable(sig, 1 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 1 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs)) to be false in SignalAttributeTests");
     }
 
     // --- DeferredAttribute re-evaluation ---------------------------------
@@ -277,13 +279,13 @@ public class SignalAttributeTests
         rig.Commit(sig, "1", T(1));
         rig.Advance(T(21));
 
-        var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 20 * Interpreter.Models.PhysicalTime.FsPerNs);
+        var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 20 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs);
         Assert.Equal(true, da.Evaluate(rig.Ctx).Value);
 
         // Advance less than threshold — should now report unstable relative
         // to a longer T.
         rig.Advance(T(22));
-        var daShort = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Models.PhysicalTime.FsPerNs);
+        var daShort = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs);
         Assert.Equal(false, daShort.Evaluate(rig.Ctx).Value);
     }
 
@@ -319,10 +321,10 @@ public class SignalAttributeTests
         rig.Commit(sig, "1", T(10));
         rig.Advance(T(20));
 
-        var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 10 * Interpreter.Models.PhysicalTime.FsPerNs);
+        var da = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 10 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs);
         Assert.Equal(true, da.Evaluate(rig.Ctx).Value);
 
-        var daLong = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Models.PhysicalTime.FsPerNs);
+        var daLong = new DeferredAttribute(sig, "stable", DATATYPES.BOOLEAN, timeArgFs: 100 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs);
         Assert.Equal(false, daLong.Evaluate(rig.Ctx).Value);
     }
 
@@ -336,8 +338,8 @@ public class SignalAttributeTests
 
         rig.Commit(sig, "1", T(0, 1));
         h.EnterTime(T(5).Fs);
-        Assert.True(h.GetStable(sig, 3 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 3 * Interpreter.Models.PhysicalTime.FsPerNs)) to hold in SignalAttributeTests");
-        Assert.False(h.GetStable(sig, 8 * Interpreter.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 8 * Interpreter.Models.PhysicalTime.FsPerNs)) to be false in SignalAttributeTests");
+        Assert.True(h.GetStable(sig, 3 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 3 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs)) to hold in SignalAttributeTests");
+        Assert.False(h.GetStable(sig, 8 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs), "expected (h.GetStable(sig, 8 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs)) to be false in SignalAttributeTests");
     }
 
     [Fact]

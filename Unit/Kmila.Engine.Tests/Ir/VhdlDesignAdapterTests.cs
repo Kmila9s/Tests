@@ -1,7 +1,7 @@
 using Interpreter.Ir;
-using Interpreter.Ir.Vhdl;
 using Kmila.Frontend;
 using Xunit;
+using Interpreter.Vhdl.Lowering;
 
 namespace Kmila.Engine.Tests.Ir;
 
@@ -184,7 +184,7 @@ public class VhdlDesignAdapterTests
         Assert.True(!ir.HasBody && ir.BodyName is null && ir.Processes.Count == 0 && ir.Instances.Count == 0,
             $"interface-only design: HasBody={ir.HasBody}, body '{ir.BodyName}', {ir.Processes.Count} processes, {ir.Instances.Count} instances");
         Assert.True(ir.Ports.Select(p => p.Name).SequenceEqual(["a"]), $"ports: [{string.Join(", ", ir.Ports.Select(p => p.Name))}]");
-        var e = Assert.Throws<InvalidOperationException>(() => new Interpreter.Services.DeltaCycleEngine().Initialize(ir));
+        var e = Assert.Throws<InvalidOperationException>(() => new Interpreter.Engine.DeltaCycleEngine().Initialize(ir));
         Assert.True(e.Message.Contains("has no architecture", StringComparison.Ordinal), $"simulating it: {e.Message}");
     }
 

@@ -35,13 +35,13 @@ public class MixedLanguageTests
         public string? LibraryUnitText(string source, string name) => _vhdl.LibraryUnitText(source, name);
         public IReadOnlyList<string> DiscoverSources(string root, bool recursive = true) =>
             Directory.EnumerateFiles(root, "*.kvt", recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).ToList();
-        public void ScanSources(Interpreter.Services.DesignContext load, IEnumerable<string> files, Action<string>? log = null) => _vhdl.ScanSources(load, files, log);
+        public void ScanSources(Interpreter.Vhdl.Analysis.DesignContext load, IEnumerable<string> files, Action<string>? log = null) => _vhdl.ScanSources(load, files, log);
         public ParsedUnit ParseSource(string source, CancellationToken ct = default) => _vhdl.ParseSource(source, ct);
-        public ParsedUnit ParseSource(Interpreter.Services.DesignContext load, string source, CancellationToken ct = default) => _vhdl.ParseSource(load, source, ct);
+        public ParsedUnit ParseSource(Interpreter.Vhdl.Analysis.DesignContext load, string source, CancellationToken ct = default) => _vhdl.ParseSource(load, source, ct);
         public ParsedUnit ParseFile(string path, CancellationToken ct = default) => _vhdl.ParseFile(path, ct);
-        public ParsedUnit ParseFile(Interpreter.Services.DesignContext load, string path, CancellationToken ct = default) => _vhdl.ParseFile(load, path, ct);
-        public Interpreter.Services.Entity? PickTop(IEnumerable<Interpreter.Services.Entity> entities, string? entry) => _vhdl.PickTop(entities, entry);
-        public ParsedUnit? SpecializeUnit(Interpreter.Services.DesignContext load, string source, string unit, IReadOnlyDictionary<string, string> generics, CancellationToken ct = default) =>
+        public ParsedUnit ParseFile(Interpreter.Vhdl.Analysis.DesignContext load, string path, CancellationToken ct = default) => _vhdl.ParseFile(load, path, ct);
+        public Interpreter.Vhdl.Analysis.Entity? PickTop(IEnumerable<Interpreter.Vhdl.Analysis.Entity> entities, string? entry) => _vhdl.PickTop(entities, entry);
+        public ParsedUnit? SpecializeUnit(Interpreter.Vhdl.Analysis.DesignContext load, string source, string unit, IReadOnlyDictionary<string, string> generics, CancellationToken ct = default) =>
             _vhdl.SpecializeUnit(load, source, unit, generics, ct);
         public string? ElaborateSource(IReadOnlyList<string> files, string entry) => _vhdl.ElaborateSource(files, entry);
         public ParsedUnit? Flatten(DesignResult design, string top, CancellationToken ct = default) => _vhdl.Flatten(design, top, ct);

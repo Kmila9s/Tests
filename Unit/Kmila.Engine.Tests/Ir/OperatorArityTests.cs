@@ -1,6 +1,6 @@
-using Interpreter.Models;
-using Interpreter.Services;
 using Xunit;
+using Interpreter.Vhdl.Models;
+using Interpreter.Vhdl.Semantics;
 
 namespace Kmila.Engine.Tests.Ir;
 

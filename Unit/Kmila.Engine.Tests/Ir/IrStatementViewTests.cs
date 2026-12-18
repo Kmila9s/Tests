@@ -1,6 +1,7 @@
 using Interpreter.Ir;
 using Interpreter.Ir.Expressions;
 using Xunit;
+using Interpreter.Ir.Statements;
 
 namespace Kmila.Engine.Tests.Ir;
 

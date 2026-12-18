@@ -1,6 +1,6 @@
 using Interpreter.Ir;
-using Interpreter.Ir.Vhdl;
 using Kmila.Frontend;
+using Interpreter.Vhdl.Lowering;
 
 namespace Kmila.Engine.Tests.Frontend;
 

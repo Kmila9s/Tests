@@ -1,4 +1,5 @@
-using global::Interpreter.Services;
+using global::Interpreter.Engine;
+using global::Interpreter.Vhdl.Semantics;
 
 namespace Interpreter.Tests;
 
