@@ -6,13 +6,13 @@ using Kmila.Frontend;
 namespace Kmila.Shared.Tests;
 
 /// <summary>
-/// v3.3.0 C (S6): the hierarchy of a loaded design (<see cref="DesignHierarchy.Of(DesignResult, FabricProfile?)"/>, the units its
+/// v3.3.0 C (S6): the hierarchy of a loaded design (<see cref="DesignHierarchy.Of(DesignResult, FabricProfile?, CancellationToken)"/>, the units its
 /// load already parsed) is the hierarchy of its files analysed again (<see cref="DesignHierarchy.Load"/>): the same units, each with
 /// the same body, instances and resources, and the same diagnostics. The build then reads the load it made instead of scanning the project twice.
 /// </summary>
 public class HierarchyOfMatchesLoadTests
 {
-    private static readonly string HierarchyDir = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Hierarchy");
+    private static readonly string HierarchyDir = TestDesigns.FixturePath("Hierarchy");
 
     public static TheoryData<string> Targets()
     {
@@ -47,7 +47,7 @@ public class HierarchyOfMatchesLoadTests
         [.. Units(hierarchy), .. hierarchy.Diagnostics.Select(d => "diagnostic " + d.Format("project"))];
 
     private static IEnumerable<string> Units(DesignHierarchy hierarchy) =>
-        hierarchy.DesignUnits.Select(u => u.Design).OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase).Select(u =>
+        hierarchy.DesignUnits.OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase).Select(u =>
         {
             var ir = u.Design;
             string resources = ir.HasBody ? $"self {Usage(hierarchy.SelfOf(ir))} | hier {Usage(hierarchy.HierarchicalOf(ir))}" : "interface";
