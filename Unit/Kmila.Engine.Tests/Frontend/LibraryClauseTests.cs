@@ -43,6 +43,9 @@ public sealed class LibraryClauseTests : IDisposable
         return path;
     }
 
+    /// <summary>The file analysed as the one source of a project, in a load of its own (scanned, then parsed).</summary>
+    private static ParsedUnit AnalyzeAlone(string path) => Frontends.For(HdlLanguages.Vhdl).AnalyzeEach([path]).Single().Unit;
+
     [Fact]
     public async Task M1_preparing_the_libraries_stops_at_the_use_clause_of_an_unknown_ieee_unit()
     {
@@ -62,7 +65,7 @@ public sealed class LibraryClauseTests : IDisposable
     [Fact]
     public void M1_the_analysis_places_an_unknown_ieee_unit_as_a_form_GHDL_rejects()
     {
-        var unit = Frontends.For(HdlLanguages.Vhdl).ParseFile(Write("M1_numerstd.vhd", Numerstd));
+        var unit = AnalyzeAlone(Write("M1_numerstd.vhd", Numerstd));
 
         var found = unit.Diagnostics.Where(d => d.Code == "GHDL-UNKNOWN-UNIT").ToList();
         Assert.True(found.Count == 1 && found[0].Line == 3 && found[0].StartColumn == 10 && found[0].GhdlRejects
@@ -75,7 +78,7 @@ public sealed class LibraryClauseTests : IDisposable
     public void M1_a_unit_GHDLs_ieee_library_has_gives_no_notice()
     {
         // std_logic_misc is in GHDL's ieee library (Synopsys) though Kmila has no copy to compile: analysing it is no error.
-        var unit = Frontends.For(HdlLanguages.Vhdl).ParseFile(Write("misc.vhd", Numerstd.Replace("NUMERSTD", "std_logic_misc", StringComparison.Ordinal)));
+        var unit = AnalyzeAlone(Write("misc.vhd", Numerstd.Replace("NUMERSTD", "std_logic_misc", StringComparison.Ordinal)));
 
         Assert.True(!unit.Diagnostics.Any(d => d.Code == "GHDL-UNKNOWN-UNIT"),
             $"misc.vhd: expected no GHDL-UNKNOWN-UNIT for ieee.std_logic_misc, got " +

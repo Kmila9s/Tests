@@ -38,7 +38,6 @@ public class MixedLanguageTests
         public void ScanSources(DesignLoad load, IEnumerable<string> files, Action<string>? log = null) => _vhdl.ScanSources(load, files, log);
         public ParsedUnit ParseSource(string source, CancellationToken ct = default) => _vhdl.ParseSource(source, ct);
         public ParsedUnit ParseSource(DesignLoad load, string source, CancellationToken ct = default) => _vhdl.ParseSource(load, source, ct);
-        public ParsedUnit ParseFile(string path, CancellationToken ct = default) => _vhdl.ParseFile(path, ct);
         public ParsedUnit ParseFile(DesignLoad load, string path, CancellationToken ct = default) => _vhdl.ParseFile(load, path, ct);
         public DesignUnit? PickTop(IEnumerable<DesignUnit> units, string? entry) => _vhdl.PickTop(units, entry);
         public Interpreter.Vhdl.Analysis.Entity? PickTop(IEnumerable<Interpreter.Vhdl.Analysis.Entity> entities, string? entry) => _vhdl.PickTop(entities, entry);
