@@ -35,13 +35,14 @@ public class MixedLanguageTests
         public string? LibraryUnitText(string source, string name) => _vhdl.LibraryUnitText(source, name);
         public IReadOnlyList<string> DiscoverSources(string root, bool recursive = true) =>
             Directory.EnumerateFiles(root, "*.kvt", recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).ToList();
-        public void ScanSources(Interpreter.Vhdl.Analysis.DesignContext load, IEnumerable<string> files, Action<string>? log = null) => _vhdl.ScanSources(load, files, log);
+        public void ScanSources(DesignLoad load, IEnumerable<string> files, Action<string>? log = null) => _vhdl.ScanSources(load, files, log);
         public ParsedUnit ParseSource(string source, CancellationToken ct = default) => _vhdl.ParseSource(source, ct);
-        public ParsedUnit ParseSource(Interpreter.Vhdl.Analysis.DesignContext load, string source, CancellationToken ct = default) => _vhdl.ParseSource(load, source, ct);
+        public ParsedUnit ParseSource(DesignLoad load, string source, CancellationToken ct = default) => _vhdl.ParseSource(load, source, ct);
         public ParsedUnit ParseFile(string path, CancellationToken ct = default) => _vhdl.ParseFile(path, ct);
-        public ParsedUnit ParseFile(Interpreter.Vhdl.Analysis.DesignContext load, string path, CancellationToken ct = default) => _vhdl.ParseFile(load, path, ct);
+        public ParsedUnit ParseFile(DesignLoad load, string path, CancellationToken ct = default) => _vhdl.ParseFile(load, path, ct);
+        public DesignUnit? PickTop(IEnumerable<DesignUnit> units, string? entry) => _vhdl.PickTop(units, entry);
         public Interpreter.Vhdl.Analysis.Entity? PickTop(IEnumerable<Interpreter.Vhdl.Analysis.Entity> entities, string? entry) => _vhdl.PickTop(entities, entry);
-        public ParsedUnit? SpecializeUnit(Interpreter.Vhdl.Analysis.DesignContext load, string source, string unit, IReadOnlyDictionary<string, string> generics, CancellationToken ct = default) =>
+        public ParsedUnit? SpecializeUnit(DesignLoad load, string source, string unit, IReadOnlyDictionary<string, string> generics, CancellationToken ct = default) =>
             _vhdl.SpecializeUnit(load, source, unit, generics, ct);
         public string? ElaborateSource(IReadOnlyList<string> files, string entry) => _vhdl.ElaborateSource(files, entry);
         public ParsedUnit? Flatten(DesignResult design, string top, CancellationToken ct = default) => _vhdl.Flatten(design, top, ct);
@@ -51,7 +52,7 @@ public class MixedLanguageTests
         public string? ResolveEntityName(IReadOnlyList<string> files, string entry) =>
             files.Any(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), $@"\bentity\s+{entry}\s+is\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
                 ? entry : null;
-        public Task<IReadOnlyList<LibraryCompiler.Repositories.CompiledLibrary>?> PrepareLibrariesAsync(
+        public Task<PreparedLibraries?> PrepareLibrariesAsync(
             LibraryCompiler.Services.LibraryCompiler? compiler, IReadOnlyList<string> sources, CancellationToken ct = default) =>
             _vhdl.PrepareLibrariesAsync(compiler, sources, ct);
         public IReadOnlyList<(string File, ParsedUnit Unit)> AnalyzeEach(IReadOnlyList<string> files, CancellationToken ct = default) =>

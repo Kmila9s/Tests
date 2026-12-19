@@ -41,7 +41,7 @@ public class NoCompileDuringSimulationTests
         var config = StimulusBuilder.BuildConfig(design, portMoments: null, totalNs: totalNs, systemClockMhz: 50);
         long atReady = -1;
         using var runner = new SimulationRunner();
-        var counters = config.Design.Context.Parser.Profile; // the run counts in its design's load (v3.2.7 C1)
+        var counters = config.Design; // the run counts in its design's load (v3.2.7 C1): IrDesign.CompileCount reads it
         runner.OnEngineReady += _ => atReady = counters.CompileCount;
         await runner.RunAsync(config);
         Assert.Null(runner.Error);
