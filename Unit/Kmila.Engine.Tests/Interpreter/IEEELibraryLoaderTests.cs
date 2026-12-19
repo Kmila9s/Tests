@@ -1,4 +1,5 @@
-using Interpreter.Services;
+using Interpreter.Vhdl.Analysis;
+
 
 namespace Interpreter.Tests;
 
@@ -96,7 +97,7 @@ public static class IEEELibraryLoaderTests
         var second = new DesignContext();
         IEEELibraryLoader.Instance.EnsureLoaded(first);
         IEEELibraryLoader.Instance.EnsureLoaded(second);
-        first.Functions.Register(new Models.FunctionDefinition { Name = "user_func_xyz", PackageName = null });
+        first.Functions.Register(new Interpreter.Vhdl.Models.FunctionDefinition { Name = "user_func_xyz", PackageName = null });
         return first.Functions.IsKnown("user_func_xyz")
             && !second.Functions.IsKnown("user_func_xyz")
             && second.Functions.IsKnown("to_integer");

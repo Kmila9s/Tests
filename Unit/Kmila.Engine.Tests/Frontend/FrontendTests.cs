@@ -1,4 +1,3 @@
-using Interpreter.Services;
 using Kmila.Frontend;
 
 namespace Kmila.Engine.Tests.Frontend;
@@ -126,7 +125,7 @@ public sealed class FrontendTests : IDisposable
     {
         Write("and2.vhd", AndGate);
         // Dirty the registries of the calling code the way a previous design would (v3.2.7 C3: the caller's own load).
-        var caller = new Interpreter.Services.DesignContext();
+        var caller = new Interpreter.Vhdl.Analysis.DesignContext();
         caller.Entities.ScanFile(Write("other/leftover.vhd", AndGate.Replace("and2", "leftover")));
         Directory.Delete(Path.Combine(_dir, "other"), recursive: true);
         Assert.NotNull(caller.Entities.GetEntity("leftover"));

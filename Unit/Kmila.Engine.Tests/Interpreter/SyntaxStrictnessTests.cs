@@ -1,5 +1,5 @@
-using Interpreter.Services;
 using Parser.Models;
+using Interpreter.Vhdl.Analysis;
 
 namespace Interpreter.Tests;
 
@@ -874,7 +874,7 @@ public static class SyntaxStrictnessTests
         var design = Synthesize(entityLines, archLines);   // a rejection propagates and fails the case with its message
         // NonConforming: a form GHDL rejects that runs; Broken: text that could not be read (I5).
         var notices = design.Diagnostics.Entries
-            .Where(e => e.Severity is Interpreter.Services.SkipSeverity.NonConforming or Interpreter.Services.SkipSeverity.Broken).ToList();
+            .Where(e => e.Severity is Interpreter.Vhdl.Analysis.SkipSeverity.NonConforming or Interpreter.Vhdl.Analysis.SkipSeverity.Broken).ToList();
         bool ok = notices.Any(n => n.Message.Contains(cause, StringComparison.Ordinal));
         if (!ok) Console.WriteLine($"    expected a GHDL-rejection notice saying \"{cause}\"; got: {(notices.Count == 0 ? "none" : string.Join(" | ", notices.Select(n => n.Message)))}");
         return ok;
@@ -896,9 +896,9 @@ public static class SyntaxStrictnessTests
     }
 
     // Each case is read in a load of its own (v3.2.7 C3), returned with what it logged.
-    private static Interpreter.Services.DesignContext Synthesize(string[] entityLines, string[] archLines)
+    private static Interpreter.Vhdl.Analysis.DesignContext Synthesize(string[] entityLines, string[] archLines)
     {
-        var design = new Interpreter.Services.DesignContext();
+        var design = new Interpreter.Vhdl.Analysis.DesignContext();
         var entity = new Entity(design);
         entity.Syntetize(entityLines);
         var arch = new Architecture(design, entity.Ports, entity.Generics);

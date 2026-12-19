@@ -105,7 +105,7 @@ internal static class EngineHarness
     public static string? RawAt(HeadlessRunResult run, string signal, long ns)
     {
         var v = run.History.GetTrackedSignals().Single(s => s.Name.Equals(signal, StringComparison.OrdinalIgnoreCase));
-        var settled = Interpreter.Models.SimTime.Settled(WaveformData.FsAt(ns));
+        var settled = Interpreter.Engine.Models.SimTime.Settled(WaveformData.FsAt(ns));
         return run.History.GetValueAtTime(v, settled)?.ToString()?.ToUpperInvariant();
     }
 

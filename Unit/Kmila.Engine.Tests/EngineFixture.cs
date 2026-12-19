@@ -16,15 +16,15 @@ public static class EngineFixture
     /// explicitly): outside any run — every object holds its own value — with the registries of
     /// <paramref name="design"/>, the load the objects were read in.
     /// </summary>
-    internal static global::Interpreter.Ir.Values.EvalContext Evaluation(global::Interpreter.Services.DesignContext design) =>
+    internal static global::Interpreter.Ir.Values.EvalContext Evaluation(Interpreter.Vhdl.Analysis.DesignContext design) =>
         global::Interpreter.Ir.Values.EvalContext.Elaboration(design);
 
-    /// <summary><see cref="Evaluation(global::Interpreter.Services.DesignContext)"/> for objects that read no registry (a new, empty load).</summary>
-    internal static global::Interpreter.Ir.Values.EvalContext Evaluation() => Evaluation(new global::Interpreter.Services.DesignContext());
+    /// <summary><see cref="Evaluation(Interpreter.Vhdl.Analysis.DesignContext)"/> for objects that read no registry (a new, empty load).</summary>
+    internal static global::Interpreter.Ir.Values.EvalContext Evaluation() => Evaluation(new Interpreter.Vhdl.Analysis.DesignContext());
 
     /// <summary>The analysis of objects built by hand (v3.2.7 C3): <paramref name="objects"/> visible, in a new, empty load.</summary>
-    internal static global::Interpreter.Services.AnalysisScope Scope(params global::Parser.Models.Variable[] objects) =>
-        new(new global::Interpreter.Services.DesignContext(), objects);
+    internal static Interpreter.Vhdl.Analysis.AnalysisScope Scope(params global::Parser.Models.Variable[] objects) =>
+        new(new Interpreter.Vhdl.Analysis.DesignContext(), objects);
 
     /// <summary>
     /// Analyses one HDL file the way <c>kmila check</c> does and returns the

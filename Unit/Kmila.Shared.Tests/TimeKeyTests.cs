@@ -1,8 +1,9 @@
 using Interpreter.Ir;
-using Interpreter.Models;
-using Interpreter.Services;
 using Kmila.Shared.Models;
 using Parser.Models;
+using Interpreter.Engine;
+using Interpreter.Engine.Models;
+using Interpreter.Vhdl.Models;
 using static Parser.Models.Constants;
 
 namespace Kmila.Shared.Tests;

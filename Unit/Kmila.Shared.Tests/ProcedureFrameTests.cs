@@ -1,8 +1,9 @@
-using Interpreter.Models;
-using Interpreter.Repositories;
-using Interpreter.Services;
 using Parser.Models;
 using Parser.Repositories;
+using Interpreter.Vhdl.Analysis;
+using Interpreter.Vhdl.Models;
+using Interpreter.Vhdl.Readers;
+using Interpreter.Vhdl.Semantics;
 using static Parser.Models.Constants;
 
 namespace Kmila.Shared.Tests;
