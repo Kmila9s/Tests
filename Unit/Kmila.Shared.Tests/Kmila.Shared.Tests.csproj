@@ -34,6 +34,8 @@
   <ItemGroup>
     <ProjectReference Include="../../../App/Kmila/Kmila.Shared/Kmila.Shared.csproj" />
     <ProjectReference Include="../../../App/Kmila/Kmila.TestKit/Kmila.TestKit.csproj" />
+    <!-- UI2-F2: the MCP server for agents (kmila-mcp); its tools are called directly and over stdio. -->
+    <ProjectReference Include="../../../App/Kmila/Kmila.Mcp/Kmila.Mcp.csproj" />
   </ItemGroup>
 
   <!-- Round-trip fidelity fixtures (2026-07-06) — .vhd files loaded at test
