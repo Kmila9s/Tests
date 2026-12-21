@@ -195,7 +195,7 @@ public class IrExprTreeTests
         engine.Initialize(ir);
         await engine.RunTimeStepAsync();
         var expressions = ir.Processes.SelectMany(p => IrWalk.Descendants(p.Body)).OfType<IrAssign>()
-            .Select(a => a.Assignment).OfType<Interpreter.Vhdl.Semantics.Operation>().Select(o => o.Expr).ToList();
+            .Select(Interpreter.Vhdl.Lowering.VhdlAssignments.Of).OfType<Interpreter.Vhdl.Semantics.Operation>().Select(o => o.Expr).ToList();
         int built = expressions.Count(e => e.HasRoot);
         Assert.True(expressions.Count > 10 && built == 0,
             $"{built} of {expressions.Count} expression trees were built by a simulation step (none may be)");
