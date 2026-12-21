@@ -31,6 +31,7 @@ public class MixedLanguageTests
             try { return _vhdl.LoadDesign(request with { Root = dir, Files = copies }, ct); }
             finally { Directory.Delete(dir, recursive: true); }
         }
+        public bool DeclaresTop(string source, string name) => _vhdl.DeclaresTop(source, name);
         public IReadOnlyList<string> DeclaredLibraryUnits(string source) => _vhdl.DeclaredLibraryUnits(source);
         public string? LibraryUnitText(string source, string name) => _vhdl.LibraryUnitText(source, name);
         public IReadOnlyList<string> DiscoverSources(string root, bool recursive = true) =>
@@ -47,13 +48,6 @@ public class MixedLanguageTests
         public ParsedUnit? Flatten(DesignResult design, string top, CancellationToken ct = default) => _vhdl.Flatten(design, top, ct);
         public Interpreter.Ir.IrValue ParseValue(Interpreter.Ir.IrSignal signal, Interpreter.Ir.IrPath? part, string text) => _vhdl.ParseValue(signal, part, text);
         public Interpreter.Ir.IrPortRef? ResolvePort(Interpreter.Ir.IrDesign design, string path) => _vhdl.ResolvePort(design, path);
-        // The VHDL front-end's library scan reads .vhd/.vhdl files only: this language names its own units.
-        public string? ResolveEntityName(IReadOnlyList<string> files, string entry) =>
-            files.Any(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), $@"\bentity\s+{entry}\s+is\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-                ? entry : null;
-        public Task<PreparedLibraries?> PrepareLibrariesAsync(
-            LibraryCompiler.Services.LibraryCompiler? compiler, IReadOnlyList<string> sources, CancellationToken ct = default) =>
-            _vhdl.PrepareLibrariesAsync(compiler, sources, ct);
         public IReadOnlyList<(string File, ParsedUnit Unit)> AnalyzeEach(IReadOnlyList<string> files, CancellationToken ct = default) =>
             _vhdl.AnalyzeEach(files, ct);
     }
@@ -107,6 +101,54 @@ public class MixedLanguageTests
                     $"loading \"{entry}\" must give its own design ({ports} ports) from its language's front-end; " +
                     $"error: {design.Error?.Message ?? "none"}, design: {design.Ir?.Name ?? "none"} with {design.Ir?.Ports.Count} ports");
             }
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    private const string GenericPackage = """
+        package gp is
+          generic (N : natural);
+          constant W : natural := N;
+        end package;
+        """;
+
+    private const string TopOfGenericInstance = """
+        package p8 is new work.gp generic map (N => 8);
+
+        library ieee;
+        use ieee.std_logic_1164.all;
+        use work.p8.all;
+        entity top is
+          port (a : in std_logic_vector(W - 1 downto 0); y : out std_logic_vector(W - 1 downto 0));
+        end entity;
+        architecture rtl of top is
+        begin
+          y <= not a;
+        end architecture;
+        """;
+
+    [Fact]
+    public void A_mixed_design_whose_top_instantiates_a_generic_package_of_another_file_loads_once()
+    {
+        // v3.3.1 A4 (S5): the owner of the top is found from the text (DeclaresTop), so the design is scanned once, by its
+        // owner's load. Before, a throw-away load analysed top.vhdl without the generic packages collected and
+        // the instance of work.gp escaped as a ParserException.
+        var registry = HdlRegistry.Default.With(TestLanguage, new TestFrontend());
+        var dir = Directory.CreateTempSubdirectory("kmila-mixed-gp-").FullName;
+        try
+        {
+            string gp = Path.Combine(dir, "gp.vhdl"), top = Path.Combine(dir, "top.vhdl"), other = Path.Combine(dir, "other.kvt");
+            File.WriteAllText(gp, GenericPackage);
+            File.WriteAllText(top, TopOfGenericInstance);
+            File.WriteAllText(other, Other);
+            IReadOnlyList<string> files = [top, gp, other]; // the instance before its generic package: the scan must collect first
+
+            var design = registry.ForSources(files).LoadDesign(new DesignRequest { Root = dir, Files = files, Entry = "top" });
+            Assert.True(design.Error is null && design.Ir is { } ir && ir.Name.Equals("top", StringComparison.OrdinalIgnoreCase)
+                        && ir.Ports.Count == 2 && ir.Ports.All(p => p.Width == 8),
+                $"loading \"top\" (ports of width W = 8 from work.p8, an instance of the generic package of gp.vhdl) must give " +
+                $"its design; error: {design.Error?.GetType().Name}: {design.Error?.Message ?? "none"}, design: {design.Ir?.Name ?? "none"} " +
+                $"with ports {string.Join(", ", design.Ir?.Ports.Select(p => $"{p.Name}[{p.Width}]") ?? [])}");
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
