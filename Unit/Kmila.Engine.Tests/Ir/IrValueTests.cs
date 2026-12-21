@@ -120,8 +120,9 @@ public class IrValueTests
                 for (int n = 0; n < 30; n++)
                 {
                     string text = RandomBits(width, n % 3 == 0 ? "01LH" : n % 3 == 1 ? "01" : "01XU");
-                    bool okText = LogicVector.TryToInteger(text, signedness, out var fromText);
-                    bool okPacked = LogicVector.Parse(text).TryToInteger(signedness, out var fromPacked);
+                    bool signed = signedness == Signedness.Signed;
+                    bool okText = LogicVector.TryToInteger(text, signed, out var fromText);
+                    bool okPacked = LogicVector.Parse(text).TryToInteger(signed, out var fromPacked);
                     Assert.True(okText == okPacked && (!okText || fromText == fromPacked),
                         $"'{text}' {signedness}: text gives ({okText}, {fromText}), packed gives ({okPacked}, {fromPacked})");
                 }

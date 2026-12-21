@@ -70,7 +70,7 @@ public class SignalAttributeTests
                 rig._signals[v] = ir;
             }
             var store = SignalStore.Start(new DesignCells(cells, cells.Keys), []);
-            rig._h.Attach(store);
+            rig._h.Attach(store, Interpreter.Vhdl.Semantics.Std1164.Instance);
             rig.Ctx = new Interpreter.Ir.Values.EvalContext(new DesignContext(), rig._run, store, strict: false);
             return (new Attributes(rig._h, rig.Ctx), rig);
         }

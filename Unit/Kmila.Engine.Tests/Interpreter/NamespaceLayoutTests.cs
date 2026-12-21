@@ -28,7 +28,6 @@ public class NamespaceLayoutTests
         "CallFrame → Activation",
         "Executor → Activation",
         "InitialValueSeeder → Variable",
-        "LogicVector → Signedness",
         "ProcessDrivers → AssignmentTarget",
         "ProcessDrivers → FunctionDefinition",
         "ProcessDrivers → Variable",
