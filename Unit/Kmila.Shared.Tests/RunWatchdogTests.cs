@@ -160,7 +160,7 @@ public class RunWatchdogTests
 
         // A 1-byte heap budget is always exceeded → the first poll stops the run.
         var wd = new RunWatchdog(maxManagedHeapBytes: 1) { PollInterval = TimeSpan.FromMilliseconds(50) };
-        using var builder = new ProgramBuilder(libraryCompiler: null, traceStorage: null, watchdog: wd);
+        using var builder = new ProgramBuilder(libraries: null, traceStorage: null, watchdog: wd);
         RunStopReason? raised = null;
         bool? ended = null;
         long partialSamples = 0;

@@ -50,7 +50,7 @@ public sealed class LibraryClauseTests : IDisposable
         var compiler = new LibraryCompiler.Services.LibraryCompiler(
             new LibraryCompilerOptions(OpenLibrarySource: (_, _) => Task.FromResult<Stream?>(null)));
 
-        var ex = await Assert.ThrowsAsync<ParserException>(() => Frontends.For(HdlLanguages.Vhdl).PrepareLibrariesAsync(compiler, [path]));
+        var ex = await Assert.ThrowsAsync<ParserException>(() => new VhdlLibraryService(compiler).PrepareAsync([path]));
 
         Assert.True(ex.File == path && ex.Line == 3 && ex.Column == 10,
             $"M1_numerstd.vhd: expected the error at {path}:3:10 (GHDL 6.0.0), got {ex.File}:{ex.Line}:{ex.Column} «{ex.Message}»");

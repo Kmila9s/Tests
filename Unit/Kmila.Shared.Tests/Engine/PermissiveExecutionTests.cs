@@ -255,4 +255,66 @@ public class PermissiveExecutionTests
         Assert.True(vcd.Contains("b101 ", StringComparison.Ordinal) && vcd.Contains("b1000 ", StringComparison.Ordinal),
             $"a must read K = 5 and b must read inc(3) = 8, as in the package that declares them; the VCD is:\n{vcd}");
     }
+
+    // v3.3.1 H (C8): a package's scalar subtype used without a use clause. The repro verbatim
+    // (repros_gaps_2026-11-16/v327/c8_no_visible/novis.vhdl); GHDL 6.0.0: «no declaration for "small"» (28:18), "k" (31:10), "inc" (32:10).
+    private const string NotVisibleSubtype = """
+        -- C8: names of a package used without a use clause (GHDL: no declaration for ...).
+        library ieee;
+        use ieee.std_logic_1164.all;
+
+        package nv_pkg is
+          constant K : integer := 5;
+          subtype small is integer range 0 to 15;
+          function inc (x : integer) return integer;
+        end package;
+
+        package body nv_pkg is
+          function inc (x : integer) return integer is
+          begin
+            return x + K;
+          end function;
+        end package body;
+
+        library ieee;
+        use ieee.std_logic_1164.all;
+
+        entity novis is
+        end entity;
+
+        architecture sim of novis is
+          signal a, b : integer := 0;
+        begin
+          process
+            variable v : small := 0;
+          begin
+            wait for 1 ns;
+            a <= K;
+            b <= inc(3);
+            v := 2;
+            wait;
+          end process;
+        end architecture;
+        """;
+
+    [Fact]
+    public async Task A_package_scalar_subtype_no_use_clause_makes_visible_is_reported_like_GHDL_and_runs()
+    {
+        var design = TestDesigns.Load(NotVisibleSubtype, "novis");
+        Assert.True(design.Error is null, $"the design must load (rule 26), it failed: {design.Error}");
+        var shown = string.Join("\n", design.Unit!.Diagnostics.Select(d => d.Format("novis.vhdl")));
+        var lines = design.Unit.Diagnostics.Where(d => d.Code == "GHDL-NOT-VISIBLE").Select(d => d.Line).Order().ToList();
+        Assert.True(lines.SequenceEqual([28, 31, 32]),
+            $"expected GHDL-NOT-VISIBLE at lines 28 (small), 31 (K) and 32 (inc), as GHDL 6.0.0; got [{string.Join(", ", lines)}]; the unit has:\n{shown}");
+        var small = design.Unit.Diagnostics.Single(d => d.Code == "GHDL-NOT-VISIBLE" && d.Line == 28);
+        Assert.True(small.GhdlRejects && small.Message.Contains("no declaration for \"small\"", StringComparison.Ordinal)
+                    && small.Message.Contains("use work.nv_pkg.all;", StringComparison.Ordinal)
+                    && small.AsValidated().Severity == DiagnosticSeverity.Error,
+            $"the notice for \"small\" must quote GHDL, give the fix and be an error for the strict validator: {small.Message} ({small.AsValidated().Severity})");
+        var top = TestDesigns.LoadTop(NotVisibleSubtype, "novis");
+        var config = StimulusBuilder.BuildConfig(top, [], totalNs: 5, systemClockMhz: 50);
+        using var runner = new SimulationRunner();
+        await runner.RunAsync(config);
+        Assert.True(runner.Error is null, $"the run must not fail (rule 26), it failed: {runner.Error}");
+    }
 }

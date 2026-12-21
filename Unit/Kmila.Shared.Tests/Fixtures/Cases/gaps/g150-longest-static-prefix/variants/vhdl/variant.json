@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "g150_prefix.vhdl"
+  ],
+  "top": "g150_prefix",
+  "entity": "g150_prefix"
+}
