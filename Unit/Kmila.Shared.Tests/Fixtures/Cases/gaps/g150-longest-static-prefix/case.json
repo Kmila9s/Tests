@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-g150-longest-static-prefix",
+  "title": "A dynamic index drives only the longest static prefix",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v331",
+  "license": "project",
+  "fetchedAt": "2026-12-20",
+  "problemDescription": "One process writes r.data(i) with a dynamic index and another writes r.valid: the first one's driver covers only r.data, its longest static prefix (LRM 14.7.2), so r.valid reads '1' (it used to resolve with the whole-record driver to 'X'). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
