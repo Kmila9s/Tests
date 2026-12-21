@@ -4,7 +4,7 @@ import { test, expect, wait } from '../../../fixtures/func';
 import { readState, dataRoot } from '../../../fixtures/funcServer';
 import { ConfirmDialog } from '../../../pageobjects/ConfirmDialog';
 import { RunBar } from '../../../pageobjects/RunBar';
-import { HALF_ADDER, mod, newEditor, designReady, simulate, pickFpga, EditorCtx } from '../../../helpers/funcEditor';
+import { HALF_ADDER, COUNTER, mod, newEditor, designReady, simulate, pickFpga, EditorCtx } from '../../../helpers/funcEditor';
 
 /**
  * UI2-C3 · the editor: files and folders the existing 03-editor/files spec does not reach (move to a
@@ -182,5 +182,62 @@ test.describe('Simple', () => {
     await ctx.monaco.waitForReady();
     await expect.poll(() => ctx.monaco.getValue(), { message: 'after a reload the editor shows the saved code', timeout: wait(15_000) })
       .toBe(HALF_ADDER);
+  });
+});
+
+// UI2-E2: the Blocks view turned any open file into VHDL (a .kviz canvas, a text file), and opening another
+// file while it showed wrote the blocks of the first one into it.
+test.describe('Blocks only for HDL files', () => {
+  test('a file that is not HDL turns the editor back to Code, offers no Blocks and stays as it was', async ({ page }) => {
+    const ctx = await designReady(page, 'e2-txt');
+    const notes = await ctx.editor.files.createFile('notes', 'txt');
+    await ctx.editor.files.openFile(notes);
+    await ctx.monaco.waitForReady();
+    const text = 'not VHDL: notes about the half adder\n';
+    await ctx.monaco.setValue(text);
+    await ctx.monaco.saveWithShortcut();
+    await expect(page.getByTestId('editor-save'), `«${notes}» should be saved`).toBeHidden({ timeout: wait(5_000) });
+
+    await ctx.editor.files.openFile(ctx.file);
+    await page.getByTestId('view-blocks').click();
+    await expect(page.getByTestId('view-blocks'), 'a VHDL file opens in Blocks').toHaveAttribute('aria-selected', 'true');
+    await ctx.editor.files.openFile(notes);
+    await expect(page.getByTestId('view-code'), `opening «${notes}» should turn the editor back to Code`).toHaveAttribute('aria-selected', 'true', { timeout: wait(10_000) });
+    const blocks = page.getByTestId('view-blocks');
+    await expect(blocks, `Blocks is shown but not offered for «${notes}»`).toHaveAttribute('aria-disabled', 'true');
+    await expect(blocks, 'and says why').toHaveAttribute('title', /VHDL/);
+    await blocks.click({ force: true });
+    await expect(page.getByTestId('view-code'), 'a click on the disabled Blocks changes nothing').toHaveAttribute('aria-selected', 'true');
+
+    await expect.poll(() => ctx.monaco.getValue(), { message: `«${notes}» should keep its text in the editor` }).toBe(text);
+    await expect(page.locator('.editor-tab.is-active'), `«${notes}» should have no unsaved changes`).not.toHaveClass(/is-dirty/);
+    const root = path.join(dataRoot(readState().home), 'Projects');
+    const folder = fs.readdirSync(root).find((d) => d.startsWith(ctx.name.replace(/-/g, '_')));
+    expect(folder, `a folder of «${ctx.name}» under ${root}: ${fs.readdirSync(root).join(', ')}`).toBeDefined();
+    expect(fs.readFileSync(path.join(root, folder!, notes), 'utf8'), `«${notes}» on disk should be what was saved, not HDL`).toBe(text);
+  });
+
+  test('opening another VHDL file in Blocks shows its own blocks and writes nothing into it', async ({ page }) => {
+    const ctx = await designReady(page, 'e2-two');
+    const cnt = await ctx.editor.files.createFile('cnt', 'vhdl');
+    await ctx.editor.files.openFile(cnt);
+    await ctx.monaco.waitForReady();
+    await ctx.monaco.setValue(COUNTER);
+    await ctx.monaco.saveWithShortcut();
+    await expect(page.getByTestId('editor-save'), `«${cnt}» should be saved`).toBeHidden({ timeout: wait(5_000) });
+
+    await ctx.editor.files.openFile(ctx.file);
+    await page.getByTestId('view-blocks').click();
+    await expect(page.getByTestId('view-blocks')).toHaveAttribute('aria-selected', 'true');
+    // A click on its row: the page object's openFile waits for Monaco, hidden while Blocks shows.
+    await ctx.editor.files.fileRowByName(cnt).locator('.file-row__name').click();
+    await expect(page.locator('.editor-tab.is-active'), `«${cnt}» should become the active tab`).toContainText(cnt);
+    await expect(page.getByTestId('view-blocks'), `«${cnt}» is VHDL: Blocks stays`).toHaveAttribute('aria-selected', 'true');
+    await page.getByTestId('view-code').click();
+    await expect.poll(() => ctx.monaco.getValue(), { message: `back in Code, «${cnt}» should still be the counter, not the half adder` })
+      .toMatch(/entity\s+cnt\b/i);
+    expect(await ctx.monaco.getValue(), `«${cnt}» should not hold the half adder`).not.toMatch(/entity\s+half_adder\b/i);
+    await ctx.editor.files.openFile(ctx.file);
+    await expect.poll(() => ctx.monaco.getValue(), { message: `«${ctx.file}» should still be the half adder` }).toMatch(/entity\s+half_adder\b/i);
   });
 });

@@ -1,4 +1,5 @@
 import { test, expect, unique, wait } from '../../../fixtures/func';
+import { designReady, simulate } from '../../../helpers/funcEditor';
 import { HomePage } from '../../../pageobjects/HomePage';
 import { ProjectsPage } from '../../../pageobjects/ProjectsPage';
 
@@ -132,5 +133,43 @@ test.describe('Advanced', () => {
     await page.keyboard.press('Enter');
     await expect(page, 'Enter should open the selected project').toHaveURL(/\/editor\/.+/);
     await expect(page.getByTestId('editor-topbar')).toContainText(firstName);
+  });
+});
+
+// UI2-E4: Inicio drew the whole last run in its miniature; a long run's changes ran together into solid bands.
+test.describe('the last run in miniature', () => {
+  test.use({ mode: 'simple' });
+
+  const FAST = `library ieee;
+use ieee.std_logic_1164.all;
+entity e4_fast is
+  port (q : out std_logic);
+end entity;
+architecture sim of e4_fast is
+  signal clk : std_logic := '0';
+begin
+  clk <= not clk after 5 ns;
+  q <= clk;
+end architecture;
+`;
+
+  test('a long run shows its last stretch, and says which', async ({ page }) => {
+    const ctx = await designReady(page, 'e4-long', 'fast', FAST);
+    await page.getByTestId('editor-sim-chip').click();
+    await page.getByTestId('sim-settings-time').fill('10');
+    await page.getByTestId('sim-settings-time').press('Tab');
+    await page.getByTestId('sim-settings-scale').selectOption('US');
+    await page.keyboard.press('Escape');
+    await simulate(page, ctx, 'q');
+
+    const home = new HomePage(page);
+    await home.goto();
+    await expect(page.getByTestId('home-wave'), 'Inicio should show the last run in miniature').toBeVisible({ timeout: wait(15_000) });
+    // 10 µs of a 10 ns clock is 2000 changes: the miniature shows the last ones and names the stretch.
+    await expect(page.getByTestId('home-wave-window'), 'a long run should show its last stretch and say which («Last … of …»)')
+      .toHaveText(/\S+.*\S+/);
+    const longest = await page.locator('[data-testid="home-wave"] svg').evaluateAll((svgs) =>
+      Math.max(...svgs.map((s) => s.innerHTML.length)));
+    expect(longest, `a row of the miniature should stay small (decimated to its 400 px); the longest SVG has ${longest} characters`).toBeLessThan(40_000);
   });
 });

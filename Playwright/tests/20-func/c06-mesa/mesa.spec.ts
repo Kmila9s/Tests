@@ -190,3 +190,45 @@ test('a broken saved arrangement is reported with its reason and the factory one
   expect(await zoneSizes(page), 'the factory arrangement is on show').toEqual({ Left: 16, Right: 20, Bottom: 32 });
   await page.evaluate(() => localStorage.removeItem('kmila-workbench'));
 });
+
+// UI2-E3: the columns started at their floor (UI1's widths), so a drag that narrowed one snapped back on release;
+// no test dragged a zone divider with the mouse (13-ui2 used the keyboard and read aria-valuenow, not the screen).
+test('dragging a zone divider with the mouse narrows the files and lowers the timeline on screen', async ({ page }) => {
+  await newEditor(page, 'e3-drag');
+  const left = zoneDivider(page, 'Left');
+  const before = (await left.boundingBox())!;
+  await pointerDrag(page, left, { x: before.x - 70, y: before.y + before.height / 2 });
+  await expect.poll(async () => {
+    const b = (await left.boundingBox())!;
+    return b.x < before.x - 35 ? 'narrower' : `the divider is at x=${Math.round(b.x)} (was ${Math.round(before.x)})`;
+  }, { message: 'dragging the Files divider 70 px to the left should narrow the files column on screen' }).toBe('narrower');
+
+  const bottom = zoneDivider(page, 'Bottom');
+  const low = (await bottom.boundingBox())!;
+  await pointerDrag(page, bottom, { x: low.x + low.width / 2, y: low.y + 60 });
+  await expect.poll(async () => {
+    const b = (await bottom.boundingBox())!;
+    return b.y > low.y + 30 ? 'lower' : `the divider is at y=${Math.round(b.y)} (was ${Math.round(low.y)})`;
+  }, { message: 'dragging the timeline divider 60 px down should make the timeline smaller on screen' }).toBe('lower');
+
+  for (const zone of ['Left', 'Right', 'Bottom'] as const) {
+    const d = zoneDivider(page, zone);
+    const [min, max] = [Number(await d.getAttribute('aria-valuemin')), Number(await d.getAttribute('aria-valuemax'))];
+    expect(min > 0 && max < 100 && min < max, `the ${zone} divider should say its real limits, not 0–100 (got ${min}–${max})`).toBe(true);
+  }
+});
+
+test.describe('Simple', () => {
+  test.use({ mode: 'simple' });
+
+  test('Simple keeps its layout and says that arranging is in Advanced, with a button that switches', async ({ page }) => {
+    await newEditor(page, 'e3-hint');
+    const hint = page.getByTestId('hint-editor-arrange-advanced');
+    await expect(hint, 'the files column should say that arranging the editor is in Advanced').toBeVisible({ timeout: wait(10_000) });
+    await expect(page.locator('.wb-div'), 'Simple has no dividers').toHaveCount(0);
+    await page.getByTestId('editor-arrange-advanced').click();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('kmila-ui-mode')), { message: 'the hint\'s button should switch to Advanced' }).toBe('advanced');
+    // A divider is 0 px wide (its grab strip is a ::before), so it is looked for, not «visible».
+    await expect(zoneDivider(page, 'Left'), 'in Advanced, at 1440 px, the zones have their dividers').toHaveCount(1, { timeout: wait(10_000) });
+  });
+});

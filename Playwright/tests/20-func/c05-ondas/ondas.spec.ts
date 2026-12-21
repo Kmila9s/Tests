@@ -364,3 +364,35 @@ test('«Aplanado» reads a package of the project from another file (its width, 
   await expect(svg, 'q is WIDTH = 4 bits from my_pkg (pkg.vhdl), read in the design\'s load').toContainText('q[3:0]');
   await expect(svg, 'not the 8 bits of a WIDTH that was not found').not.toContainText('q[7:0]');
 });
+
+// UI2-E1: Simple shows the ports only, and a testbench has none: its run showed no rows at all, only the ruler.
+test.describe('Simple', () => {
+  test.use({ mode: 'simple' });
+
+  const TB = `library ieee;
+use ieee.std_logic_1164.all;
+entity e1_tb is
+end entity;
+architecture sim of e1_tb is
+  signal clk : std_logic := '0';
+  signal q   : std_logic := '0';
+begin
+  clk <= not clk after 5 ns;
+  q <= '1' after 23 ns;
+end architecture;
+`;
+
+  test('a testbench run (no ports) shows all its signals, and the toolbar says why', async ({ page }) => {
+    const ctx = await designReady(page, 'e1-tb', 'tb', TB);
+    await simulate(page, ctx, 'q');
+    await expect(row(page, 'clk'), 'the testbench\'s clock should have a row in Simple').toBeVisible();
+    await expect(page.getByTestId('wave-simple-all'), 'the toolbar should say that a run without ports shows all its signals').toBeVisible();
+  });
+
+  test('a design with ports still shows only its ports in Simple', async ({ page }) => {
+    const ctx = await designReady(page, 'e1-ports', 'cnt', COUNTER);
+    await simulate(page, ctx, 'q');
+    await expect(page.getByTestId('wave-simple-all'), 'a run with ports has no «all signals» note').toHaveCount(0);
+    await expect(row(page, 'r'), 'the internal counter r is not a port: no row in Simple').toHaveCount(0);
+  });
+});

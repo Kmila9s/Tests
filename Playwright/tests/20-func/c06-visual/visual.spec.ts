@@ -230,3 +230,33 @@ test.describe('Simple', () => {
     await expect(page.getByTestId('visual-transport'), 'the Simulate button stops the board').toBeHidden({ timeout: wait(10_000) });
   });
 });
+
+// UI2-E5: «Libre» said nothing of what it does (it is the fastest, 0 ms per tick) and no item led to the ms field.
+test('«Personalizada…» opens the ms per tick field; a delay of no preset checks it; a value out of range says why', async ({ page }) => {
+  await lampOnVisualPage(page, 'e5-speed');
+  await page.getByTestId('visual-more-toggle').click();
+  // The suite's instance speaks English: «Free» became «Max» (es «Máxima»).
+  await expect(page.getByTestId('visual-speed-free'), 'the fastest speed is named «Max», not «Free»').toContainText('Max');
+  await expect(page.getByTestId('visual-speed-custom'), 'with a preset speed, «Personalizada…» is not checked').toHaveAttribute('aria-checked', 'false');
+  await page.getByTestId('visual-speed-custom').click();
+  const ms = page.getByTestId('visual-speed-ms');
+  await expect(ms, '«Personalizada…» should open the drawer with the ms per tick field focused').toBeFocused({ timeout: wait(5_000) });
+
+  await ms.fill('50');
+  await ms.press('Tab');
+  await expect(page.getByTestId('visual-speed-ms-error'), 'a delay in range has no complaint').toHaveCount(0);
+  await closeRunOptions(page);
+  await page.getByTestId('visual-more-toggle').click();
+  await expect(page.getByTestId('visual-speed-custom'), '50 ms is no preset: «Personalizada…» is checked').toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('visual-speed-custom'), 'and shows the delay').toContainText('50');
+  await page.keyboard.press('Escape');
+
+  await openRunOptions(page);
+  await ms.fill('5000');
+  await ms.press('Tab');
+  const error = page.getByTestId('visual-speed-ms-error');
+  await expect(error, 'a delay out of range should say what is allowed and that the speed stays').toBeVisible();
+  await expect(error).toContainText('5000');
+  await expect(error).toContainText('1000');
+  await closeRunOptions(page);
+});
