@@ -106,12 +106,13 @@ func-suite:
         - npm ci --no-audit --no-fund
         - zsh run-func.sh
     after_script:
-        # Videos are too large for the instance's artifact limit (413); traces and screenshots stay.
-        - find Playwright/test-results/func Playwright/playwright-report/func -name '*.webm' -delete 2>/dev/null || true
+        # The job's memory (cgroup v2, enabled on homelab-ai 2026-12-21): peak and OOM kills, to tell a crash of
+        # Chromium or the server caused by the 5 GB cap from one that is not.
+        - 'echo "[func] memory.peak: $(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo n/a)"; cat /sys/fs/cgroup/memory.events 2>/dev/null || echo "[func] memory.events: n/a"'
     artifacts:
         when: always
         expire_in: 2 weeks
         paths:
+            # The HTML report already holds each failure's trace and screenshot; test-results/ would upload them twice.
             - Playwright/playwright-report/func/
-            - Playwright/test-results/func/
             - .tmp/kmila-pw-func-*/kmila-web.log

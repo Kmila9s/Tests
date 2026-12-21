@@ -25,7 +25,13 @@ export default defineConfig({
   timeout: wait(120_000),
   expect: { ...base.expect, timeout: wait(base.expect?.timeout ?? 5_000) },
   reporter: [['list'], ['html', { open: 'never', outputFolder: process.env.KMILA_FUNC_REPORT ?? 'playwright-report/func' }]],
-  use: { ...base.use, baseURL: FUNC_URL },
+  // In the CI (homelab) a failure keeps its trace without screenshots and no video: the report of a run with a few
+  // failures went over the instance's artifact limit (413, job 4159, 2026-12-19). On the Mac, as base.
+  use: {
+    ...base.use,
+    baseURL: FUNC_URL,
+    ...(process.env.CI ? { video: 'off' as const, trace: { mode: 'retain-on-failure' as const, screenshots: false } } : {}),
+  },
   projects: [
     {
       name: 'func-escritorio',
