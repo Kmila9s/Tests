@@ -38,7 +38,7 @@ public static class EngineFixture
             cells[ir] = v;
             bySignal[v] = ir;
         }
-        var store = global::Interpreter.Ir.SignalStore.Start(new global::Interpreter.Ir.DesignCells(cells, cells.Keys), cells.Keys);
+        var store = global::Interpreter.Ir.SignalStore.Start(new Interpreter.Vhdl.Lowering.DesignCells(cells, cells.Keys), cells.Keys);
         scheduler.Attach(store, global::Interpreter.Vhdl.Semantics.Std1164.Instance);
         var ctx = new global::Interpreter.Ir.Values.EvalContext(design, new global::Interpreter.Engine.SimulationContext(), store, strict: false);
         return (ctx, store, bySignal);

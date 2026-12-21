@@ -17,23 +17,18 @@ public class IrNeutralityTests
     /// <summary>"Owner → front-end type" pairs left (owner: the top-level IR or engine type, front-end type: the top-level one it names).</summary>
     private static readonly SortedSet<string> Allowed = new(StringComparer.Ordinal)
     {
+        // The platform's error contract (a position, a relocatable failure, the parse error): it lives in Parser, the lowest
+        // assembly, which cannot see the engine; every error of Kmila shares it. It moves to the language-neutral core
+        // assembly of v3.3.3 (the SystemVerilog front-end's project).
         "Interpreter.Engine.Execution.Executor → Parser.Models.ParserException",
         "Interpreter.Engine.Models.InternalRunException → Parser.Models.IRelocatable`1",
         "Interpreter.Engine.Models.InternalRunException → Parser.Models.ISourcePosition",
         "Interpreter.Engine.Models.RunMessage → Parser.Models.ParserException",
         "Interpreter.Engine.Models.SimulationRuntimeException → Parser.Models.IRelocatable`1",
         "Interpreter.Engine.Models.SimulationRuntimeException → Parser.Models.ISourcePosition",
-        "Interpreter.Ir.DesignCells → Parser.Models.Variable",
-        "Interpreter.Ir.IrScope → Parser.Models.Variable",
+        // IrSignal.Layout: kept for the UI (PortsPanel, the waveform's record columns) until it reads DeclaredType.RecordLeaves
+        // (queue P17/P19); nothing in the IR or the engine reads it.
         "Interpreter.Ir.IrSignal → Parser.Models.RecordLayout",
-        "Interpreter.Ir.IrValues → Interpreter.Vhdl.Lowering.VhdlTypes",
-        "Interpreter.Ir.IrValues → Parser.Models.Variable",
-        "Interpreter.Ir.SignalStore → Interpreter.Vhdl.Lowering.VhdlTypes",
-        "Interpreter.Ir.SignalStore → Interpreter.Vhdl.Semantics.OperandForm",
-        "Interpreter.Ir.SignalStore → Interpreter.Vhdl.Semantics.Operator",
-        "Interpreter.Ir.SignalStore → Parser.Models.Variable",
-        "Interpreter.Ir.StoreCell → Interpreter.Vhdl.Semantics.OperandForm",
-        "Interpreter.Ir.StoreCell → Interpreter.Vhdl.Semantics.Operator",
     };
 
     [Fact]

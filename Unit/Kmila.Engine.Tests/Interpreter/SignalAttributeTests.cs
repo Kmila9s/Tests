@@ -6,6 +6,7 @@ using Interpreter.Vhdl.Analysis;
 using Interpreter.Vhdl.Models;
 using static Parser.Models.Constants;
 using Interpreter.Vhdl.Semantics;
+using Interpreter.Vhdl.Lowering;
 
 namespace Kmila.Engine.Tests;
 
