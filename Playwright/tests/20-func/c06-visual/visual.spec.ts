@@ -121,7 +121,7 @@ test('on /visual a run lights the LED from the switch, changes speed and stops; 
   await expect(page.getByTestId('visual-speed-normal')).toHaveAttribute('aria-checked', 'false');
   await page.keyboard.press('Escape');
   await openRunOptions(page);
-  await expect(page.getByTestId('visual-speed-ms'), '10x is 2 ms per tick').toHaveValue('2');
+  await expect(page.getByTestId('visual-speed-ms'), 'Fast (8x) is 2 ms per tick').toHaveValue('2');
   await closeRunOptions(page);
 
   await page.getByTestId('visual-stop').click();
