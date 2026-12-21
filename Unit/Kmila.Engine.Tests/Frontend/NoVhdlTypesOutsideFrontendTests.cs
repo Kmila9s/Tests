@@ -15,7 +15,6 @@ public class NoVhdlTypesOutsideFrontendTests
     private static readonly Dictionary<string, int> Allowed = new(StringComparer.Ordinal)
     {
         // The UI (rule 32: changed by the UI agent, UI queue P17).
-        ["App/Kmila/Kmila.Shared/Components/FlowDiagramViewer.razor"] = 2,
         ["App/Kmila/Kmila.Shared/Components/PortsPanel.razor"] = 1,
         ["App/Kmila/Kmila.Shared/Components/VisualRun/VisualPanel.razor"] = 2,
         ["App/Kmila/Kmila.Shared/Pages/Editor.razor"] = 7,
