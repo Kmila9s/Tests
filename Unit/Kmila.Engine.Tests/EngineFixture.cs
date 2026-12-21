@@ -23,6 +23,27 @@ public static class EngineFixture
     internal static global::Interpreter.Ir.Values.EvalContext Evaluation() => Evaluation(new Interpreter.Vhdl.Analysis.DesignContext());
 
     /// <summary>The analysis of objects built by hand (v3.2.7 C3): <paramref name="objects"/> visible, in a new, empty load.</summary>
+    /// <summary>
+    /// A run of <paramref name="signals"/> alone (v3.3.1 D: a scheduler writes only the cells of a run's store): each
+    /// signal lowered to the IR, a store holding their values and <paramref name="scheduler"/> attached to it with IEEE 1164.
+    /// </summary>
+    internal static (global::Interpreter.Ir.Values.EvalContext Ctx, global::Interpreter.Ir.SignalStore Store, IReadOnlyDictionary<global::Parser.Models.Variable, global::Interpreter.Ir.IrSignal> Signals)
+        Run(global::Interpreter.Engine.SignalScheduler scheduler, Interpreter.Vhdl.Analysis.DesignContext design, params global::Parser.Models.Variable[] signals)
+    {
+        var cells = new Dictionary<global::Interpreter.Ir.IrSignal, global::Parser.Models.Variable>();
+        var bySignal = new Dictionary<global::Parser.Models.Variable, global::Interpreter.Ir.IrSignal>(ReferenceEqualityComparer.Instance);
+        foreach (var v in signals)
+        {
+            var ir = global::Interpreter.Vhdl.Lowering.VhdlTypes.SignalOf(v, global::Interpreter.Ir.IrObjectKind.Signal);
+            cells[ir] = v;
+            bySignal[v] = ir;
+        }
+        var store = global::Interpreter.Ir.SignalStore.Start(new Interpreter.Vhdl.Lowering.DesignCells(cells, cells.Keys), cells.Keys);
+        scheduler.Attach(store, global::Interpreter.Vhdl.Semantics.Std1164.Instance);
+        var ctx = new global::Interpreter.Ir.Values.EvalContext(design, new global::Interpreter.Engine.SimulationContext(), store, strict: false);
+        return (ctx, store, bySignal);
+    }
+
     internal static Interpreter.Vhdl.Analysis.AnalysisScope Scope(params global::Parser.Models.Variable[] objects) =>
         new(new Interpreter.Vhdl.Analysis.DesignContext(), objects);
 
