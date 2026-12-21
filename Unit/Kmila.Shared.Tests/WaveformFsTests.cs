@@ -15,8 +15,8 @@ namespace Kmila.Shared.Tests;
 /// </summary>
 public class WaveformFsTests
 {
-    private const long FsPerNs = Interpreter.Models.PhysicalTime.FsPerNs;
-    private const long FsPerPs = Interpreter.Models.PhysicalTime.FsPerPs;
+    private const long FsPerNs = Interpreter.Vhdl.Models.PhysicalTime.FsPerNs;
+    private const long FsPerPs = Interpreter.Vhdl.Models.PhysicalTime.FsPerPs;
 
     private const string Design = """
         library ieee;

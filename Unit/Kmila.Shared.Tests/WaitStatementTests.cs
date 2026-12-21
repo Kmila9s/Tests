@@ -1,8 +1,8 @@
-using Interpreter.Models;
-using Interpreter.Repositories;
-using Interpreter.Services;
 using Parser.Models;
 using Parser.Repositories;
+using Interpreter.Vhdl.Analysis;
+using Interpreter.Vhdl.Models;
+using Interpreter.Vhdl.Readers;
 using static Parser.Models.Constants;
 
 namespace Kmila.Shared.Tests;
@@ -72,7 +72,7 @@ public class WaitStatementTests
         Assert.True(wait.IsTimed, "expected (wait.IsTimed) to hold in WaitStatementTests");
         Assert.False(wait.IsCondition, "expected (wait.IsCondition) to be false in WaitStatementTests");
         Assert.False(wait.IsTerminal, "expected (wait.IsTerminal) to be false in WaitStatementTests");
-        Assert.Equal(5 * Interpreter.Models.PhysicalTime.FsPerNs, wait.DelayFs);
+        Assert.Equal(5 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs, wait.DelayFs);
     }
 
 // F-G-14 — the parameter parser must capture the `signal` object
@@ -107,6 +107,6 @@ public class WaitStatementTests
         Assert.Contains(forLoop.Tasks, t => t is WaitForStatement);
         var wait = forLoop.Tasks.OfType<WaitForStatement>().First();
         Assert.True(wait.IsTimed, "expected (wait.IsTimed) to hold in WaitStatementTests");
-        Assert.Equal(10 * Interpreter.Models.PhysicalTime.FsPerNs, wait.DelayFs);
+        Assert.Equal(10 * Interpreter.Vhdl.Models.PhysicalTime.FsPerNs, wait.DelayFs);
     }
 }

@@ -1,8 +1,8 @@
-using Interpreter.Services;
 using Kmila.Shared.Models;
 using Kmila.Shared.Services;
 using Kmila.Shared.Services.Trace;
 using Parser.Models;
+using Interpreter.Engine;
 
 namespace Kmila.Shared.Tests;
 
@@ -27,7 +27,7 @@ public class LongRunTraceStoreTests
     // cap (0 = unbounded) and, optionally, a trace session attached the way
     // ProgramBuilder does it. Returns the (post-run) history + waveform.
     private static async Task<RunResult> RunAsync(int clockEdges, int historyCap, TraceStorage? storage,
-        Action<Interpreter.Ir.IrSignal, IReadOnlyList<(Interpreter.Models.SimTime, Interpreter.Ir.IrValue, int)>>? extraSpill = null)
+        Action<Interpreter.Ir.IrSignal, IReadOnlyList<(Interpreter.Engine.Models.SimTime, Interpreter.Ir.IrValue, int)>>? extraSpill = null)
     {
         var design = TestDesigns.SelfRetriggeringClock();
         var config = StimulusBuilder.BuildConfig(design, portMoments: null,
@@ -70,7 +70,7 @@ public class LongRunTraceStoreTests
     [Fact]
     public async Task OnEvicting_SpillPlusRetained_EqualsUncappedHistory()
     {
-        var spilled = new Dictionary<string, List<(Interpreter.Models.SimTime T, string V)>>();
+        var spilled = new Dictionary<string, List<(Interpreter.Engine.Models.SimTime T, string V)>>();
         var capped = await RunAsync(12000, historyCap: 5000, storage: null, extraSpill: (v, batch) =>
         {
             if (!spilled.TryGetValue(v.Name, out var l)) spilled[v.Name] = l = new();

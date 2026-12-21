@@ -1,7 +1,8 @@
-using Interpreter.Models;
 using Kmila.Shared.Models;
 using Kmila.Shared.Services;
 using Kmila.Shared.Services.Api;
+using Interpreter.Engine.Models;
+using Interpreter.Vhdl.Models;
 using static Kmila.Shared.Tests.Engine.EngineHarness;
 
 namespace Kmila.Shared.Tests.Engine;

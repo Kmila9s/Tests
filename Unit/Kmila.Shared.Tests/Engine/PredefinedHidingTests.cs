@@ -38,7 +38,7 @@ public class PredefinedHidingTests
     {
         var design = TestDesigns.LoadTop(source, "l5_top");
         var config = StimulusBuilder.BuildConfig(design, portMoments: null, totalNs: 10, systemClockMhz: 50);
-        using var runner = new Interpreter.Services.SimulationRunner();
+        using var runner = new Interpreter.Engine.SimulationRunner();
         await runner.RunAsync(config);
         Assert.True(runner.Error is null, $"the run failed: {runner.Error}");
         var vcd = runner.Engine!.History.ExportToVcd("l5_top");

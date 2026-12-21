@@ -1,6 +1,6 @@
 using Kmila.Shared.Models;
 using Kmila.Shared.Services.Waveform;
-using static Interpreter.Models.PhysicalTime;
+using static Interpreter.Vhdl.Models.PhysicalTime;
 
 namespace Kmila.Shared.Tests;
 

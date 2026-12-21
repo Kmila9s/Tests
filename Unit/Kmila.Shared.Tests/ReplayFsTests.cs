@@ -14,8 +14,8 @@ namespace Kmila.Shared.Tests;
 /// </summary>
 public class ReplayFsTests
 {
-    private const long FsPerNs = Interpreter.Models.PhysicalTime.FsPerNs;
-    private const long FsPerPs = Interpreter.Models.PhysicalTime.FsPerPs;
+    private const long FsPerNs = Interpreter.Vhdl.Models.PhysicalTime.FsPerNs;
+    private const long FsPerPs = Interpreter.Vhdl.Models.PhysicalTime.FsPerPs;
 
     /// <summary>The design of <see cref="WaveformFsTests"/>: changes at 1.003, 1.25, 3, 3.5, 5.1 and 5.6 ns.</summary>
     private const string SubNs = """

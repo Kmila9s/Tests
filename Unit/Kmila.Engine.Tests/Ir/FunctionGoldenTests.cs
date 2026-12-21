@@ -1,8 +1,9 @@
 using Interpreter.Ir;
 using Interpreter.Ir.Values;
-using Interpreter.Models;
-using Interpreter.Services;
 using Parser.Models;
+using Interpreter.Vhdl.Analysis;
+using Interpreter.Vhdl.Models;
+using Interpreter.Vhdl.Semantics;
 using static Parser.Models.Constants;
 
 namespace Kmila.Engine.Tests.Ir;

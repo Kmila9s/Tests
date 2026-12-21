@@ -1,7 +1,8 @@
 using System.Numerics;
 using Interpreter.Ir;
-using Interpreter.Models;
 using Parser.Models;
+using Interpreter.Engine.Models;
+using Interpreter.Vhdl.Models;
 
 namespace Kmila.Engine.Tests.Ir;
 

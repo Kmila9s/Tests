@@ -1,14 +1,16 @@
-using Interpreter.Ir.Vhdl;
-using Interpreter.Models;
-using Interpreter.Repositories;
-using Interpreter.Services;
 using Parser.Models;
+using Interpreter.Engine;
+using Interpreter.Engine.Models;
+using Interpreter.Vhdl.Analysis;
+using Interpreter.Vhdl.Lowering;
+using Interpreter.Vhdl.Models;
+using Interpreter.Vhdl.Readers;
 
 namespace Interpreter.Tests;
 
 /// <summary>
 /// Regression tests for VHDL <c>block</c> statement support in
-/// <see cref="Interpreter.Services.Architecture"/>: plain blocks, blocks with
+/// <see cref="Interpreter.Vhdl.Analysis.Architecture"/>: plain blocks, blocks with
 /// local declarations, nested blocks, and — the important one — <em>guarded</em>
 /// blocks whose guard dynamically gates a guarded concurrent assignment.
 /// Blocks are flattened into the architecture, so each test asserts the block's

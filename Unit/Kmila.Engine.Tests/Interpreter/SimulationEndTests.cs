@@ -1,7 +1,7 @@
 using Interpreter.Ir;
-using Interpreter.Services;
 using Kmila.Engine.Tests;
 using Xunit;
+using Interpreter.Engine;
 
 namespace Interpreter.Tests;
 

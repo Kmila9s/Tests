@@ -1,7 +1,7 @@
-using Interpreter.Services;
 using Kmila.Shared.Models;
 using Kmila.Shared.Services;
 using Kmila.Shared.Services.VisualRun;
+using Interpreter.Engine;
 
 namespace Kmila.Shared.Tests.Engine;
 

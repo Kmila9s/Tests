@@ -1,7 +1,7 @@
-using Interpreter.Models;
-using Interpreter.Services;
 using Interpreter.Synthesis;
 using Parser.Models;
+using Interpreter.Vhdl.Models;
+using Interpreter.Vhdl.Semantics;
 using static Parser.Models.Constants;
 
 namespace Interpreter.Tests;
@@ -70,7 +70,7 @@ public static class NestedIEEECallTests
     /// item list. The LHS just has to be a Variable already in scope —
     /// the test is about the RHS shape.
     /// </summary>
-    private static object[] ParseAssignment(string assignment, Interpreter.Services.AnalysisScope scope)
+    private static object[] ParseAssignment(string assignment, Interpreter.Vhdl.Analysis.AnalysisScope scope)
         => new Operation(assignment, scope).Items;
 
     private static Variable MkSig(string name, string value, int width = 8)
@@ -130,7 +130,7 @@ public static class NestedIEEECallTests
         var idx   = new Variable("idx", 0, DATATYPES.INTEGER) { PortType = PortType.OUT };
         var scope = Kmila.Engine.Tests.EngineFixture.Scope(addr, idx);
         var op = new Operation("idx <= to_integer ( unsigned ( addr ) )", scope);
-        global::Interpreter.Ir.IrWrite.From(op).Run(Kmila.Engine.Tests.EngineFixture.Evaluation(scope.Design), null);
+        Interpreter.Ir.Statements.IrWrite.From(op).Run(Kmila.Engine.Tests.EngineFixture.Evaluation(scope.Design), null);
         var executed = op.Result;
         if (executed.Value is int i) return i;
         if (int.TryParse(executed.Value?.ToString(), out int parsed)) return parsed;

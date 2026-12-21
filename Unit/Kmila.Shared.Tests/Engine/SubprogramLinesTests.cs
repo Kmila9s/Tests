@@ -1,6 +1,6 @@
-using Interpreter.Services;
 using Kmila.Frontend;
 using Kmila.Shared.Services;
+using Interpreter.Engine;
 
 namespace Kmila.Shared.Tests.Engine;
 

@@ -1,8 +1,10 @@
 using Kmila.Engine.Tests;
 using Kmila.Frontend;
-using Interpreter.Models;
-using Interpreter.Services;
 using Parser.Models;
+using Interpreter.Engine;
+using Interpreter.Engine.Models;
+using Interpreter.Vhdl.Models;
+using Interpreter.Vhdl.Semantics;
 using static Parser.Models.Constants;
 
 namespace Interpreter.Tests;
@@ -179,7 +181,7 @@ public class DeltaCycleEngineTests
         Console.WriteLine($"Before: result = {result.Value}, input1 = {input1.Value}");
 
         // The assignment through the scheduler
-        new Interpreter.Ir.IrAssign(op).Run(EngineFixture.Evaluation(signals.Design), scheduler);
+        new Interpreter.Ir.Statements.IrAssign(op).Run(EngineFixture.Evaluation(signals.Design), scheduler);
 
         Console.WriteLine($"After execute (before apply): result = {result.Value}");
         Console.WriteLine($"Pending updates: {scheduler.PendingCount}");
@@ -341,7 +343,7 @@ public class DeltaCycleEngineTests
     }
 
     /// <summary>The instant <paramref name="ns"/> nanoseconds, delta 0.</summary>
-    private static SimTime At(int ns) => new((ulong)ns * (ulong)Interpreter.Models.PhysicalTime.FsPerNs, 0);
+    private static SimTime At(int ns) => new((ulong)ns * (ulong)Interpreter.Vhdl.Models.PhysicalTime.FsPerNs, 0);
 
     /// <summary>
     /// Tests VCD export format for GTKWave compatibility.

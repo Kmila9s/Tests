@@ -9,8 +9,8 @@ namespace Kmila.Shared.Tests;
 /// </summary>
 public class WaveformJsonCompatTests
 {
-    private const long FsPerNs = Interpreter.Models.PhysicalTime.FsPerNs;
-    private const long FsPerPs = Interpreter.Models.PhysicalTime.FsPerPs;
+    private const long FsPerNs = Interpreter.Vhdl.Models.PhysicalTime.FsPerNs;
+    private const long FsPerPs = Interpreter.Vhdl.Models.PhysicalTime.FsPerPs;
 
     /// <summary>The transition as a version before UI2-B4 declared it (TimeNs only).</summary>
     private sealed record OldTransition(long TimeNs, double? Value, string? Label, int SourceLine, string? Bits);

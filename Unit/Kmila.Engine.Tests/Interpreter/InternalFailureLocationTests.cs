@@ -1,8 +1,10 @@
 using Interpreter.Ir;
 using Interpreter.Ir.Expressions;
-using Interpreter.Models;
-using Interpreter.Services.Execution;
 using Xunit;
+using Interpreter.Engine.Execution;
+using Interpreter.Engine.Models;
+using Interpreter.Ir.Statements;
+using Interpreter.Vhdl.Models;
 
 namespace Kmila.Engine.Tests;
 

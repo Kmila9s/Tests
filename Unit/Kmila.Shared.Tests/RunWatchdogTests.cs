@@ -1,8 +1,9 @@
-using Interpreter.Models;
-using Interpreter.Services;
 using Kmila.Shared.Models;
 using Kmila.Shared.Services;
 using Kmila.Shared.Services.Trace;
+using Interpreter.Engine;
+using Interpreter.Engine.Models;
+using Interpreter.Vhdl.Models;
 
 namespace Kmila.Shared.Tests;
 

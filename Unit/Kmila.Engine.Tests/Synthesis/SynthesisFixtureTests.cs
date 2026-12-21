@@ -1,5 +1,5 @@
-using Interpreter.Services;
 using Interpreter.Synthesis;
+using Interpreter.Vhdl.Analysis;
 
 namespace Kmila.Engine.Tests.Synthesis;
 

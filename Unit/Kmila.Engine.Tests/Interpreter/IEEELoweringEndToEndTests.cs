@@ -1,7 +1,7 @@
-using Interpreter.Models;
-using Interpreter.Services;
 using Interpreter.Synthesis;
 using Parser.Models;
+using Interpreter.Vhdl.Models;
+using Interpreter.Vhdl.Semantics;
 using static Parser.Models.Constants;
 
 namespace Interpreter.Tests;

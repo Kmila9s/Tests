@@ -1,6 +1,7 @@
 using Interpreter.Ir;
 using Interpreter.Ir.Expressions;
 using Xunit;
+using Interpreter.Ir.Statements;
 
 namespace Kmila.Engine.Tests.Ir;
 
@@ -190,11 +191,11 @@ public class IrExprTreeTests
     public async Task Simulating_never_builds_a_tree()
     {
         var ir = Lower(Design);
-        var engine = new Interpreter.Services.DeltaCycleEngine();
+        var engine = new Interpreter.Engine.DeltaCycleEngine();
         engine.Initialize(ir);
         await engine.RunTimeStepAsync();
         var expressions = ir.Processes.SelectMany(p => IrWalk.Descendants(p.Body)).OfType<IrAssign>()
-            .Select(a => a.Assignment).OfType<Interpreter.Services.Operation>().Select(o => o.Expr).ToList();
+            .Select(a => a.Assignment).OfType<Interpreter.Vhdl.Semantics.Operation>().Select(o => o.Expr).ToList();
         int built = expressions.Count(e => e.HasRoot);
         Assert.True(expressions.Count > 10 && built == 0,
             $"{built} of {expressions.Count} expression trees were built by a simulation step (none may be)");

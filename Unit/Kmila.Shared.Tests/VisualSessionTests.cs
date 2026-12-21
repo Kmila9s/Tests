@@ -1,4 +1,4 @@
-using Interpreter.Services;
+using Interpreter.Vhdl.Analysis;
 using Kmila.Shared.Services.VisualRun;
 
 namespace Kmila.Shared.Tests;

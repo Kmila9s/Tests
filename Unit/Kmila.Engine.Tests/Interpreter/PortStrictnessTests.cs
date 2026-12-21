@@ -1,5 +1,5 @@
-using Interpreter.Services;
 using Parser.Models;
+using Interpreter.Vhdl.Analysis;
 
 namespace Interpreter.Tests;
 
@@ -64,7 +64,7 @@ public static class PortStrictnessTests
         // rejecting custom types the simulator can't yet model.
         try
         {
-            var entity = new Entity(new Interpreter.Services.DesignContext());
+            var entity = new Entity(new Interpreter.Vhdl.Analysis.DesignContext());
             entity.Syntetize(EntityLines("foo", "data : in my_custom_bus_t"));
             return true; // parsed without throwing — desired behaviour
         }
@@ -96,7 +96,7 @@ public static class PortStrictnessTests
                 entityLines.Add((i, t));
             }
 
-            var design = new Interpreter.Services.DesignContext();   // a load of its own (v3.2.7 C3)
+            var design = new Interpreter.Vhdl.Analysis.DesignContext();   // a load of its own (v3.2.7 C3)
             var e = new Entity(design);
             e.Syntetize(entityLines);
             // Rule 26 (v3.2.5 I4g): it runs as std_logic and the notice is placed on the typo.
@@ -123,7 +123,7 @@ public static class PortStrictnessTests
         IReadOnlyList<(int sourceLine, string text)> lines,
         string expectedHint)
     {
-        var design = new Interpreter.Services.DesignContext();   // a load of its own (v3.2.7 C3)
+        var design = new Interpreter.Vhdl.Analysis.DesignContext();   // a load of its own (v3.2.7 C3)
         var entity = new Entity(design);
         entity.Syntetize(lines);   // a rejection propagates and fails the case with its message
         var notice = design.Diagnostics.Entries.FirstOrDefault(n => n.Code == "GHDL-UNKNOWN-TYPE");

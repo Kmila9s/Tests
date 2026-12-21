@@ -1,5 +1,5 @@
-using Interpreter.Models;
 using Xunit;
+using Interpreter.Vhdl.Models;
 
 namespace Kmila.Engine.Tests.Ir;
 

@@ -1,7 +1,9 @@
-using Interpreter.Ir.Vhdl;
-using Interpreter.Models;
-using Interpreter.Services;
 using Parser.Models;
+using Interpreter.Engine;
+using Interpreter.Engine.Models;
+using Interpreter.Vhdl.Analysis;
+using Interpreter.Vhdl.Lowering;
+using Interpreter.Vhdl.Models;
 
 namespace Interpreter.Tests;
 
