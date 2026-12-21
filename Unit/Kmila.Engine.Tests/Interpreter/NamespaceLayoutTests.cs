@@ -25,14 +25,7 @@ public class NamespaceLayoutTests
     /// <summary>The engine's signature dependencies on VHDL types today ("EngineType → VhdlType"), to remove in v3.3.1.</summary>
     private static readonly HashSet<string> AllowedVhdlDependencies =
     [
-        "CallFrame → Activation",
-        "Executor → Activation",
-        "InitialValueSeeder → Variable",
-        "ProcessDrivers → AssignmentTarget",
-        "ProcessDrivers → FunctionDefinition",
-        "ProcessDrivers → Variable",
         "RunMessage → ElaborationLineMap",
-        "SignalAttributeHandler → Variable",
         "SignalHistory → FieldSlot",
         "SimulationContext → TextioFiles",
         "SimulationContext → Variable",
