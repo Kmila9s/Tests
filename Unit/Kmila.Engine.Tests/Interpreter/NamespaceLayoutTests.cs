@@ -34,7 +34,6 @@ public class NamespaceLayoutTests
         "RunMessage → ElaborationLineMap",
         "SignalAttributeHandler → Variable",
         "SignalHistory → FieldSlot",
-        "SignalScheduler → Variable",
         "SimulationContext → TextioFiles",
         "SimulationContext → Variable",
     ];

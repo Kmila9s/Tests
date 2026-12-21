@@ -131,22 +131,25 @@ public class DeltaCycleEngineTests
 
         Variable signal1 = new("sig1", "0", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
         Variable signal2 = new("sig2", "0", DATATYPES.STD_LOGIC) { PortType = PortType.INOUT };
+        // v3.3.1 D: the scheduler writes a run's cells; the values are read from the run.
+        var (_, store, ir) = EngineFixture.Run(scheduler, new Interpreter.Vhdl.Analysis.DesignContext(), signal1, signal2);
+        string Value(Variable v) => store.Read(ir[v]).ToString();
 
         // Schedule updates
-        scheduler.Schedule(signal1, "1");
-        scheduler.Schedule(signal2, "1");
+        scheduler.Schedule(ir[signal1], "1");
+        scheduler.Schedule(ir[signal2], "1");
 
-        Console.WriteLine($"Before apply: sig1 = {signal1.Value}, sig2 = {signal2.Value}");
+        Console.WriteLine($"Before apply: sig1 = {Value(signal1)}, sig2 = {Value(signal2)}");
         Console.WriteLine($"Pending updates: {scheduler.PendingCount}");
 
         // Apply updates
         var changed = scheduler.ApplyCurrentUpdates();
 
-        Console.WriteLine($"After apply: sig1 = {signal1.Value}, sig2 = {signal2.Value}");
+        Console.WriteLine($"After apply: sig1 = {Value(signal1)}, sig2 = {Value(signal2)}");
         Console.WriteLine($"Changed signals: {changed.Count}");
 
-        bool sig1Correct = signal1.Value?.ToString() == "1";
-        bool sig2Correct = signal2.Value?.ToString() == "1";
+        bool sig1Correct = Value(signal1) == "1";
+        bool sig2Correct = Value(signal2) == "1";
         bool changedCorrect = changed.Count == 2;
 
         if (sig1Correct && sig2Correct && changedCorrect)
@@ -177,25 +180,28 @@ public class DeltaCycleEngineTests
 
         // Create operation: result <= input1
         Operation op = new("result <= input1", signals);
+        // v3.3.1 D: the scheduler writes a run's cells; the values are read from the run.
+        var (ctx, store, ir) = EngineFixture.Run(scheduler, signals.Design, result, input1);
+        string Value(Variable v) => store.Read(ir[v]).ToString();
 
-        Console.WriteLine($"Before: result = {result.Value}, input1 = {input1.Value}");
+        Console.WriteLine($"Before: result = {Value(result)}, input1 = {Value(input1)}");
 
         // The assignment through the scheduler
-        new Interpreter.Ir.Statements.IrAssign(op).Run(EngineFixture.Evaluation(signals.Design), scheduler);
+        new Interpreter.Ir.Statements.IrAssign(op).Run(ctx, scheduler);
 
-        Console.WriteLine($"After execute (before apply): result = {result.Value}");
+        Console.WriteLine($"After execute (before apply): result = {Value(result)}");
         Console.WriteLine($"Pending updates: {scheduler.PendingCount}");
 
         // Result should NOT have changed yet (still scheduled)
-        bool notChangedYet = result.Value?.ToString() == "0000";
+        bool notChangedYet = Value(result) == "0000";
         bool hasPending = scheduler.PendingCount == 1;
 
         // Now apply
         scheduler.ApplyCurrentUpdates();
 
-        Console.WriteLine($"After apply: result = {result.Value}");
+        Console.WriteLine($"After apply: result = {Value(result)}");
 
-        bool changedCorrectly = result.Value?.ToString() == "0101";
+        bool changedCorrectly = Value(result) == "0101";
 
         if (notChangedYet && hasPending && changedCorrectly)
         {
