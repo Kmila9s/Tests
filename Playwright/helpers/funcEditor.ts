@@ -124,5 +124,9 @@ export async function simulate(page: Page, ctx: EditorCtx, signal: string) {
   }
   await expect(page.locator(`[data-testid="wave-label"][title="${signal}"]`),
     `after F5 the waves should list «${signal}»`).toBeVisible({ timeout: wait(60_000) });
+  // The labels show while the run still streams (Simple has no log line to wait for): wait for its end too, so
+  // what follows sees the finished run (user decision 2026-12-21, UI2-F1).
+  await expect(ctx.run.stopBtn, `the run of «${signal}» should end (the Run button stops showing Stop)`)
+    .toHaveCount(0, { timeout: wait(60_000) });
 }
 

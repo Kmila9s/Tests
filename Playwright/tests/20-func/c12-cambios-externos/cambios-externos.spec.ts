@@ -1,0 +1,121 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import type { Page } from '@playwright/test';
+import { test, expect, wait } from '../../../fixtures/func';
+import { readState, dataRoot } from '../../../fixtures/funcServer';
+import { HALF_ADDER, designReady } from '../../../helpers/funcEditor';
+
+/**
+ * UI2-F1 · changes outside Kmila (user decision 2026-12-21): like git, a file that differs between the disk and
+ * Kmila is shown and nothing is applied until the user picks a version, so Kmila never drops a change made by
+ * an agent or another editor, nor the other way round. Here «outside» is this test writing the project folder.
+ */
+
+const EDIT = '-- edited outside Kmila (an agent)\n';
+
+function projectFolder(name: string): string {
+  const root = path.join(dataRoot(readState().home), 'Projects');
+  const folder = fs.readdirSync(root).find((d) => d.startsWith(name.replace(/-/g, '_')));
+  expect(folder, `a folder of «${name}» under ${root}: ${fs.readdirSync(root).join(', ')}`).toBeDefined();
+  return path.join(root, folder!);
+}
+
+/** What the browser does when the user comes back to the window: the editor checks the folder again. */
+async function backToWindow(page: Page) {
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+}
+
+async function openReview(page: Page) {
+  const banner = page.getByTestId('external-banner');
+  await expect(banner, 'the editor should say that files changed outside Kmila').toBeVisible({ timeout: wait(15_000) });
+  await page.getByTestId('external-review').click();
+  await expect(page.getByTestId('external-changes-drawer'), 'Review should open the list of changes').toBeVisible({ timeout: wait(5_000) });
+}
+
+const change = (page: Page, file: string) => page.locator(`[data-testid="external-change"][data-path="${file}"]`);
+
+test('a file changed outside Kmila is shown with its diff, and «Use the disk\'s» puts it in the editor', async ({ page }) => {
+  const ctx = await designReady(page, 'f1-out');
+  const onDisk = path.join(projectFolder(ctx.name), ctx.file);
+  const agent = EDIT + HALF_ADDER;
+  fs.writeFileSync(onDisk, agent);
+  await backToWindow(page);
+
+  await openReview(page);
+  const item = change(page, ctx.file);
+  await expect(item, `«${ctx.file}» should be listed as changed outside`).toHaveAttribute('data-state', 'ChangedOutside');
+  await expect(item.getByTestId('external-diff'), 'its diff should show').toBeVisible({ timeout: wait(10_000) });
+  expect(fs.readFileSync(onDisk, 'utf8'), 'nothing is applied before the user chooses').toBe(agent);
+
+  await item.getByTestId('external-use-disk').click();
+  await expect(page.getByTestId('external-banner'), 'once chosen, nothing is left to decide').toBeHidden({ timeout: wait(10_000) });
+  await expect.poll(() => ctx.monaco.getValue(), { message: 'the editor should show the disk\'s version', timeout: wait(10_000) }).toBe(agent);
+  await expect(page.locator('.editor-tab.is-active'), 'the disk\'s version is the saved one: the tab is not dirty').not.toHaveClass(/is-dirty/);
+  expect(fs.readFileSync(onDisk, 'utf8'), 'using the disk\'s version does not rewrite it').toBe(agent);
+});
+
+test('a save never writes over a change made outside, and «Keep Kmila\'s» writes it on purpose', async ({ page }) => {
+  const ctx = await designReady(page, 'f1-conflict');
+  const onDisk = path.join(projectFolder(ctx.name), ctx.file);
+  const mine = '-- edited in Kmila\n' + HALF_ADDER;
+  await ctx.monaco.setValue(mine);
+  await expect(page.getByTestId('editor-save'), 'the edit is unsaved').toBeVisible({ timeout: wait(5_000) });
+  const agent = EDIT + HALF_ADDER;
+  fs.writeFileSync(onDisk, agent);
+
+  await ctx.monaco.saveWithShortcut();
+  const drawer = page.getByTestId('external-changes-drawer');
+  await expect(drawer, 'the save should stop and show the change instead').toBeVisible({ timeout: wait(15_000) });
+  const item = change(page, ctx.file);
+  await expect(item, 'both changed: a conflict').toHaveAttribute('data-state', 'Conflict');
+  expect(fs.readFileSync(onDisk, 'utf8'), 'the save must not write over the agent\'s edit').toBe(agent);
+
+  await item.getByTestId('external-keep-kmila').click();
+  await expect(page.getByTestId('external-banner'), 'nothing left to decide').toBeHidden({ timeout: wait(10_000) });
+  expect(fs.readFileSync(onDisk, 'utf8'), '«Keep Kmila\'s» writes Kmila\'s text').toBe(mine);
+  await expect(page.locator('.editor-tab.is-active'), 'and the tab is saved').not.toHaveClass(/is-dirty/);
+});
+
+test('a file deleted outside Kmila asks before coming back, and a file added outside asks before joining', async ({ page }) => {
+  const ctx = await designReady(page, 'f1-files');
+  const folder = projectFolder(ctx.name);
+  const onDisk = path.join(folder, ctx.file);
+  fs.rmSync(onDisk);
+  const added = 'tb_agent.vhd';
+  fs.writeFileSync(path.join(folder, added), '-- a testbench an agent wrote\n');
+  await backToWindow(page);
+
+  await openReview(page);
+  await expect(change(page, ctx.file), `«${ctx.file}» was deleted outside`).toHaveAttribute('data-state', 'DeletedOutside');
+  await expect(change(page, added), `«${added}» was added outside`).toHaveAttribute('data-state', 'NewOutside');
+  expect(fs.existsSync(onDisk), 'a deleted file does not come back by itself').toBe(false);
+
+  await change(page, ctx.file).locator('.ext-item__head').click();
+  await change(page, ctx.file).getByTestId('external-restore').click();
+  await expect(change(page, ctx.file), 'restored: no longer listed').toHaveCount(0, { timeout: wait(10_000) });
+  expect(fs.readFileSync(onDisk, 'utf8'), 'restoring writes Kmila\'s last save').toBe(HALF_ADDER);
+
+  await change(page, added).locator('.ext-item__head').click();
+  await change(page, added).getByTestId('external-add').click();
+  await expect(page.getByTestId('external-banner'), 'nothing left to decide').toBeHidden({ timeout: wait(10_000) });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.file-row__name', { hasText: added }), `«${added}» joins the project`).toBeVisible({ timeout: wait(10_000) });
+});
+
+// The project is set up at desktop size (the phone keeps the file tree in a drawer); the review is done at 390×844.
+test('a change outside Kmila can be reviewed and taken at phone size', async ({ page }) => {
+  const ctx = await designReady(page, 'f1-phone');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const onDisk = path.join(projectFolder(ctx.name), ctx.file);
+  const agent = EDIT + HALF_ADDER;
+  fs.writeFileSync(onDisk, agent);
+  await backToWindow(page);
+
+  await openReview(page);
+  const item = change(page, ctx.file);
+  await expect(item.getByTestId('external-diff'), 'the diff fits the phone').toBeVisible({ timeout: wait(10_000) });
+  const use = item.getByTestId('external-use-disk');
+  await use.scrollIntoViewIfNeeded();
+  await use.click();
+  await expect(page.getByTestId('external-banner'), 'nothing left to decide').toBeHidden({ timeout: wait(10_000) });
+});
