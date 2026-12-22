@@ -61,7 +61,7 @@ public class IdentifierComparisonTests
         ["App/Kmila/Kmila.Shared/Services/VersionControl/ProjectVersionControl.cs"] = 1,
         ["App/Kmila/Kmila.Shared/Services/Examples/ExampleProjectFactory.cs"] = 3,
         ["App/Kmila/Kmila.Shared/Services/Api/SimulationApiHandlers.cs"] = 1,
-        ["App/Kmila/Kmila.Shared/Services/Api/HeadlessSimulator.cs"] = 1,
+        ["App/Kmila/Kmila.Shared/Services/Api/PortMoments.cs"] = 1,   // moved from HeadlessSimulator (v3.3.2 E)
         ["App/Kmila/Kmila.Shared/Services/Practice/PracticeSessionExportService.cs"] = 1,
         ["App/Kmila/Kmila.Shared/Services/Practice/PracticeCatalog.cs"] = 2,
         ["App/Kmila/Kmila.Shared/Services/Practice/PracticeEvaluator.cs"] = 3,
@@ -89,7 +89,8 @@ public class IdentifierComparisonTests
         ["App/Kmila/Kmila.CLI/Cli/ArgParser.cs"] = 2,
         ["App/Kmila/Kmila.CLI/Commands/SynthCommand.cs"] = 2,
         ["App/Kmila/Kmila.CLI/Commands/PracticeCommand.cs"] = 2,
-        ["App/Kmila/Kmila.CLI/Commands/SimCommand.cs"] = 2,
+        ["App/Kmila/Kmila.CLI/Commands/SimCommand.cs"] = 1,
+        ["App/Kmila/Kmila.CLI/Simulation/StimulusParser.cs"] = 1,   // moved from SimCommand (v3.3.2 E)
         ["App/Kmila/Kmila.CLI/Commands/FitCommand.cs"] = 1,
         ["App/Kmila/Kmila.CLI/Commands/CompletionCommand.cs"] = 1,
         ["App/Kmila/Kmila.CLI/Commands/FlowCommand.cs"] = 2,

@@ -34,6 +34,8 @@
   <ItemGroup>
     <ProjectReference Include="../../../App/Kmila/Kmila.Shared/Kmila.Shared.csproj" />
     <ProjectReference Include="../../../App/Kmila/Kmila.TestKit/Kmila.TestKit.csproj" />
+    <!-- v3.3.2 E: the CLI's services (check, fit, synth, stimulus parsing) shared with the MCP connector. -->
+    <ProjectReference Include="../../../App/Kmila/Kmila.CLI/Kmila.CLI.csproj" />
   </ItemGroup>
 
   <!-- Round-trip fidelity fixtures (2026-07-06) — .vhd files loaded at test
