@@ -18,10 +18,11 @@ internal static class EvaluatorGolden
 
     /// <summary>
     /// Checks <paramref name="rows"/> (call, result) against <paramref name="table"/>; every call
-    /// must be in it with the same result. Each failure names the call, the expected and the
-    /// actual result.
+    /// must be in it with the same result, or with the result <paramref name="explained"/> gives it (an intended change,
+    /// listed with its reason beside the table; a listed call whose result is the table's again is stale and fails too).
+    /// Each failure names the call, the expected and the actual result.
     /// </summary>
-    public static void Verify(string table, IReadOnlyList<(string Call, string Result)> rows)
+    public static void Verify(string table, IReadOnlyList<(string Call, string Result)> rows, IReadOnlyDictionary<string, string>? explained = null)
     {
         if (Environment.GetEnvironmentVariable("KMILA_WRITE_GOLDEN") == "1")
         {
@@ -32,22 +33,32 @@ internal static class EvaluatorGolden
             foreach (var line in lines) writer.WriteLine(line);
             return;
         }
+        var expected = Read(table);
+        var problems = new List<string>();
+        foreach (var (call, result) in rows)
+        {
+            string? accepted = explained?.GetValueOrDefault(call);
+            if (!expected.TryGetValue(call, out var want)) problems.Add($"{call}: not in {table} (got {result})");
+            else if (accepted is not null && want == result) problems.Add($"{call}: listed as an explained change to {accepted}, but gives the table's {want} again (stale: remove it from the list)");
+            else if (want != result && accepted != result)
+                problems.Add($"{call}: expected {want}{(accepted is null ? "" : $" (or the explained {accepted})")}, got {result}");
+        }
+        Assert.True(problems.Count == 0, $"{problems.Count} of {rows.Count} rows differ from {table} (first 25):\n" + string.Join('\n', problems.Take(25)));
+    }
+
+    /// <summary>The rows of <paramref name="table"/> (call → result).</summary>
+    public static Dictionary<string, string> Read(string table)
+    {
         Assert.True(File.Exists(PathOf(table)), $"the golden table {table} is missing at {PathOf(table)}");
-        var expected = new Dictionary<string, string>(StringComparer.Ordinal);
+        var rows = new Dictionary<string, string>(StringComparer.Ordinal);
         using var reader = new StreamReader(new System.IO.Compression.GZipStream(File.OpenRead(PathOf(table)), System.IO.Compression.CompressionMode.Decompress));
         for (string? line; (line = reader.ReadLine()) is not null;)
         {
             int tab = line.IndexOf('\t');
             Assert.True(tab > 0, $"{table}: malformed row (no tab): {line}");
-            expected[Unescape(line[..tab])] = Unescape(line[(tab + 1)..]);
+            rows[Unescape(line[..tab])] = Unescape(line[(tab + 1)..]);
         }
-        var problems = new List<string>();
-        foreach (var (call, result) in rows)
-        {
-            if (!expected.TryGetValue(call, out var want)) problems.Add($"{call}: not in {table} (got {result})");
-            else if (want != result) problems.Add($"{call}: expected {want}, got {result}");
-        }
-        Assert.True(problems.Count == 0, $"{problems.Count} of {rows.Count} rows differ from {table} (first 25):\n" + string.Join('\n', problems.Take(25)));
+        return rows;
     }
 
     private static string Escape(string s) => s.Replace("\\", "\\\\").Replace("\t", "\\t").Replace("\n", "\\n").Replace("\r", "\\r");
