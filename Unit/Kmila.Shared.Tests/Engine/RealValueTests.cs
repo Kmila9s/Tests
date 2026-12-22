@@ -1,7 +1,8 @@
 namespace Kmila.Shared.Tests.Engine;
 
 /// <summary>
-/// v3.3.2 D (H6, H7): the value a real or a scalar type starts at, and the text of a real, as GHDL 6 gives them (repros in
+/// v3.3.2 D (H6, H7, H8): the value a real or a scalar type starts at, the text of a real, and the format arguments of
+/// <c>to_string</c> and textio <c>write</c>, as GHDL 6 gives them (repros in
 /// <c>Documentacion/handoffs/repros_gaps_2026-11-16/v332/d_hw</c>; the waveform of H6 is the fixture
 /// <c>gaps/d-real-starts-at-its-left</c>). Every expected line is GHDL's output for the same design.
 /// </summary>
@@ -61,6 +62,30 @@ public sealed class RealValueTests
         end;
         """;
 
+    private const string Formats = """
+        use std.textio.all;
+        entity h8probe is end;
+        architecture a of h8probe is
+          signal t0 : time := 3 ns;
+          function f return time is begin return 7 ps; end;
+        begin
+          process
+            variable l : line;
+            variable r : real := 1.5;
+            variable i : integer := -42;
+          begin
+            wait for 1500 ps;
+            report "1:" & to_string(0.5, 0) & "|" & to_string(123.456, 2) & "|" & to_string(-0.004, 2) & "|" & to_string(2.5, 1) & "|" & to_string(0.125, 2) & "|" & to_string(1.0e20, 3);
+            report "2:" & to_string(r, "%8.3f") & "|" & to_string(r, "%-8.2f") & "|" & to_string(r, "%e") & "|" & to_string(12345.678, "%.3e") & "|" & to_string(r, "%g") & "|" & to_string(0.0001, "%g") & "|" & to_string(1.0e20, "%G") & "|" & to_string(r, "%10.4E");
+            report "3:" & to_string(now) & "|" & to_string(now, ps) & "|" & to_string(now, us) & "|" & to_string(t0, ns) & "|" & to_string(now - t0) & "|" & to_string(2 * t0, ns) & "|" & to_string(f, fs) & "|" & to_string(1 ns / 3, ns);
+            write(l, now); write(l, string'("|")); write(l, t0, left, 8); write(l, string'("|")); write(l, now, right, 10, ps); write(l, string'("|")); write(l, i, right, 6);
+            write(l, string'("|")); write(l, r, right, 8, 0); write(l, string'("|")); write(l, 123.456, left, 9, 1); write(l, string'("|")); write(l, 'x', right, 3); write(l, string'("|")); write(l, string'("abcdef"), right, 3);
+            write(l, string'("|")); write(l, now / 1 ps); write(l, string'("|")); write(l, i, left, 0); writeline(output, l);
+            wait;
+          end process;
+        end;
+        """;
+
     // The text of each report or writeline, without its location (GHDL writes the column, Kmila does not).
     private static List<string> Messages(Kmila.Shared.Services.Api.HeadlessRunResult run) =>
         [.. run.Log.Where(l => l.StartsWith("[report]", StringComparison.Ordinal))
@@ -103,5 +128,22 @@ public sealed class RealValueTests
             "h=5.0e-1 v=2.0 p=4.0 n=-5.0e-1",
             "5.0e-1 4.0 1.23456e2",
         ], run, "the text of a real");
+    }
+
+    /// <summary>
+    /// H8: <c>to_string(real, digits)</c>, <c>to_string(real, format)</c>, <c>to_string(time[, unit])</c> and textio <c>write</c>'s
+    /// <c>justified</c>, <c>field</c> and <c>digits</c>/<c>unit</c> (LRM 5.7, 16.4), as GHDL writes them.
+    /// </summary>
+    [Fact]
+    public async Task To_string_and_write_take_their_format_arguments()
+    {
+        var run = await EngineHarness.RunAllowingEngineErrorAsync(Formats, "h8probe", 3);
+        AssertGhdl(
+        [
+            "1:5.0e-1|123.46|-0.00|2.5|0.12|100000000000000000000.000",
+            "2:   1.500|1.50    |1.500000e+00|1.235e+04|1.5|0.0001|1E+20|1.5000E+00",
+            "3:1500000 fs|1500 ps|0.0015 us|3 ns|-1500000 fs|6 ns|7000 fs|0.333333 ns",
+            "1.5 ns|3 ns    |   1500 ps|   -42|     1.5|123.5    |  x|abcdef|1500|-42",
+        ], run, "the format arguments of to_string and write");
     }
 }
