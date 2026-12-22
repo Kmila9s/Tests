@@ -48,6 +48,42 @@ public class IrNeutralityTests
             (gone.Count > 0 ? $"{gone.Count} listed dependencies are gone: remove them from Allowed so the list only goes down:\n  " + string.Join("\n  ", gone) : ""));
     }
 
+    /// <summary>
+    /// Synthesis (v3.3.2 G3) reads the IR, but still names front-end types where listed (pair "Synthesis type → front-end type");
+    /// the list only goes down. Each entry is a VHDL rule synthesis applies that moves behind the front-end's contract.
+    /// </summary>
+    private static readonly SortedSet<string> SynthesisAllowed = new(StringComparer.Ordinal)
+    {
+        // Record targets read the VHDL record layout (IrSignal.Layout) until the IR's RecordLeaves carry the field's class (M14, F).
+        "Interpreter.Synthesis.BodySynthesizer → Interpreter.Vhdl.Models.VectorIndexing",
+        "Interpreter.Synthesis.BodySynthesizer → Parser.Models.FieldSlot",
+        "Interpreter.Synthesis.BodySynthesizer → Parser.Models.RecordLayout",
+        // Literal text, std_logic states and the numeric_std/integer result widths of VHDL operators (v3.3.3 N4: IIrWidthRules).
+        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Lowering.VhdlExpressionTree",
+        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Models.HdlLiteral",
+        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Models.IntegerArithmetic",
+        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Models.StdLogic",
+        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Semantics.NumericStd",
+    };
+
+    [Fact]
+    public void Synthesis_names_front_end_types_only_where_listed()
+    {
+        var actual = new SortedSet<string>(StringComparer.Ordinal);
+        var unresolved = new List<string>();
+        foreach (var type in Interpreter.GetTypes().Where(t => Outermost(t).Namespace is { } ns
+                     && (ns == "Interpreter.Synthesis" || ns.StartsWith("Interpreter.Synthesis.", StringComparison.Ordinal))))
+            foreach (var used in Referenced(type, unresolved).Where(IsFrontEnd))
+                actual.Add($"{Name(Outermost(type))} → {Name(Outermost(used))}");
+        Assert.True(unresolved.Count == 0, "tokens of the IL the scan could not resolve (it must see every reference):\n  " + string.Join("\n  ", unresolved));
+        var added = actual.Except(SynthesisAllowed).ToList();
+        var gone = SynthesisAllowed.Except(actual).ToList();
+        Assert.True(added.Count == 0 && gone.Count == 0,
+            (added.Count > 0 ? $"synthesis gained {added.Count} dependencies on front-end types; read the IR or a contract of the runtime " +
+                               "(IrRuntime, IrDesign.Names…):\n  " + string.Join("\n  ", added) + "\n" : "") +
+            (gone.Count > 0 ? $"{gone.Count} listed dependencies are gone: remove them from SynthesisAllowed so the list only goes down:\n  " + string.Join("\n  ", gone) : ""));
+    }
+
     private static bool IsNeutral(Type t) => t.Namespace is { } ns
         && (ns == "Interpreter.Ir" || ns.StartsWith("Interpreter.Ir.", StringComparison.Ordinal)
             || ns == "Interpreter.Engine" || ns.StartsWith("Interpreter.Engine.", StringComparison.Ordinal));
