@@ -1,4 +1,3 @@
-using Interpreter.Vhdl.Analysis;
 using Kmila.Shared.Services.VisualRun;
 
 namespace Kmila.Shared.Tests;
@@ -10,7 +9,7 @@ public class VisualSessionTests
     {
         public KvizDoc Doc { get; } = new();
         public KvizComponent? Selected => null;
-        public Entity? Entity => null;
+        public Interpreter.Ir.IrDesign? Design => null;
         public bool Running => false;
         public Func<string, string>? LiveValue => null;
         public string EmptyHint => "";
