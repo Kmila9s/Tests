@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "blk_gen.vhdl"
+  ],
+  "top": "blk_gen",
+  "entity": "blk_gen"
+}
