@@ -1,0 +1,35 @@
+$date
+  Tue Dec 22 08:01:08 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module h2b_signal_hidden_by_variable $end
+$var reg 1 ! clk $end
+$var reg 1 " q $end
+$var reg 4 # sent[3:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+0!
+0"
+b1010 #
+#5000000
+1!
+1"
+#10000000
+0!
+#15000000
+1!
+0"
+#20000000
+0!

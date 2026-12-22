@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "h2_local_variable_capture.vhdl"
+  ],
+  "top": "h2_local_variable_capture",
+  "entity": "h2_local_variable_capture"
+}
