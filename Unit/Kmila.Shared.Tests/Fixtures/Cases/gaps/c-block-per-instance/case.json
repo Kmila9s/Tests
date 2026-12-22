@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c-block-per-instance",
+  "title": "C: a block in the architecture of an entity instantiated twice declares one signal per instance",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v332/c_bloques",
+  "license": "project",
+  "fetchedAt": "2026-12-22",
+  "problemDescription": "The two instances drive the signal their block declares with different values; the flattened text had one signal for both, so the two drivers resolved to 'X'. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 10
+}
