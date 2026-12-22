@@ -42,6 +42,15 @@ public class CheckServiceTests
     }
 
     [Fact]
+    public void A_labeled_block_inside_a_generate_may_repeat_its_label_at_its_end()
+    {
+        // v3.3.2 Z (strict_scan): `b : block … end block b;` in a for-generate was reported as GHDL-END-LABEL ("end label
+        // for an unlabeled … statement"); GHDL 6.0.0 accepts it (the fixture's expected.vcd is its run).
+        var report = CheckService.Check([TestDesigns.FixturePath("Cases", "gaps", "b-block-in-generate-copies", "variants", "vhdl", "reference", "blk_gen.vhdl")]);
+        Assert.True(report.Errors == 0, $"blk_gen.vhdl is valid VHDL that GHDL 6.0.0 analyzes and runs; got:\n{Shown(report)}");
+    }
+
+    [Fact]
     public void An_inferred_entry_no_unit_matches_elaborates_the_top_it_picks_and_says_which()
     {
         // M9: main_test.vhd declares ha_tb (it instantiates ha from ha.vhd); before v3.3.2 E it ran without its instance, in silence.
