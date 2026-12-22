@@ -1,0 +1,39 @@
+$date
+  Tue Dec 22 16:45:58 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module d_real_left_pkg $end
+$upscope $end
+$scope module d_real_left $end
+$var real 64 ! r $end
+$var real 64 " r_in $end
+$var real 64 # r_dn $end
+$var real 64 $ r_pk $end
+$var real 64 % r_dt $end
+$var real 64 & r_my $end
+$var integer 32 ' i_my $end
+$var integer 32 ( i_dn $end
+$var real 64 ) sum $end
+$upscope $end
+$enddefinitions $end
+#0
+r-1.7976931348623157e308 !
+r5.0e-1 "
+r2.0 #
+r2.5e-1 $
+r1.0 %
+r-1.0 &
+b11111111111111111111111111111101 '
+b111 (
+r0.0 )
+#5000000
+b11111111111111111111111111111110 '
+b110 (
+r-1.7976931348623157e308 )

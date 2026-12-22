@@ -38,7 +38,11 @@ internal static class EvaluatorGolden
         foreach (var (call, result) in rows)
         {
             string? accepted = explained?.GetValueOrDefault(call);
-            if (!expected.TryGetValue(call, out var want)) problems.Add($"{call}: not in {table} (got {result})");
+            if (!expected.TryGetValue(call, out var want))
+            {
+                // A row new to the table (its key carries a value that changed on purpose) passes only as listed.
+                if (accepted != result) problems.Add($"{call}: not in {table}{(accepted is null ? "" : $" (listed as {accepted})")} (got {result})");
+            }
             else if (accepted is not null && want == result) problems.Add($"{call}: listed as an explained change to {accepted}, but gives the table's {want} again (stale: remove it from the list)");
             else if (want != result && accepted != result)
                 problems.Add($"{call}: expected {want}{(accepted is null ? "" : $" (or the explained {accepted})")}, got {result}");

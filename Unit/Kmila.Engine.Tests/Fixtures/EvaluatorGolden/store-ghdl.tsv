@@ -1,0 +1,7 @@
+# v3.3.2 D (H6): rows of store.tsv.gz whose value changed to follow GHDL 6 and the LRM: call TAB result now TAB evidence.
+# A real declared without := starts at real'left (LRM 6.4.2.3, 5.2.5), not at 0. GHDL 6.0.0 on
+# Documentacion/handoffs/repros_gaps_2026-11-16/v332/d_hw/h6_real_left.vhdl prints r=-1.7976931348623157e308.
+# The two declared rows also read as Double, their declared type (they were in store-explained.tsv for G1 with 0).
+108 r:Real/INTEGER[0]/real declared	Double:-1.7976931348623157E+308 | Real:-1.7976931348623157E+308	GHDL: signal r : real; -> real'image(r) = -1.7976931348623157e308 (ghdl_h6_real_left.txt)
+114 r:Real/INTEGER[0]/real write back declared	Double:-1.7976931348623157E+308 | Real:-1.7976931348623157E+308	the declared value written back: real'left again
+115 r:Real/INTEGER[0]/real write packed Real:-1.7976931348623157E+308	Double:-1.7976931348623157E+308 | Real:-1.7976931348623157E+308	the row keyed by the declared value (was Real:0): real'left packed

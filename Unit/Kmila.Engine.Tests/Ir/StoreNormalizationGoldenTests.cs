@@ -15,7 +15,9 @@ namespace Kmila.Engine.Tests.Ir;
 /// in <c>Fixtures/EvaluatorGolden/store.tsv.gz</c> before the store cell lost its object form, so the change is checked
 /// to give the identical value. The rows G1 changed on purpose are in <c>store-explained.tsv</c>, each with its reason: in
 /// them only the CLR type of the object the evaluator reads changes (an integer written as text reads as <c>int</c>, a real
-/// as <c>double</c>: its declared type); its text and its packed value stay the table's, which this test checks too. For every object of a design declaring each kind of type the engine stores (logic, bit,
+/// as <c>double</c>: its declared type); its text and its packed value stay the table's, which this test checks too. The rows
+/// whose value changed to follow GHDL are in <c>store-ghdl.tsv</c>, each with GHDL's evidence (v3.3.2 D, H6: a real declared
+/// without <c>:=</c> starts at <c>real'left</c>). For every object of a design declaring each kind of type the engine stores (logic, bit,
 /// boolean, character, integers and their subtypes, real, vectors in both directions, numeric_std, bit_vector, string, an
 /// enumeration, a record, arrays, time) a row holds:
 /// <list type="bullet">
@@ -155,26 +157,33 @@ public class StoreNormalizationGoldenTests
             Row($"loop k write {Show(value)}", Observe(loopCtx, loop));
         }
 
-        var explained = Explained();
+        var explained = ListOf("store-explained.tsv");
+        var ghdl = ListOf("store-ghdl.tsv");
         var golden = EvaluatorGolden.Read("store.tsv.gz");
         // An explained change keeps the text and the packed value of the table's result: only the CLR type may differ.
         var notTypeOnly = explained.Where(e => golden.TryGetValue(e.Key, out var was) && WithoutType(was) != WithoutType(e.Value))
             .Select(e => $"{e.Key}: the table has {golden[e.Key]}, the list {e.Value}").ToList();
         Assert.True(notTypeOnly.Count == 0, "store-explained.tsv may only change the CLR type of a result, never its text or packed value:\n"
             + string.Join('\n', notTypeOnly));
-        EvaluatorGolden.Verify("store.tsv.gz", [.. Rows], explained);
+        // A row follows one list at most, and every listed row is one the design still gives (else the list is stale).
+        var both = explained.Keys.Intersect(ghdl.Keys).ToList();
+        Assert.True(both.Count == 0, $"a row is listed in store-explained.tsv and in store-ghdl.tsv: {string.Join(", ", both)}");
+        var calls = Rows.Select(r => r.Call).ToHashSet(StringComparer.Ordinal);
+        var unused = explained.Keys.Concat(ghdl.Keys).Where(k => !calls.Contains(k)).ToList();
+        Assert.True(unused.Count == 0, $"listed rows the test no longer gives (remove them from their list): {string.Join(", ", unused)}");
+        EvaluatorGolden.Verify("store.tsv.gz", [.. Rows], explained.Concat(ghdl).ToDictionary(StringComparer.Ordinal));
     }
 
-    // The rows of store-explained.tsv: call → result now (its third column is the reason).
-    private static Dictionary<string, string> Explained()
+    // The rows of a list of changes: call → result now (its third column is the reason or GHDL's evidence).
+    private static Dictionary<string, string> ListOf(string file)
     {
-        string path = EngineFixture.FixturePath("EvaluatorGolden", "store-explained.tsv");
-        Assert.True(File.Exists(path), $"the list of explained changes store-explained.tsv is missing at {path}");
+        string path = EngineFixture.FixturePath("EvaluatorGolden", file);
+        Assert.True(File.Exists(path), $"the list of changes {file} is missing at {path}");
         var rows = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var line in File.ReadLines(path).Where(l => l.Length > 0 && !l.StartsWith('#')))
         {
             var cols = line.Split('\t');
-            Assert.True(cols.Length == 3, $"store-explained.tsv: a row needs call, result and reason separated by tabs: {line}");
+            Assert.True(cols.Length == 3, $"{file}: a row needs call, result and reason separated by tabs: {line}");
             rows[cols[0]] = cols[1];
         }
         return rows;
