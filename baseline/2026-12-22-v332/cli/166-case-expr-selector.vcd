@@ -1,0 +1,18 @@
+$date
+   2026-12-22 17:20:47
+$end
+$version
+   Kmila
+$end
+$timescale
+   1ps
+$end
+$scope module case_expr_selector $end
+$var reg 4 ! val[3:0] $end
+$var reg 7 " seg[6:0] $end
+$upscope $end
+$enddefinitions $end
+$dumpvars
+bUUUU !
+b0000001 "
+$end

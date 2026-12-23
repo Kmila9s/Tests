@@ -1,0 +1,39 @@
+$date
+  Tue Dec 22 07:16:06 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module blk_two $end
+$var reg 1 ! a $end
+$var reg 1 " p $end
+$var reg 1 # q $end
+$scope module b1 $end
+$var reg 1 $ u $end
+$upscope $end
+$scope module b2 $end
+$var reg 1 % u $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+0!
+0"
+1#
+0$
+1%
+#5000000
+1!
+1"
+0#
+1$
+0%

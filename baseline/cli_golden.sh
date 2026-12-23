@@ -26,6 +26,11 @@ for c in 001-and-gate 002-decoder-3to8 003-counter-8bit 128-unsigned-slice-assig
   $K flow $f -o $OUT/$c.puml >/dev/null 2>&1; echo "flow=$?" >> $OUT/$c.exit
   $K fit $f > $OUT/$c.fit.txt 2>&1; echo "fit=$?" >> $OUT/$c.exit
 done
+# A design in two files whose top file is not named after an entity (v3.3.2 E): the inferred entry is no unit, so Kmila
+# elaborates the top it picks (chain_top) and says so; GHDL 6 gives the same hierarchy and values (baseline README).
+m=Tests/baseline/cli-designs/multi-inferred
+$K check $m/multi_design.vhdl $m/chain_inv.vhdl > $OUT/multi-inferred.check.txt 2>&1; echo "check=$?" > $OUT/multi-inferred.exit
+$K sim -t $m/multi_design.vhdl --file $m/chain_inv.vhdl --duration 50ns -o $OUT/multi-inferred.vcd > /dev/null 2>$OUT/multi-inferred.sim.err; echo "sim=$?" >> $OUT/multi-inferred.exit
 # The sim log carries the absolute output path; normalise it so baselines are portable.
 sed -i '' -E "s| → .*/([^/]+\.vcd)$| → \1|" $OUT/*.sim.err
 

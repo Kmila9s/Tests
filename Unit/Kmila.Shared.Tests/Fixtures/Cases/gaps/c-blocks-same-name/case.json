@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-c-blocks-same-name",
+  "title": "C: two blocks of one architecture declare a signal of the same name",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v332/c_bloques",
+  "license": "project",
+  "fetchedAt": "2026-12-22",
+  "problemDescription": "Each block drives its own u; the parser hoisted both into one signal, so the two drivers resolved to 'X'. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 10
+}

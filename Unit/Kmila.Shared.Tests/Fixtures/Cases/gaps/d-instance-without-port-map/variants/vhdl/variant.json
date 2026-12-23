@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "h5_instance_without_port_map.vhdl"
+  ],
+  "top": "h5_instance_without_port_map",
+  "entity": "h5_instance_without_port_map"
+}

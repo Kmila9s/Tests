@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "h2b_signal_hidden_by_variable.vhdl"
+  ],
+  "top": "h2b_signal_hidden_by_variable",
+  "entity": "h2b_signal_hidden_by_variable"
+}

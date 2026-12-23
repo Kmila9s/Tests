@@ -66,6 +66,56 @@ public class NamespaceLayoutTests
                               string.Join("\n  ", gone) : ""));
     }
 
+    /// <summary>
+    /// Lines of Engine and Ir that name the VHDL side in source (<c>using Interpreter.Vhdl…</c>, <c>Parser.…</c>), per file
+    /// (v3.3.2 G4). The IL scans see signatures and calls, not constants the compiler folds in (<c>PhysicalTime.FsPerNs</c>);
+    /// this one sees those too. The lines left are the pairs <c>IrNeutralityTests</c> lists; the list only goes down (v3.3.3 N1: 0).
+    /// </summary>
+    private static readonly Dictionary<string, int> AllowedVhdlSourceLines = new(StringComparer.Ordinal)
+    {
+        ["Interpreter/Engine/DeltaCycleEngine.cs"] = 2,
+        ["Interpreter/Engine/SignalAttributeHandler.cs"] = 1,
+        ["Interpreter/Engine/Models/InternalRunException.cs"] = 1,
+        ["Interpreter/Engine/Models/RunMessage.cs"] = 1,
+        ["Interpreter/Engine/Models/SimulationRuntimeException.cs"] = 1,
+        ["Interpreter/Engine/Execution/Executor.cs"] = 2,
+        ["Interpreter/Engine/Execution/Frames.cs"] = 1,
+        ["Interpreter/Ir/IrSignal.cs"] = 1,
+        ["Interpreter/Ir/IrValues.cs"] = 1,
+        ["Interpreter/Ir/Statements/IrStatement.cs"] = 1,
+    };
+
+    private static readonly System.Text.RegularExpressions.Regex VhdlInSource =
+        new(@"\bInterpreter\.Vhdl\b|\bParser\.\w|^\s*using\s+Parser\b", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    [Fact]
+    public void Engine_and_ir_sources_name_the_vhdl_side_only_where_listed()
+    {
+        string root = InterpreterRoot();
+        var grown = new List<string>();
+        foreach (var dir in new[] { "Engine", "Ir" })
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(root, dir), "*.cs", SearchOption.AllDirectories))
+            {
+                string rel = "Interpreter/" + Path.GetRelativePath(root, file).Replace('\\', '/');
+                if (rel.Contains("/obj/") || rel.Contains("/bin/")) continue;
+                int count = File.ReadLines(file).Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)).Count(l => VhdlInSource.IsMatch(l));
+                int allowed = AllowedVhdlSourceLines.GetValueOrDefault(rel);
+                if (count > allowed)
+                    grown.Add($"{rel}: {count} lines naming Interpreter.Vhdl/Parser (allowed {allowed}): use the neutral type (IrTime, IrNames, IrValue…) or move the code to Interpreter.Vhdl.*");
+            }
+        Assert.True(grown.Count == 0, "Engine/Ir sources name the VHDL side where the list does not allow it (v3.3.2 G4):\n" + string.Join('\n', grown));
+    }
+
+    /// <summary>The Interpreter repository (the folder with <c>Engine</c> and <c>Ir</c>), walking up from the test binaries.</summary>
+    private static string InterpreterRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (Directory.Exists(Path.Combine(dir.FullName, "Interpreter", "Engine")) && Directory.Exists(Path.Combine(dir.FullName, "Interpreter", "Ir")))
+                return Path.Combine(dir.FullName, "Interpreter");
+        throw new DirectoryNotFoundException(
+            $"no folder above {AppContext.BaseDirectory} holds Interpreter/Engine and Interpreter/Ir: the test reads the Interpreter's sources and needs the checkout side by side");
+    }
+
     private static bool IsVhdl(Type t) =>
         t.Namespace is { } ns && (ns.StartsWith("Interpreter.Vhdl", StringComparison.Ordinal) || ns == "Parser.Models");
 

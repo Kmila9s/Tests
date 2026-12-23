@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-b-block-in-generate-copies",
+  "title": "B: a block inside a for generate declares one signal per copy",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v332/b_bloque_en_generate",
+  "license": "project",
+  "fetchedAt": "2026-12-21",
+  "problemDescription": "Each copy of the generate drives the signal its block declares with a different value; the flattened text had one signal for every copy, so the two drivers resolved to 'X'. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

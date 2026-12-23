@@ -118,7 +118,8 @@ public class RecordTests
         int scope = vcd.IndexOf("$scope module c $end");
         Assert.True(scope > 0, "record c has its own scope");
         var vars = vcd.Skip(scope + 1).TakeWhile(l => l != "$upscope $end").Select(l => l.Split(' ')).ToList();
-        Assert.Equal(["integer 32 cnt", "integer 32 lim", "reg 2 s", "wire 1 ok"],
+        // v3.3.2 C: every logic value is a reg, as GHDL dumps it (no `wire` in any golden of the bench or the fixtures).
+        Assert.Equal(["integer 32 cnt", "integer 32 lim", "reg 2 s", "reg 1 ok"],
             vars.Select(v => $"{v[1]} {v[2]} {v[4]}"));
         Assert.DoesNotContain(vcd, l => l.EndsWith(" idle $end"));   // enum literals are not signals
 

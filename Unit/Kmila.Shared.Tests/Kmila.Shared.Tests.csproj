@@ -36,6 +36,8 @@
     <ProjectReference Include="../../../App/Kmila/Kmila.TestKit/Kmila.TestKit.csproj" />
     <!-- UI2-F2: the MCP server for agents (kmila-mcp); its tools are called directly and over stdio. -->
     <ProjectReference Include="../../../App/Kmila/Kmila.Mcp/Kmila.Mcp.csproj" />
+    <!-- v3.3.2 E: the CLI's services (check, fit, synth, stimulus parsing) shared with the MCP connector. -->
+    <ProjectReference Include="../../../App/Kmila/Kmila.CLI/Kmila.CLI.csproj" />
   </ItemGroup>
   <!-- UI2-G2 (P21): the board over KmilaHardware, when that sibling repository is there (BoardServiceTests). -->
   <PropertyGroup Condition="Exists('../../../KmilaHardware/host/Kmila.Hardware/Kmila.Hardware.csproj')">
@@ -77,6 +79,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Include="Fixtures/V327/*.*">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Fixtures/V332/*.*">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Include="Fixtures/Elaboration/**/*.*">

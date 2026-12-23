@@ -1,0 +1,46 @@
+$date
+  Mon Dec 21 21:59:27 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module textio $end
+$upscope $end
+$scope module std_logic_1164 $end
+$upscope $end
+$scope module blk_gen $end
+$var reg 2 ! a[1:0] $end
+$var reg 2 " z[1:0] $end
+$scope module g(0) $end
+$var reg 1 # t $end
+$scope module b $end
+$var reg 1 $ u $end
+$upscope $end
+$upscope $end
+$scope module g(1) $end
+$var reg 1 % t $end
+$scope module b $end
+$var reg 1 & u $end
+$upscope $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+b01 !
+b01 "
+1#
+1$
+0%
+0&
+#5000000
+b10 !
+b10 "
+0#
+0$
+1%
+1&

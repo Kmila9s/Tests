@@ -1,0 +1,109 @@
+$date
+  Tue Dec 22 08:01:10 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module h5_comps $end
+$upscope $end
+$scope module h5_instance_without_port_map $end
+$scope module e $end
+$var integer 32 ! n $end
+$upscope $end
+$scope module c $end
+$var integer 32 " n $end
+$upscope $end
+$scope module p $end
+$var integer 32 # n $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+b0 !
+b0 "
+b0 #
+#1000000
+b1 !
+b1 "
+b1 #
+#2000000
+b10 !
+b10 "
+b10 #
+#3000000
+b11 !
+b11 "
+b11 #
+#4000000
+b100 !
+b100 "
+b100 #
+#5000000
+b101 !
+b101 "
+b101 #
+#6000000
+b110 !
+b110 "
+b110 #
+#7000000
+b111 !
+b111 "
+b111 #
+#8000000
+b1000 !
+b1000 "
+b1000 #
+#9000000
+b1001 !
+b1001 "
+b1001 #
+#10000000
+b1010 !
+b1010 "
+b1010 #
+#11000000
+b1011 !
+b1011 "
+b1011 #
+#12000000
+b1100 !
+b1100 "
+b1100 #
+#13000000
+b1101 !
+b1101 "
+b1101 #
+#14000000
+b1110 !
+b1110 "
+b1110 #
+#15000000
+b1111 !
+b1111 "
+b1111 #
+#16000000
+b10000 !
+b10000 "
+b10000 #
+#17000000
+b10001 !
+b10001 "
+b10001 #
+#18000000
+b10010 !
+b10010 "
+b10010 #
+#19000000
+b10011 !
+b10011 "
+b10011 #
+#20000000
+b10100 !
+b10100 "
+b10100 #

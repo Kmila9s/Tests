@@ -27,7 +27,7 @@ public class RealNumberTests
     [InlineData(-1.7976931348623157e308, "-1.7976931348623157e308")]
     public void A_real_is_dumped_as_GHDL_writes_it(double value, string ghdl)
     {
-        string got = SignalHistory.RealVcdText(value);
+        string got = VcdFormat.RealText(value);
         Assert.True(got == ghdl, $"real {value:R}: GHDL dumps \"{ghdl}\", Kmila wrote \"{got}\"");
     }
 

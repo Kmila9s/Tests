@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-d-real-starts-at-its-left",
+  "title": "Un objeto real o de un tipo range sin := arranca en su 'left",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v332/d_hw",
+  "license": "project",
+  "fetchedAt": "2026-12-22",
+  "problemDescription": "v3.3.2 D (H6): sin valor inicial, un real arrancaba en 0 (GHDL: real'left = -1.7976931348623157e308, o el límite izquierdo de su rango, subtipo o tipo flotante) y un objeto de 'type t is range' se leía como un vector de 32 bits ('U'). Ahora arranca en su 'left y se vuelca como integer 32.",
+  "ports": [],
+  "durationNs": 20
+}

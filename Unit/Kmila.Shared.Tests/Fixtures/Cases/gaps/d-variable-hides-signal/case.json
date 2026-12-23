@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-d-variable-hides-signal",
+  "title": "D: a process variable hides the signal of the same name",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v332/d_hw",
+  "license": "project",
+  "fetchedAt": "2026-12-22",
+  "problemDescription": "sent := not sent wrote the signal sent; the variable hides it, as GHDL resolves it (-Whide). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

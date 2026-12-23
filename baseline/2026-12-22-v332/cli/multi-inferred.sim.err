@@ -1,0 +1,2 @@
+multi_design.vhdl: warning [ENTRY-NOT-FOUND]: cannot find entity or configuration "multi_design"; using "chain_top"
+[sim] entity=chain_top signals=4 durationFs=50000000 213ms → multi-inferred.vcd
