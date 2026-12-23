@@ -41,11 +41,12 @@ variables:
       }
     # Clean any stale sibling checkout a previous job left on the runner —
     # otherwise an out-of-date copy is reused and breaks the build (CS1061).
+    # Core (v3.3.3 N1: Interpreter.Core, which Parser and Interpreter reference) first.
     # Dependency order: Parser + LibraryCompiler first (needed by Interpreter),
     # then Interpreter, TimeMachine, Debugger, KmilaHardware (UI2-G2: the board in the App, Kmila.Board; it has no work
     # branches of the UI, so it comes at its default branch), and finally the App.
-    - rm -rf ../Parser ../LibraryCompiler ../Interpreter ../TimeMachine ../Debugger ../KmilaHardware ../App
-    - for r in Parser LibraryCompiler Interpreter TimeMachine Debugger KmilaHardware; do clone_sibling "$r" "../$r"; done
+    - rm -rf ../Core ../Parser ../LibraryCompiler ../Interpreter ../TimeMachine ../Debugger ../KmilaHardware ../App
+    - for r in Core Parser LibraryCompiler Interpreter TimeMachine Debugger KmilaHardware; do clone_sibling "$r" "../$r"; done
     - mkdir -p ../App && clone_sibling Kmila ../App/Kmila
 
 before_script: *clone-siblings
