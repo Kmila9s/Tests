@@ -47,15 +47,13 @@ public class IrNeutralityTests
     /// </summary>
     private static readonly SortedSet<string> SynthesisAllowed = new(StringComparer.Ordinal)
     {
-        // The name of a constant element of a vector target (VectorIndexing.PartName). Since v3.3.3 N1 a record target's
+        // The name of a constant element of a vector target (VectorIndexing.PartName: VHDL writes q(3), SystemVerilog q[3]; a
+        // naming rule of the language, in the handoff's «Pendientes»). Since v3.3.3 N1 a record target's
         // field width is the IR's field node's (IrField.Width), no longer the VHDL record layout's (FieldSlot, RecordLayout).
         "Interpreter.Synthesis.BodySynthesizer → Interpreter.Vhdl.Models.VectorIndexing",
-        // Literal text, std_logic states and the numeric_std/integer result widths of VHDL operators (v3.3.3 N4: IIrWidthRules).
-        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Lowering.VhdlExpressionTree",
-        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Models.HdlLiteral",
-        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Models.IntegerArithmetic",
+        // The std_logic states of a constant's bits (v3.3.3 N5: the design's logic system). Since v3.3.3 N4 result widths and
+        // folded integers are the language's (IrRuntime.Operators), integer constants the IR's (IrConst.Integer, IrCodec.TryInteger).
         "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Models.StdLogic",
-        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Semantics.NumericStd",
     };
 
     [Fact]
