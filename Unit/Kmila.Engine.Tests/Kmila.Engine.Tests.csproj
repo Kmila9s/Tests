@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- xUnit suite for the engine projects (Parser, Interpreter, Debugger,
+  <!-- xUnit suite for the engine projects (Core, Parser, Interpreter, Debugger,
        LibraryCompiler, TimeMachine). Replaces the hand-rolled console
        harnesses that used to live inside those (shipping) assemblies. -->
   <PropertyGroup>

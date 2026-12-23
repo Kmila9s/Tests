@@ -2,6 +2,7 @@ using Interpreter.Ir;
 using Kmila.Frontend;
 using Xunit;
 using Interpreter.Vhdl.Lowering;
+using Interpreter.Vhdl.Models;
 
 namespace Kmila.Engine.Tests.Ir;
 

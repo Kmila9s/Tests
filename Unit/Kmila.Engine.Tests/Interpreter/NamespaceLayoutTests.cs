@@ -10,7 +10,10 @@ namespace Interpreter.Tests;
 /// </summary>
 public class NamespaceLayoutTests
 {
-    private static readonly Assembly Engine = typeof(global::Interpreter.Engine.SimulationRunner).Assembly;
+    // v3.3.3 N1: the IR and the engine are the assembly Interpreter.Core (repository Core); the VHDL front-end and synthesis
+    // stay in Interpreter.
+    private static readonly Assembly Engine = CoreLayout.Core;
+    private static readonly Assembly Interpreter = CoreLayout.Interpreter;
 
     private static readonly HashSet<string> Namespaces =
     [
@@ -27,8 +30,10 @@ public class NamespaceLayoutTests
     [
     ];
 
-    private static IEnumerable<Type> TopLevelTypes() =>
-        Engine.GetTypes().Where(t => !t.IsNested && !t.Name.Contains('<') && t.Namespace is not null
+    private static IEnumerable<Type> TopLevelTypes() => TopLevelTypes(Engine).Concat(TopLevelTypes(Interpreter));
+
+    private static IEnumerable<Type> TopLevelTypes(Assembly assembly) =>
+        assembly.GetTypes().Where(t => !t.IsNested && !t.Name.Contains('<') && t.Namespace is not null
                                      && !t.Namespace.StartsWith("System", StringComparison.Ordinal)
                                      && !t.Namespace.StartsWith("Microsoft", StringComparison.Ordinal));
 
@@ -38,8 +43,25 @@ public class NamespaceLayoutTests
         var stray = TopLevelTypes().Where(t => !Namespaces.Contains(t.Namespace!))
             .Select(t => $"{t.Namespace}.{t.Name}").Order(StringComparer.Ordinal).ToList();
         Assert.True(stray.Count == 0,
-            "these Interpreter types are outside the folder = namespace layout of v3.3.0 (Vhdl.*, Engine.*, Ir.*, Synthesis.*): " +
+            "these types of Interpreter.Core and Interpreter are outside the folder = namespace layout of v3.3.0 (Vhdl.*, Engine.*, Ir.*, Synthesis.*): " +
             "move each one to the folder of its side, or add the namespace here if it is a new part of the layout\n  " + string.Join("\n  ", stray));
+    }
+
+    /// <summary>
+    /// v3.3.3 N1: one implementation of the IR and the engine. Interpreter.Core holds only <c>Interpreter.Ir.*</c> and
+    /// <c>Interpreter.Engine.*</c>; Interpreter holds none of them (a type there would be a second copy, or one that belongs
+    /// in Core).
+    /// </summary>
+    [Fact]
+    public void The_IR_and_the_engine_live_only_in_the_core_assembly()
+    {
+        var outsideCore = TopLevelTypes(Engine).Where(t => !CoreLayout.IsCore(t.Namespace)).Select(t => $"{t.Namespace}.{t.Name}").Order(StringComparer.Ordinal).ToList();
+        var leftBehind = TopLevelTypes(Interpreter).Where(t => CoreLayout.IsCore(t.Namespace)).Select(t => $"{t.Namespace}.{t.Name}").Order(StringComparer.Ordinal).ToList();
+        Assert.True(outsideCore.Count == 0 && leftBehind.Count == 0,
+            (outsideCore.Count > 0 ? $"{Engine.GetName().Name} holds types outside Interpreter.Ir.*/Interpreter.Engine.* (a front-end's code " +
+                                     "goes to its own assembly):\n  " + string.Join("\n  ", outsideCore) + "\n" : "") +
+            (leftBehind.Count > 0 ? $"{Interpreter.GetName().Name} holds IR or engine types (they live in {Engine.GetName().Name}, repository Core):\n  " +
+                                    string.Join("\n  ", leftBehind) : ""));
     }
 
     [Fact]
@@ -69,20 +91,10 @@ public class NamespaceLayoutTests
     /// <summary>
     /// Lines of Engine and Ir that name the VHDL side in source (<c>using Interpreter.Vhdl…</c>, <c>Parser.…</c>), per file
     /// (v3.3.2 G4). The IL scans see signatures and calls, not constants the compiler folds in (<c>PhysicalTime.FsPerNs</c>);
-    /// this one sees those too. The lines left are the pairs <c>IrNeutralityTests</c> lists; the list only goes down (v3.3.3 N1: 0).
+    /// this one sees those too. The list only goes down; since v3.3.3 N1 it is empty (Engine and Ir are the repository Core).
     /// </summary>
     private static readonly Dictionary<string, int> AllowedVhdlSourceLines = new(StringComparer.Ordinal)
     {
-        ["Interpreter/Engine/DeltaCycleEngine.cs"] = 2,
-        ["Interpreter/Engine/SignalAttributeHandler.cs"] = 1,
-        ["Interpreter/Engine/Models/InternalRunException.cs"] = 1,
-        ["Interpreter/Engine/Models/RunMessage.cs"] = 1,
-        ["Interpreter/Engine/Models/SimulationRuntimeException.cs"] = 1,
-        ["Interpreter/Engine/Execution/Executor.cs"] = 2,
-        ["Interpreter/Engine/Execution/Frames.cs"] = 1,
-        ["Interpreter/Ir/IrSignal.cs"] = 1,
-        ["Interpreter/Ir/IrValues.cs"] = 1,
-        ["Interpreter/Ir/Statements/IrStatement.cs"] = 1,
     };
 
     private static readonly System.Text.RegularExpressions.Regex VhdlInSource =
@@ -91,12 +103,12 @@ public class NamespaceLayoutTests
     [Fact]
     public void Engine_and_ir_sources_name_the_vhdl_side_only_where_listed()
     {
-        string root = InterpreterRoot();
+        string root = CoreRoot();
         var grown = new List<string>();
         foreach (var dir in new[] { "Engine", "Ir" })
             foreach (var file in Directory.EnumerateFiles(Path.Combine(root, dir), "*.cs", SearchOption.AllDirectories))
             {
-                string rel = "Interpreter/" + Path.GetRelativePath(root, file).Replace('\\', '/');
+                string rel = "Core/" + Path.GetRelativePath(root, file).Replace('\\', '/');
                 if (rel.Contains("/obj/") || rel.Contains("/bin/")) continue;
                 int count = File.ReadLines(file).Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)).Count(l => VhdlInSource.IsMatch(l));
                 int allowed = AllowedVhdlSourceLines.GetValueOrDefault(rel);
@@ -106,24 +118,20 @@ public class NamespaceLayoutTests
         Assert.True(grown.Count == 0, "Engine/Ir sources name the VHDL side where the list does not allow it (v3.3.2 G4):\n" + string.Join('\n', grown));
     }
 
-    /// <summary>The Interpreter repository (the folder with <c>Engine</c> and <c>Ir</c>), walking up from the test binaries.</summary>
-    private static string InterpreterRoot()
+    /// <summary>The Core repository (the folder with <c>Engine</c> and <c>Ir</c>, v3.3.3 N1), walking up from the test binaries.</summary>
+    private static string CoreRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (Directory.Exists(Path.Combine(dir.FullName, "Interpreter", "Engine")) && Directory.Exists(Path.Combine(dir.FullName, "Interpreter", "Ir")))
-                return Path.Combine(dir.FullName, "Interpreter");
+            if (Directory.Exists(Path.Combine(dir.FullName, "Core", "Engine")) && Directory.Exists(Path.Combine(dir.FullName, "Core", "Ir")))
+                return Path.Combine(dir.FullName, "Core");
         throw new DirectoryNotFoundException(
-            $"no folder above {AppContext.BaseDirectory} holds Interpreter/Engine and Interpreter/Ir: the test reads the Interpreter's sources and needs the checkout side by side");
+            $"no folder above {AppContext.BaseDirectory} holds Core/Engine and Core/Ir: the test reads the sources of the IR and the engine (repository Core) and needs the checkout side by side");
     }
 
     private static bool IsVhdl(Type t) =>
         t.Namespace is { } ns && (ns.StartsWith("Interpreter.Vhdl", StringComparison.Ordinal) || ns == "Parser.Models");
 
-    private static Type Outermost(Type t)
-    {
-        while (t.DeclaringType is not null) t = t.DeclaringType;
-        return t;
-    }
+    private static Type Outermost(Type t) => CoreLayout.Outermost(t);
 
     private static IEnumerable<Type> Unwrap(Type t)
     {

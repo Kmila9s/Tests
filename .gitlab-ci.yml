@@ -10,6 +10,8 @@ include:
       file: '/commit-guard.yml'
     - project: 'kmila-9s/ci-templates'
       file: '/ghdl.yml'
+    - project: 'kmila-9s/ci-templates'
+      file: '/siblings.yml'
 
 stages:
     - test
@@ -25,7 +27,9 @@ variables:
 # vX.Y.Z nor main, e.g. ui2-b) each sibling is cloned at the SAME branch when it has one, else at its
 # default branch, so a branch of Tests is checked against the matching branch of the App. Version
 # branches and main keep cloning the default branches (the release order pushes the siblings first).
-.clone-siblings: &clone-siblings
+# ui2-b keeps its own clone (not ci-templates/siblings.yml, which on a work branch takes main for every sibling): Tests ui2-b
+# needs App ui2-b. Its key is not .clone-siblings, so it does not shadow the included template.
+.clone-work-siblings: &clone-siblings
     - |
       clone_sibling() {   # clone_sibling <repo> <dir>
         url="http://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}:8083/${CI_PROJECT_NAMESPACE}/$1.git"
@@ -55,7 +59,7 @@ unit-tests:
     stage: test
     # GHDL 6 on the PATH: HarnessTests.Vhdl_TheTypedHarnessRunsOnGhdl (v3.3.1 B) runs the typed harness on the
     # reference simulator, and it fails, never skips, without it. .ghdl-6 owns before_script, so the sibling
-    # clones (same work branch when it exists, see .clone-siblings) run at the start of script.
+    # clones (same work branch when it exists, see .clone-work-siblings) run at the start of script.
     extends: .ghdl-6
     script:
         - *clone-siblings

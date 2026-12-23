@@ -1,4 +1,5 @@
 using Parser.Models;
+using Interpreter.Engine.Models;
 
 namespace Kmila.Engine.Tests.Parser;
 
