@@ -28,6 +28,18 @@ public sealed class WaveformVcdExportTests
     }
 
     [Fact]
+    public async Task Rows_know_their_scope_and_keep_it_in_a_stored_run()
+    {
+        var run = await RunAsync(Design, "scopes_top", 10);
+        var stored = WaveformData.FromJson(WaveformData.FromSignalHistory(run.History).ToJson())!;
+        var inner = stored.Signals.Where(s => s.Scope == "m0.g(0).u").Select(s => s.Label).ToList();
+        Assert.True(inner.Contains("inner"),
+            $"the signal inner of m0.g(0).u should be a row of that scope named inner (P20 (2)); rows: " +
+            string.Join(", ", stored.Signals.Select(s => $"{s.Name} @ {s.Scope ?? "(top)"} as {s.Label}")));
+        Assert.True(stored.Signals.Any(s => s.Scope is null && s.Name == "a"), "the top's own signals have no scope");
+    }
+
+    [Fact]
     public async Task A_stored_run_exports_flat_with_regs_named_with_their_range()
     {
         var run = await RunAsync(Design, "scopes_top", 10);
