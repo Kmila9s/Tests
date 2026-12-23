@@ -14,8 +14,8 @@ namespace Interpreter.Tests;
 /// </summary>
 public class IrNeutralityTests
 {
-    private static readonly Assembly Core = typeof(global::Interpreter.Engine.SimulationRunner).Assembly;
-    private static readonly Assembly Interpreter = typeof(global::Interpreter.Vhdl.Lowering.VhdlDesignAdapter).Assembly;
+    private static readonly Assembly Core = CoreLayout.Core;
+    private static readonly Assembly Interpreter = CoreLayout.Interpreter;
 
     /// <summary>"Owner → front-end type" pairs left (owner: the top-level IR or engine type, front-end type: the top-level one it names).</summary>
     private static readonly SortedSet<string> Allowed = new(StringComparer.Ordinal)
@@ -48,7 +48,7 @@ public class IrNeutralityTests
     private static readonly SortedSet<string> SynthesisAllowed = new(StringComparer.Ordinal)
     {
         // The name of a constant element of a vector target (VectorIndexing.PartName). Since v3.3.3 N1 a record target's
-        // field width comes from the IR's RecordLeaves, no longer from the VHDL record layout (FieldSlot, RecordLayout).
+        // field width is the IR's field node's (IrField.Width), no longer the VHDL record layout's (FieldSlot, RecordLayout).
         "Interpreter.Synthesis.BodySynthesizer → Interpreter.Vhdl.Models.VectorIndexing",
         // Literal text, std_logic states and the numeric_std/integer result widths of VHDL operators (v3.3.3 N4: IIrWidthRules).
         "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Lowering.VhdlExpressionTree",
@@ -76,9 +76,7 @@ public class IrNeutralityTests
             (gone.Count > 0 ? $"{gone.Count} listed dependencies are gone: remove them from SynthesisAllowed so the list only goes down:\n  " + string.Join("\n  ", gone) : ""));
     }
 
-    private static bool IsNeutral(Type t) => t.Namespace is { } ns
-        && (ns == "Interpreter.Ir" || ns.StartsWith("Interpreter.Ir.", StringComparison.Ordinal)
-            || ns == "Interpreter.Engine" || ns.StartsWith("Interpreter.Engine.", StringComparison.Ordinal));
+    private static bool IsNeutral(Type t) => CoreLayout.IsCore(t.Namespace);
 
     private static bool IsFrontEnd(Type t) => Outermost(t).Namespace is { } ns
         && (ns.StartsWith("Interpreter.Vhdl", StringComparison.Ordinal) || ns == "Parser" || ns.StartsWith("Parser.", StringComparison.Ordinal));
@@ -86,11 +84,7 @@ public class IrNeutralityTests
     // A type's name without its generic arguments (IRelocatable`1, not IRelocatable`1[[…]]).
     private static string Name(Type t) => (t.IsGenericType ? t.GetGenericTypeDefinition() : t).FullName ?? t.Name;
 
-    private static Type Outermost(Type t)
-    {
-        while (t.DeclaringType is not null) t = t.DeclaringType;
-        return t;
-    }
+    private static Type Outermost(Type t) => CoreLayout.Outermost(t);
 
     private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 

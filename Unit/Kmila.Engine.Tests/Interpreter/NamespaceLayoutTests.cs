@@ -12,8 +12,8 @@ public class NamespaceLayoutTests
 {
     // v3.3.3 N1: the IR and the engine are the assembly Interpreter.Core (repository Core); the VHDL front-end and synthesis
     // stay in Interpreter.
-    private static readonly Assembly Engine = typeof(global::Interpreter.Engine.SimulationRunner).Assembly;
-    private static readonly Assembly Interpreter = typeof(global::Interpreter.Vhdl.Lowering.VhdlDesignAdapter).Assembly;
+    private static readonly Assembly Engine = CoreLayout.Core;
+    private static readonly Assembly Interpreter = CoreLayout.Interpreter;
 
     private static readonly HashSet<string> Namespaces =
     [
@@ -43,13 +43,9 @@ public class NamespaceLayoutTests
         var stray = TopLevelTypes().Where(t => !Namespaces.Contains(t.Namespace!))
             .Select(t => $"{t.Namespace}.{t.Name}").Order(StringComparer.Ordinal).ToList();
         Assert.True(stray.Count == 0,
-            "these Interpreter types are outside the folder = namespace layout of v3.3.0 (Vhdl.*, Engine.*, Ir.*, Synthesis.*): " +
+            "these types of Interpreter.Core and Interpreter are outside the folder = namespace layout of v3.3.0 (Vhdl.*, Engine.*, Ir.*, Synthesis.*): " +
             "move each one to the folder of its side, or add the namespace here if it is a new part of the layout\n  " + string.Join("\n  ", stray));
     }
-
-    private static bool IsCore(string ns) =>
-        ns is "Interpreter.Engine" or "Interpreter.Ir" || ns.StartsWith("Interpreter.Engine.", StringComparison.Ordinal)
-        || ns.StartsWith("Interpreter.Ir.", StringComparison.Ordinal);
 
     /// <summary>
     /// v3.3.3 N1: one implementation of the IR and the engine. Interpreter.Core holds only <c>Interpreter.Ir.*</c> and
@@ -59,8 +55,8 @@ public class NamespaceLayoutTests
     [Fact]
     public void The_IR_and_the_engine_live_only_in_the_core_assembly()
     {
-        var outsideCore = TopLevelTypes(Engine).Where(t => !IsCore(t.Namespace!)).Select(t => $"{t.Namespace}.{t.Name}").Order(StringComparer.Ordinal).ToList();
-        var leftBehind = TopLevelTypes(Interpreter).Where(t => IsCore(t.Namespace!)).Select(t => $"{t.Namespace}.{t.Name}").Order(StringComparer.Ordinal).ToList();
+        var outsideCore = TopLevelTypes(Engine).Where(t => !CoreLayout.IsCore(t.Namespace)).Select(t => $"{t.Namespace}.{t.Name}").Order(StringComparer.Ordinal).ToList();
+        var leftBehind = TopLevelTypes(Interpreter).Where(t => CoreLayout.IsCore(t.Namespace)).Select(t => $"{t.Namespace}.{t.Name}").Order(StringComparer.Ordinal).ToList();
         Assert.True(outsideCore.Count == 0 && leftBehind.Count == 0,
             (outsideCore.Count > 0 ? $"{Engine.GetName().Name} holds types outside Interpreter.Ir.*/Interpreter.Engine.* (a front-end's code " +
                                      "goes to its own assembly):\n  " + string.Join("\n  ", outsideCore) + "\n" : "") +
@@ -135,11 +131,7 @@ public class NamespaceLayoutTests
     private static bool IsVhdl(Type t) =>
         t.Namespace is { } ns && (ns.StartsWith("Interpreter.Vhdl", StringComparison.Ordinal) || ns == "Parser.Models");
 
-    private static Type Outermost(Type t)
-    {
-        while (t.DeclaringType is not null) t = t.DeclaringType;
-        return t;
-    }
+    private static Type Outermost(Type t) => CoreLayout.Outermost(t);
 
     private static IEnumerable<Type> Unwrap(Type t)
     {

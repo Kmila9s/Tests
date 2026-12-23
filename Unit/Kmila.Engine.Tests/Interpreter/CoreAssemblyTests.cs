@@ -9,7 +9,7 @@ namespace Interpreter.Tests;
 /// </summary>
 public class CoreAssemblyTests
 {
-    private static readonly Assembly Core = typeof(global::Interpreter.Engine.SimulationRunner).Assembly;
+    private static readonly Assembly Core = CoreLayout.Core;
 
     // What the .NET runtime ships: the only assemblies Core may reference.
     private static bool IsRuntime(string name) =>
