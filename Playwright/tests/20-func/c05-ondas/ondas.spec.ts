@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { test, expect, downloadOf, wait } from '../../../fixtures/func';
-import { designReady, simulate, COUNTER, EditorCtx } from '../../../helpers/funcEditor';
+import { designReady, simulate, COUNTER, HALF_ADDER, EditorCtx } from '../../../helpers/funcEditor';
 
 /**
  * UI2-C5 · waves, circuit and design: the waveform viewer (zoom, number base, clock, hide and restore,
@@ -395,4 +395,43 @@ end architecture;
     await expect(page.getByTestId('wave-simple-all'), 'a run with ports has no «all signals» note').toHaveCount(0);
     await expect(row(page, 'r'), 'the internal counter r is not a port: no row in Simple').toHaveCount(0);
   });
+});
+
+/** Two half adders (HALF_ADDER, in its own file) under a top: the waves of each go under its instance (UI2-G1, P20 (2)). */
+const PAIR = `library ieee;
+use ieee.std_logic_1164.all;
+
+entity pair is
+  port (x, y : in std_logic; s0, s1 : out std_logic);
+end entity;
+
+architecture rtl of pair is
+begin
+  h0 : entity work.half_adder port map (a => x, b => y, s => s0, c => open);
+  h1 : entity work.half_adder port map (a => y, b => x, s => s1, c => open);
+end architecture;
+`;
+
+test('the waves group an instance\'s signals under its scope, with their short names, and the scope folds', async ({ page }) => {
+  const ctx = await designReady(page, 'g1-scopes', 'ha', HALF_ADDER);
+  const pair = await ctx.editor.files.createFile('pair', 'vhdl');
+  await ctx.editor.files.openFile(pair);
+  await ctx.monaco.waitForReady();
+  await ctx.monaco.setValue(PAIR);
+  await ctx.monaco.saveWithShortcut();
+  await expect(page.getByTestId('editor-save'), `«${pair}» should be saved`).toBeHidden({ timeout: wait(5_000) });
+  await simulate(page, ctx, 's0');
+  const scope = page.locator('[data-testid="wave-scope"][data-scope="h0"]');
+  await expect(scope, 'the instance h0 is a scope in the waves').toBeVisible({ timeout: wait(10_000) });
+  await expect(page.locator('[data-testid="wave-scope"][data-scope="h1"]'), 'and so is h1').toBeVisible();
+  const inner = page.locator('[data-testid="wave-label"][title="h0.s"]');
+  await expect(inner, 'h0\'s own s is a row, shown by its full path on hover').toBeVisible();
+  await expect(inner, 'and named s in its scope (after its direction chip), not h0__s').toHaveText(/\ss\s*$/);
+  await expect(inner).not.toContainText('h0');
+
+  await scope.getByTestId('wave-scope-toggle').click();
+  await expect(inner, 'folding h0 hides its signals').toBeHidden();
+  await expect(page.locator('[data-testid="wave-label"][title="h1.s"]'), 'but not h1\'s').toBeVisible();
+  await scope.getByTestId('wave-scope-toggle').click();
+  await expect(inner, 'unfolding shows them again').toBeVisible();
 });
