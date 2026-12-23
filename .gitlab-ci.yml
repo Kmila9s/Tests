@@ -58,8 +58,9 @@ unit-tests:
     extends: .ghdl-6
     script:
         - *clone-siblings
-        # CMake for KmilaHardware's native core (kvfpga), which Kmila.Board reads a .kbit with (BoardServiceTests).
-        - command -v cmake > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends cmake > /dev/null; }
+        # CMake, make and a C++ compiler for KmilaHardware's native core (kvfpga), which Kmila.Board reads a .kbit with
+        # (BoardServiceTests); CMake alone cannot configure it ("CMAKE_CXX_COMPILER not set").
+        - command -v cmake > /dev/null && command -v make > /dev/null && command -v g++ > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends cmake make g++ > /dev/null; }
         # Coerce the multi-target deps (Kmila.Shared/Interpreter/Debugger are
         # net10.0 + MAUI heads) to net10.0 only, as the sibling repos' CI does,
         # so no MAUI workloads are needed on the runner.
