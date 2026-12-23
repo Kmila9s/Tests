@@ -14,8 +14,6 @@ public class NoVhdlTypesOutsideFrontendTests
     /// <summary>Lines that use <c>.Entities</c> / <c>IrOf</c> per file today (repository-relative path → count); only goes down.</summary>
     private static readonly Dictionary<string, int> Allowed = new(StringComparer.Ordinal)
     {
-        // The UI (rule 32: changed by the UI agent, UI queue P17).
-        ["App/Kmila/Kmila.Shared/Components/PortsPanel.razor"] = 1,
         // Tests that read the VHDL front-end's own entities (parser, adapter, synthesis fixtures).
         ["Tests/Unit/Kmila.Engine.Tests/Frontend/FrontendTests.cs"] = 9,
         ["Tests/Unit/Kmila.Engine.Tests/Frontend/InitialValueTests.cs"] = 1,
