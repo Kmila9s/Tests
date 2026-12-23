@@ -67,8 +67,10 @@ test('an agent reads, writes and runs a project; its change waits for the user, 
     expect((await mcp(request, null, 'tools/list')).status, 'without the token the call is refused').toBe(401);
     const list = await mcp(request, token, 'tools/list');
     const names = (list.result?.tools ?? []).map((t: any) => t.name).sort();
+    // UI2-G2 (P21): a Kmila.Web built with KmilaHardware beside it also has the board's tools, all four.
+    const board = names.includes('kmila_board_status') ? ['kmila_board_connect', 'kmila_board_status', 'kmila_fpga', 'kmila_pinmap_check'] : [];
     expect(names, `the agent's tools: ${list.text}`).toEqual(['kmila_editor', 'kmila_list_files', 'kmila_list_projects',
-      'kmila_read_file', 'kmila_signal_values', 'kmila_simulate', 'kmila_write_file']);
+      'kmila_read_file', 'kmila_signal_values', 'kmila_simulate', 'kmila_write_file', ...board].sort());
 
     await page.goto(editorUrl);
     await expect(page.getByTestId('editor-topbar'), 'back in the editor').toBeVisible({ timeout: wait(15_000) });
