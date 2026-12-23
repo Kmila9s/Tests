@@ -1,0 +1,22 @@
+$date
+   2026-12-22 17:20:44
+$end
+$version
+   Kmila
+$end
+$timescale
+   1ps
+$end
+$scope module counter $end
+$var reg 1 ! clk $end
+$var reg 1 " n_rst $end
+$var reg 8 # cout[7:0] $end
+$var reg 8 $ cnt[7:0] $end
+$upscope $end
+$enddefinitions $end
+$dumpvars
+U!
+U"
+b00000000 #
+b00000000 $
+$end

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-d-variable-hides-port-of-parent",
+  "title": "D: a process variable of an instantiated unit has the name of a port of the unit that instantiates it",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v332/d_hw",
+  "license": "project",
+  "fetchedAt": "2026-12-22",
+  "problemDescription": "The flattened variable took the parent's port alias and the run read the port; it must hide it (LRM 12.3). Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}

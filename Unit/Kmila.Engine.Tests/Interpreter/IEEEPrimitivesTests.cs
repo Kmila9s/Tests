@@ -66,7 +66,7 @@ public static class IEEEPrimitivesTests
     /// </summary>
     private static (SynthesisContext ctx, Net inputBus) MakeContext(int inputWidth = 8)
     {
-        var ctx = new SynthesisContext("test_entity");
+        var ctx = new SynthesisContext("test_entity", Interpreter.Ir.IrNames.CaseInsensitive);
         var bus = ctx.GetOrCreateNet("input_bus",
             inputWidth > 1 ? NetKind.Bus : NetKind.Wire,
             inputWidth, NetOrigin.PortIn);
@@ -226,7 +226,7 @@ public static class IEEEPrimitivesTests
 
     private static bool Test_TryLowerUnknown()
     {
-        var ctx = new SynthesisContext("test");
+        var ctx = new SynthesisContext("test", Interpreter.Ir.IrNames.CaseInsensitive);
         var arg = ctx.GetOrCreateNet("a", NetKind.Wire, 1, NetOrigin.PortIn);
         return IEEEPrimitives.TryLower("not_a_function",
             new IEEEPrimitiveArgs(new[] { arg }, ctx, SourceLine: null)) is null;

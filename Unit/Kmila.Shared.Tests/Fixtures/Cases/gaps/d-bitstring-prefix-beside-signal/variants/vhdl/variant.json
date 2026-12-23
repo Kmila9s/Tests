@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "h1_bitstring_prefix.vhdl"
+  ],
+  "top": "h1_bitstring_prefix",
+  "entity": "h1_bitstring_prefix"
+}

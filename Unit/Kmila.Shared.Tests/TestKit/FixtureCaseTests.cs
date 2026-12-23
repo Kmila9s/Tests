@@ -9,7 +9,8 @@ namespace Kmila.Shared.Tests.TestKit;
 /// <summary>
 /// v3.0.10: every fixture case, in every supported language, simulated by Kmila from
 /// its sources verbatim and compared (nine values, t=0 included) against the
-/// committed reference golden <c>variants/&lt;lang&gt;/expected.vcd</c> — so these
+/// committed reference golden <c>variants/&lt;lang&gt;/expected.vcd</c> — every signal the
+/// golden dumps, in every scope, by its path (v3.3.2 D) — so these
 /// tests need no reference simulator. A case that ends with <c>severity failure</c>
 /// (<c>expectedFailure</c>) must end with that error, its dump compared all the same.
 /// Regenerate goldens with <c>SimulatorBench fixtures</c>.

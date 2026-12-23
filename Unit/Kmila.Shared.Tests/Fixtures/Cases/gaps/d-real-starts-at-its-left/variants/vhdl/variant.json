@@ -1,0 +1,8 @@
+{
+  "language": "vhdl",
+  "sources": [
+    "d_real_left.vhdl"
+  ],
+  "top": "d_real_left",
+  "entity": "d_real_left"
+}

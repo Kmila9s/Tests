@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-d-instance-without-port-map",
+  "title": "D: instances without a port map (entity, component, component of a package)",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v332/d_hw",
+  "license": "project",
+  "fetchedAt": "2026-12-22",
+  "problemDescription": "An instance without a port map was dropped in silence; its process never ran. Must match GHDL 6.0.0 in every scope.",
+  "ports": [],
+  "durationNs": 20
+}

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "id": "gaps-d-bitstring-prefix-beside-signal",
+  "title": "D: a signal named x beside a bit string literal x\"A5\" of an instantiated unit",
+  "sourceUrl": "Documentacion/handoffs/repros_gaps_2026-11-16/v332/d_hw",
+  "license": "project",
+  "fetchedAt": "2026-12-22",
+  "problemDescription": "Flattening renamed the x of x\"A5\" after the parent's signal x; the design did not load. Must match GHDL 6.0.0.",
+  "ports": [],
+  "durationNs": 20
+}
