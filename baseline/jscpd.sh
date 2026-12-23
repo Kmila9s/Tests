@@ -11,7 +11,7 @@ OUT=$(mktemp -d)
 trap 'rm -rf $OUT' EXIT
 cd $ROOT
 dirs=()
-for d in App/Kmila Interpreter Parser Debugger TimeMachine LibraryCompiler PracticeValidator SimulatorBench Tests/Unit; do
+for d in App/Kmila Core Interpreter Parser Debugger TimeMachine LibraryCompiler PracticeValidator SimulatorBench Tests/Unit; do
   [[ -d $d ]] && dirs+=$d
 done
 npx --yes jscpd@4.0.5 --silent --min-lines 12 --min-tokens 80 \
