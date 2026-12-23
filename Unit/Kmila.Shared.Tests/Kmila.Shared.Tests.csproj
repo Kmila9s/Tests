@@ -37,6 +37,13 @@
     <!-- UI2-F2: the MCP server for agents (kmila-mcp); its tools are called directly and over stdio. -->
     <ProjectReference Include="../../../App/Kmila/Kmila.Mcp/Kmila.Mcp.csproj" />
   </ItemGroup>
+  <!-- UI2-G2 (P21): the board over KmilaHardware, when that sibling repository is there (BoardServiceTests). -->
+  <PropertyGroup Condition="Exists('../../../KmilaHardware/host/Kmila.Hardware/Kmila.Hardware.csproj')">
+    <DefineConstants>$(DefineConstants);KMILA_HAS_HARDWARE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('../../../KmilaHardware/host/Kmila.Hardware/Kmila.Hardware.csproj')">
+    <ProjectReference Include="../../../App/Kmila/Kmila.Board/Kmila.Board.csproj" />
+  </ItemGroup>
 
   <!-- Round-trip fidelity fixtures (2026-07-06) — .vhd files loaded at test
        time via File.ReadAllText against AppContext.BaseDirectory. Preserved
