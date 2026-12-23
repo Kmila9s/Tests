@@ -124,7 +124,13 @@ public sealed class McpServerTests : IDisposable
             StandardErrorLines = line => { lock (stderr) stderr.Add(line); },
         }));
         var tools = (await client.ListToolsAsync()).Select(t => t.Name).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal(["kmila_check", "kmila_list_designs", "kmila_list_fpgas", "kmila_resources", "kmila_signal_values", "kmila_simulate"], tools);
+        List<string> expected = ["kmila_check", "kmila_list_designs", "kmila_list_fpgas", "kmila_resources", "kmila_signal_values", "kmila_simulate"];
+#if KMILA_HAS_HARDWARE
+        // UI2-G2 (P21): with KmilaHardware beside the App, the server also has the board's tools.
+        expected.AddRange(["kmila_board_connect", "kmila_board_disconnect", "kmila_board_find", "kmila_board_list", "kmila_fpga_library",
+            "kmila_fpga_load", "kmila_fpga_run", "kmila_fpga_status", "kmila_fpga_stop", "kmila_fpga_watch", "kmila_pinmap_check"]);
+#endif
+        Assert.Equal(expected.Order(StringComparer.Ordinal), tools);
 
         // A run writes engine chatter: it must reach standard error, never the protocol stream.
         var call = await client.CallToolAsync("kmila_simulate", new Dictionary<string, object?>
