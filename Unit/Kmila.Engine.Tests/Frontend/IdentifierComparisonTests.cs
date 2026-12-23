@@ -55,6 +55,7 @@ public class IdentifierComparisonTests
         ["App/Kmila/Kmila.Shared/Services/FileTypes.cs"] = 3,   // ui2-b UI2-F1: extensions of the files Kmila watches
         ["App/Kmila/Kmila.Shared/Services/UserAssetStore.cs"] = 8,
         ["App/Kmila/Kmila.Shared/Services/Ui/ProblemsList.cs"] = 2,
+        ["App/Kmila/Kmila.Shared/Services/Board/IBoardHost.cs"] = 2,   // ui2-b UI2-G: the board tools' run-mode keywords (timer, fastest, free), not HDL names
         ["App/Kmila/Kmila.Shared/Services/Ui/FpgaChoice.cs"] = 4,   // ui2-b: FPGA files by path and file name (a file system that ignores case)
         ["App/Kmila/Kmila.Shared/Services/Vcd/VcdReader.cs"] = 1,
         ["App/Kmila/Kmila.Shared/Services/Vcd/WaveformComparer.cs"] = 2,
