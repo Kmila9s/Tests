@@ -15,11 +15,12 @@ public class IdentifierComparisonTests
     /// <summary>Case-insensitive text rules per file today (repository-relative path → lines); only goes down.</summary>
     private static readonly Dictionary<string, int> Allowed = new(StringComparer.Ordinal)
     {
-        // Interpreter: IrNames itself; time units and hex prefixes (IrTime, IrCodec); IEEE function names of the VHDL
-        // primitives table; constant values and pin-name heuristics of the netlist (FsmRecode, LutMapper, BlockGraphBuilder).
-        ["Interpreter/Ir/IrTime.cs"] = 1,
-        ["Interpreter/Ir/IrNames.cs"] = 2,
-        ["Interpreter/Ir/IrCodec.cs"] = 2,
+        // Core (the IR and the engine, v3.3.3 N1): IrNames itself; time units and hex prefixes (IrTime, IrCodec).
+        // Interpreter: IEEE function names of the VHDL primitives table; constant values and pin-name heuristics of the
+        // netlist (FsmRecode, LutMapper, BlockGraphBuilder).
+        ["Core/Ir/IrTime.cs"] = 1,
+        ["Core/Ir/IrNames.cs"] = 2,
+        ["Core/Ir/IrCodec.cs"] = 2,
         ["Interpreter/Synthesis/SynthesisContext.cs"] = 1,
         ["Interpreter/Synthesis/IEEEPrimitives.cs"] = 1,
         ["Interpreter/Synthesis/LutMapper.cs"] = 3,
@@ -103,7 +104,7 @@ public class IdentifierComparisonTests
     /// </summary>
     private static readonly string[] Scanned =
     [
-        "Interpreter/Engine", "Interpreter/Ir", "Interpreter/Synthesis", "App/Kmila/Kmila.Frontend", "App/Kmila/Kmila.Shared/Services",
+        "Core/Engine", "Core/Ir", "Interpreter/Synthesis", "App/Kmila/Kmila.Frontend", "App/Kmila/Kmila.Shared/Services",
         "App/Kmila/Kmila.Shared/Models", "App/Kmila/Kmila.TestKit", "App/Kmila/Kmila.CLI",
     ];
 
@@ -137,13 +138,13 @@ public class IdentifierComparisonTests
         Assert.True(grown.Count == 0, "case-insensitive comparisons in language-neutral code where the list does not allow them (G45):\n" + string.Join('\n', grown));
     }
 
-    /// <summary>The folder that holds the repositories side by side (Interpreter, App/Kmila, Tests).</summary>
+    /// <summary>The folder that holds the repositories side by side (Core, Interpreter, App/Kmila, Tests).</summary>
     private static string RepositoryRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (Directory.Exists(Path.Combine(dir.FullName, "App", "Kmila", "Kmila.Frontend")) && Directory.Exists(Path.Combine(dir.FullName, "Interpreter", "Ir")))
+            if (Directory.Exists(Path.Combine(dir.FullName, "App", "Kmila", "Kmila.Frontend")) && Directory.Exists(Path.Combine(dir.FullName, "Core", "Ir")))
                 return dir.FullName;
         throw new DirectoryNotFoundException(
-            $"no folder above {AppContext.BaseDirectory} holds App/Kmila/Kmila.Frontend and Interpreter/Ir: the test reads the sources of the checkout and needs both");
+            $"no folder above {AppContext.BaseDirectory} holds App/Kmila/Kmila.Frontend and Core/Ir: the test reads the sources of the checkout and needs both");
     }
 }

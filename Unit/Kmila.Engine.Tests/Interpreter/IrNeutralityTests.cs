@@ -7,28 +7,21 @@ namespace Interpreter.Tests;
 /// v3.3.1: the IR (<c>Interpreter.Ir.*</c>) and the engine (<c>Interpreter.Engine.*</c>) name no type of the VHDL
 /// front-end (<c>Interpreter.Vhdl.*</c>) or of the parser (<c>Parser.*</c>) — not in their signatures, base types, locals or
 /// the bodies of their methods (every type, method and field token of their IL, closures and state machines included).
-/// Each dependency left is listed here and the list only goes down; when it is empty, a second front-end can build and run
-/// IR without the VHDL one.
+/// Each dependency left is listed here and the list only goes down. Since v3.3.3 N1 it is empty: the IR and the engine are
+/// the assembly <c>Interpreter.Core</c> (repository Core), which references no front-end (<c>CoreAssemblyTests</c>), and a
+/// second front-end builds and runs IR without the VHDL one. Both assemblies are scanned, so an IR or engine type left in
+/// (or put back into) <c>Interpreter</c> is checked too.
 /// </summary>
 public class IrNeutralityTests
 {
-    private static readonly Assembly Interpreter = typeof(global::Interpreter.Engine.SimulationRunner).Assembly;
+    private static readonly Assembly Core = typeof(global::Interpreter.Engine.SimulationRunner).Assembly;
+    private static readonly Assembly Interpreter = typeof(global::Interpreter.Vhdl.Lowering.VhdlDesignAdapter).Assembly;
 
     /// <summary>"Owner → front-end type" pairs left (owner: the top-level IR or engine type, front-end type: the top-level one it names).</summary>
     private static readonly SortedSet<string> Allowed = new(StringComparer.Ordinal)
     {
-        // The platform's error contract (a position, a relocatable failure, the parse error): it lives in Parser, the lowest
-        // assembly, which cannot see the engine; every error of Kmila shares it. It moves to the language-neutral core
-        // assembly of v3.3.3 (the SystemVerilog front-end's project).
-        "Interpreter.Engine.Execution.Executor → Parser.Models.ParserException",
-        "Interpreter.Engine.Models.InternalRunException → Parser.Models.IRelocatable`1",
-        "Interpreter.Engine.Models.InternalRunException → Parser.Models.ISourcePosition",
-        "Interpreter.Engine.Models.RunMessage → Parser.Models.ParserException",
-        "Interpreter.Engine.Models.SimulationRuntimeException → Parser.Models.IRelocatable`1",
-        "Interpreter.Engine.Models.SimulationRuntimeException → Parser.Models.ISourcePosition",
-        // IrSignal.Layout: kept for the UI (PortsPanel, the waveform's record columns) until it reads DeclaredType.RecordLeaves
-        // (queue P17/P19); nothing in the IR or the engine reads it.
-        "Interpreter.Ir.IrSignal → Parser.Models.RecordLayout",
+        // v3.3.3 N1: none. The error contract (ISourcePosition, IRelocatable, SourceException) is the core's; IrSignal.Layout
+        // is an extension of the VHDL front-end (Interpreter.Vhdl.Models.IrSignalRecordLayout) until the UI branch reaches main.
     };
 
     [Fact]
@@ -36,7 +29,7 @@ public class IrNeutralityTests
     {
         var actual = new SortedSet<string>(StringComparer.Ordinal);
         var unresolved = new List<string>();
-        foreach (var type in Interpreter.GetTypes().Where(t => IsNeutral(Outermost(t))))
+        foreach (var type in new[] { Core, Interpreter }.SelectMany(a => a.GetTypes()).Where(t => IsNeutral(Outermost(t))))
             foreach (var used in Referenced(type, unresolved).Where(IsFrontEnd))
                 actual.Add($"{Name(Outermost(type))} → {Name(Outermost(used))}");
         Assert.True(unresolved.Count == 0, "tokens of the IL the scan could not resolve (it must see every reference):\n  " + string.Join("\n  ", unresolved));
@@ -54,10 +47,9 @@ public class IrNeutralityTests
     /// </summary>
     private static readonly SortedSet<string> SynthesisAllowed = new(StringComparer.Ordinal)
     {
-        // Record targets read the VHDL record layout (IrSignal.Layout) until the IR's RecordLeaves carry the field's class (M14, F).
+        // The name of a constant element of a vector target (VectorIndexing.PartName). Since v3.3.3 N1 a record target's
+        // field width comes from the IR's RecordLeaves, no longer from the VHDL record layout (FieldSlot, RecordLayout).
         "Interpreter.Synthesis.BodySynthesizer → Interpreter.Vhdl.Models.VectorIndexing",
-        "Interpreter.Synthesis.BodySynthesizer → Parser.Models.FieldSlot",
-        "Interpreter.Synthesis.BodySynthesizer → Parser.Models.RecordLayout",
         // Literal text, std_logic states and the numeric_std/integer result widths of VHDL operators (v3.3.3 N4: IIrWidthRules).
         "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Lowering.VhdlExpressionTree",
         "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Models.HdlLiteral",
