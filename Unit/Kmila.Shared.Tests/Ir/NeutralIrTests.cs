@@ -51,7 +51,7 @@ public sealed class NeutralIrTests
     public async Task A_clock_by_delays_and_a_report()
     {
         var runtime = Tl.NewRuntime();
-        var clk = Tl.Signal("clk");
+        var clk = Tl.Signal("clk", 0);
         var design = new IrDesign
         {
             Name = "tl_clock", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk],
@@ -96,5 +96,68 @@ public sealed class NeutralIrTests
             """, run.Vcd, "the VCD of the tl clock");
         Assert.True(run.Messages is ["tl.tl:10:@0ms:(note): tl runs on the core"],
             $"the report of the tl design: expected [\"tl.tl:10:@0ms:(note): tl runs on the core\"], got [{string.Join(", ", run.Messages.Select(m => $"\"{m}\""))}]");
+    }
+
+    /// <summary>
+    /// N2.b: <c>y</c> has two drivers, resolved by tl's wired-AND (not std_logic's): at 0 one drives 1 and the other 0 (0,
+    /// where std_logic gives X), at 5 ns both 1 (1), at 10 ns X and 1 (X), at 20 ns Z and 1 (1). A third process samples
+    /// every 5 ns <c>w &lt;= y and 1</c> and <c>e &lt;= y = 0</c>, reading y as it was before the instant's assignments.
+    /// </summary>
+    [Fact]
+    public async Task Two_drivers_resolve_by_the_language_s_wired_AND()
+    {
+        var runtime = Tl.NewRuntime();
+        IrSignal y = Tl.Signal("y", 0), w = Tl.Signal("w", 1), e = Tl.Signal("e", 2);
+        IrAssign Drive(IrSignal s, string bits, int line) => IrAssign.Simple(new IrSignalTarget(s), Tl.Expr(bits, line, Tl.Const(bits)), false, line);
+        var design = new IrDesign
+        {
+            Name = "tl_wired", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [y, w, e],
+            Processes =
+            [
+                Tl.Process("one", 3, Drive(y, "1", 4), IrWait.For(10_000_000, 5), Drive(y, "X", 6), IrWait.For(10_000_000, 7),
+                    Drive(y, "Z", 8), IrWait.Indefinite(9)),
+                Tl.Process("other", 11, Drive(y, "0", 12), IrWait.For(5_000_000, 13), Drive(y, "1", 14), IrWait.Indefinite(15)),
+                Tl.Process("sample", 17,
+                    IrAssign.Simple(new IrSignalTarget(w), Tl.Binary("y and 1", 18, Tl.And.Instance, Tl.Read(y), Tl.Const("1")), false, 18),
+                    IrAssign.Simple(new IrSignalTarget(e), Tl.Binary("y = 0", 19, Tl.Eq.Instance, Tl.Read(y), Tl.Const("0")), false, 19),
+                    IrWait.For(5_000_000, 20)),
+            ],
+        };
+
+        var run = await Simulate(design, durationFs: 20_000_000);
+
+        SameText("""
+            $version
+               Kmila
+            $end
+            $timescale
+               1ps
+            $end
+            $scope module tl_wired $end
+            $var reg 1 ! y $end
+            $var reg 1 " w $end
+            $var reg 1 # e $end
+            $upscope $end
+            $enddefinitions $end
+            $dumpvars
+            0!
+            x"
+            x#
+            $end
+            #5000
+            1!
+            0"
+            1#
+            #10000
+            x!
+            1"
+            0#
+            #15000
+            x"
+            x#
+            #20000
+            1!
+
+            """, run.Vcd, "the VCD of y resolved by wired-AND");
     }
 }

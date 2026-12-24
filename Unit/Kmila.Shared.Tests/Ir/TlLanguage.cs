@@ -52,9 +52,13 @@ internal static class Tl
     /// <summary>The runtime of a tl load: case-sensitive names and tl's operator rules.</summary>
     public static IrBasicRuntime NewRuntime() => new(IrNames.CaseSensitive, Rules.Instance);
 
-    /// <summary>A tl signal: one bit, or a vector of <paramref name="width"/> bits.</summary>
-    public static IrSignal Signal(string name, int width = 1, string? initial = null) => new()
+    /// <summary>
+    /// A tl signal: one bit, or a vector of <paramref name="width"/> bits, declared <paramref name="order"/>-th in the design
+    /// (its place: the VCD lists a scope's objects in that order, as a front-end declares them).
+    /// </summary>
+    public static IrSignal Signal(string name, int order, int width = 1, string? initial = null) => new()
     {
+        Place = new IrPlace([], name, order),
         Name = name, Kind = IrObjectKind.Signal, Type = width == 1 ? IrTypeKind.Logic : IrTypeKind.LogicVector, Width = width,
         Range = width == 1 ? null : new IrRange(width - 1, 0, Downto: true), DeclaredType = new IrType("tl_bits", Resolved: true),
         InitialValue = initial, HasInitializer = initial is not null,
@@ -64,6 +68,62 @@ internal static class Tl
     public static IrEval Const(string bits) => new IrEvalOperand(bits.Length == 1
         ? new IrConstant(IrValue.Logic(bits[0]), Bit)
         : new IrConstant(IrValue.Vector(LogicVector.Parse(bits)), Bits(bits.Length)));
+
+    /// <summary>A tl object read now, as a bit or a vector of its width.</summary>
+    public static IrEval Read(IrSignal signal) => new IrEvalOperand(new IrObjectRead(signal, signal.Width == 1 ? Bit : Bits(signal.Width)));
+
+    // The states of a value, one character per bit (a bit is one state).
+    private static string StatesOf(IrValue v) => v.Kind == IrValueKind.Logic ? v.LogicChar.ToString() : v.ToString();
+
+    private static IrValue OfStates(string bits) => bits.Length == 1 ? IrValue.Logic(bits[0]) : IrValue.Vector(LogicVector.Parse(bits));
+
+    /// <summary>tl's <c>and</c>, bit by bit: a 0 wins, 1 and 1 is 1, anything else (X, Z) is X. Both sides as wide.</summary>
+    public sealed class And : IIrBinaryKernel
+    {
+        public static readonly And Instance = new();
+        public IrValue Apply(EvalContext ctx, IrValue l, IrForm lf, IrValue r, IrForm rf, out IrForm form)
+        {
+            string a = StatesOf(l), b = StatesOf(r);
+            if (a.Length != b.Length) throw new SimulationRuntimeException($"tl's and takes operands of one width: {a.Length} and {b.Length} bits", 0);
+            var bits = new char[a.Length];
+            for (int i = 0; i < bits.Length; i++)
+                bits[i] = a[i] == '0' || b[i] == '0' ? '0' : a[i] == '1' && b[i] == '1' ? '1' : 'X';
+            form = a.Length == 1 ? Bit : Bits(a.Length);
+            return OfStates(new string(bits));
+        }
+    }
+
+    /// <summary>tl's <c>=</c>: one bit, X when a side has an X or a Z, else 1 when the states are the same.</summary>
+    public sealed class Eq : IIrBinaryKernel
+    {
+        public static readonly Eq Instance = new();
+        public IrValue Apply(EvalContext ctx, IrValue l, IrForm lf, IrValue r, IrForm rf, out IrForm form)
+        {
+            string a = StatesOf(l), b = StatesOf(r);
+            form = Bit;
+            if ((a + b).Any(c => c is 'X' or 'Z')) return IrValue.Logic('X');
+            return IrValue.Logic(a == b ? '1' : '0');
+        }
+    }
+
+    /// <summary>tl's <c>+</c> over vectors of 0 and 1: unsigned, modulo 2^width; a side with X or Z gives all X.</summary>
+    public sealed class Add : IIrBinaryKernel
+    {
+        public static readonly Add Instance = new();
+        public IrValue Apply(EvalContext ctx, IrValue l, IrForm lf, IrValue r, IrForm rf, out IrForm form)
+        {
+            string a = StatesOf(l), b = StatesOf(r);
+            int width = Math.Max(a.Length, b.Length);
+            form = Bits(width);
+            if ((a + b).Any(c => c is not ('0' or '1'))) return OfStates(new string('X', width));
+            long sum = (Convert.ToInt64(a, 2) + Convert.ToInt64(b, 2)) & ((1L << width) - 1);
+            return OfStates(Convert.ToString(sum, 2).PadLeft(width, '0'));
+        }
+    }
+
+    /// <summary><paramref name="left"/> op <paramref name="right"/> as one expression (the binary operator's site).</summary>
+    public static IrExpr Binary(string text, int line, IIrBinaryKernel kernel, IrEval left, IrEval right) =>
+        IrExpr.Compile(text, line, self => new IrEvalBinary(kernel, left, right, self));
 
     /// <summary>An expression whose tree does not need its site (no binary operator).</summary>
     public static IrExpr Expr(string text, int line, IrEval tree) => IrExpr.Compile(text, line, _ => tree);
