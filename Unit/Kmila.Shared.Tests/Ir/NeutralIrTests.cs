@@ -2,6 +2,7 @@
 using Interpreter.Engine;
 using Interpreter.Engine.Models;
 using Interpreter.Ir;
+using Interpreter.Ir.Expressions;
 using Interpreter.Ir.Statements;
 
 namespace Kmila.Shared.Tests.Ir;
@@ -229,5 +230,92 @@ public sealed class NeutralIrTests
             0#
 
             """, run.Vcd, "the VCD of the counter on tl's edge");
+    }
+
+    /// <summary>
+    /// N2.d: on every change of a 4-bit counter, a for loop computes its parity in a variable
+    /// (<c>p := 0; for i in 0 to 3 loop p := p xor cnt[i]; end loop; par &lt;= p;</c>) and a case tells powers of two
+    /// (<c>case cnt is when 0001 | 0010 | 0100 | 1000 =&gt; pow &lt;= 1; when others =&gt; pow &lt;= 0;</c>). The counter takes
+    /// 0001, 0010, 0011 and 0100 at 0, 10, 20 and 30 ns (as in the previous test).
+    /// </summary>
+    [Fact]
+    public async Task A_for_loop_and_a_case_over_a_counter()
+    {
+        var runtime = Tl.NewRuntime();
+        IrSignal clk = Tl.Signal("clk", 0), cnt = Tl.Signal("cnt", 1, width: 4, initial: "0000"), par = Tl.Signal("par", 2), pow = Tl.Signal("pow", 3);
+        IrSignal p = Tl.Variable("p"), i = Tl.LoopParameter("i");
+        IrAssign Bit(IrSignal s, string bit, int line) => IrAssign.Simple(new IrSignalTarget(s), Tl.Expr(bit, line, Tl.Const(bit)), false, line);
+        var design = new IrDesign
+        {
+            Name = "tl_loop_case", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk, cnt, par, pow],
+            Processes =
+            [
+                Tl.Process("clock", 3, Bit(clk, "1", 4), IrWait.ForTime(5_000_000, 5), Bit(clk, "0", 6), IrWait.ForTime(5_000_000, 7)),
+                Tl.Process("count", 9,
+                    IrWait.UntilTrue(Tl.Rising(clk, 10), 10),
+                    IrAssign.Simple(new IrSignalTarget(cnt), Tl.Binary("cnt + 0001", 11, Tl.Add.Instance, Tl.Read(cnt), Tl.Const("0001")), false, 11)),
+                Tl.Process("derive", 13, [p],
+                    IrWait.OnAny([cnt], 14),
+                    IrAssign.Simple(new IrSignalTarget(p), Tl.Expr("0", 15, Tl.Const("0")), variable: true, 15),
+                    IrLoop.For(i, Tl.Expr("0", 16, Tl.Integer(0)), Tl.Expr("3", 16, Tl.Integer(3)), ascending: true,
+                    [
+                        IrAssign.Simple(new IrSignalTarget(p),
+                            IrExpr.Compile("p xor cnt[i]", 17, self => new IrEvalBinary(Tl.Xor.Instance, Tl.Read(p),
+                                new IrEvalBinary(Tl.Index.Instance, Tl.Read(cnt), Tl.ReadInteger(i), self), self)),
+                            variable: true, 17),
+                    ], 16),
+                    IrAssign.Simple(new IrSignalTarget(par), Tl.Expr("p", 19, Tl.Read(p)), false, 19),
+                    IrCase.Of(Tl.Expr("cnt", 20, Tl.Read(cnt)),
+                    [
+                        new IrCaseArm([.. new[] { "0001", "0010", "0100", "1000" }.Select(b => IrValue.Vector(LogicVector.Parse(b)))], false, 21,
+                            [Bit(pow, "1", 21)]),
+                        new IrCaseArm([], IsOthers: true, 22, [Bit(pow, "0", 22)]),
+                    ], 20)),
+            ],
+        };
+
+        var run = await Simulate(design, durationFs: 30_000_000);
+
+        SameText("""
+            $version
+               Kmila
+            $end
+            $timescale
+               1ps
+            $end
+            $scope module tl_loop_case $end
+            $var reg 1 ! clk $end
+            $var reg 4 " cnt[3:0] $end
+            $var reg 1 # par $end
+            $var reg 1 $ pow $end
+            $upscope $end
+            $enddefinitions $end
+            $dumpvars
+            1!
+            b0001 "
+            1#
+            1$
+            $end
+            #5000
+            0!
+            #10000
+            1!
+            b0010 "
+            #15000
+            0!
+            #20000
+            1!
+            b0011 "
+            0#
+            0$
+            #25000
+            0!
+            #30000
+            1!
+            b0100 "
+            1#
+            1$
+
+            """, run.Vcd, "the VCD of the parity loop and the power-of-two case");
     }
 }

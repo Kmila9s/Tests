@@ -122,6 +122,32 @@ internal static class Tl
         }
     }
 
+    /// <summary>tl's <c>xor</c> of two bits: X when a side is not 0 or 1.</summary>
+    public sealed class Xor : IIrBinaryKernel
+    {
+        public static readonly Xor Instance = new();
+        public IrValue Apply(EvalContext ctx, IrValue l, IrForm lf, IrValue r, IrForm rf, out IrForm form)
+        {
+            char a = StatesOf(l)[0], b = StatesOf(r)[0];
+            form = Bit;
+            return IrValue.Logic(a is '0' or '1' && b is '0' or '1' ? (a == b ? '0' : '1') : 'X');
+        }
+    }
+
+    /// <summary>tl's <c>v[i]</c>: bit i of a vector numbered from its right end (i = 0 is the last state written).</summary>
+    public sealed class Index : IIrBinaryKernel
+    {
+        public static readonly Index Instance = new();
+        public IrValue Apply(EvalContext ctx, IrValue l, IrForm lf, IrValue r, IrForm rf, out IrForm form)
+        {
+            string bits = StatesOf(l);
+            long i = r.Int64;
+            if (i < 0 || i >= bits.Length) throw new SimulationRuntimeException($"tl's index {i} is outside the {bits.Length} bits of the vector", 0);
+            form = Bit;
+            return IrValue.Logic(bits[bits.Length - 1 - (int)i]);
+        }
+    }
+
     /// <summary><paramref name="left"/> op <paramref name="right"/> as one expression (the binary operator's site).</summary>
     public static IrExpr Binary(string text, int line, IIrBinaryKernel kernel, IrEval left, IrEval right) =>
         IrExpr.Compile(text, line, self => new IrEvalBinary(kernel, left, right, self));
@@ -150,8 +176,33 @@ internal static class Tl
     }
 
     /// <summary>A process that runs its statements and starts again at the top, suspending only at its waits.</summary>
-    public static IrProcess Process(string label, int line, params IrStatement[] body) => new()
+    public static IrProcess Process(string label, int line, params IrStatement[] body) => Process(label, line, [], body);
+
+    /// <summary>A tl process with its own variables.</summary>
+    public static IrProcess Process(string label, int line, IReadOnlyList<IrSignal> variables, params IrStatement[] body) => new()
     {
         Label = label, SourceLine = line, Origin = IrProcessOrigin.Written, SensitivityKind = IrSensitivityKind.Wait, Body = body,
+        Variables = variables,
     };
+
+    /// <summary>A tl process variable of one bit (it starts at X).</summary>
+    public static IrSignal Variable(string name) => new()
+    {
+        Name = name, Kind = IrObjectKind.Variable, Type = IrTypeKind.Logic, Width = 1, DeclaredType = new IrType("tl_bit", Resolved: false),
+    };
+
+    /// <summary>The integer parameter of a tl for loop.</summary>
+    public static IrSignal LoopParameter(string name) => new()
+    {
+        Name = name, Kind = IrObjectKind.LoopParameter, Type = IrTypeKind.Integer, Width = 32, DeclaredType = new IrType("integer", Resolved: false),
+    };
+
+    /// <summary>tl's integers (the loop's parameter and bounds).</summary>
+    public static readonly Form Int = new(IrTypeKind.Integer, 32);
+
+    /// <summary>An integer constant.</summary>
+    public static IrEval Integer(long n) => new IrEvalOperand(new IrConstant(IrValue.Integer(n), Int));
+
+    /// <summary>A tl integer read now (a loop parameter).</summary>
+    public static IrEval ReadInteger(IrSignal parameter) => new IrEvalOperand(new IrObjectRead(parameter, Int));
 }
