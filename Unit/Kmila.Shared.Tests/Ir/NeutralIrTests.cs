@@ -318,4 +318,115 @@ public sealed class NeutralIrTests
 
             """, run.Vcd, "the VCD of the parity loop and the power-of-two case");
     }
+
+    /// <summary>
+    /// N2.e: functions with locals, a loop and return, one recursive. On every change of the counter,
+    /// <c>par &lt;= parity(cnt)</c> (local p := 0; for i in 0 to 3 loop p := p xor v[i]; end loop; return p) and
+    /// <c>rpar &lt;= rparity(cnt, 3)</c> (if k = 0 then return v[0]; else return rparity(v, k - 1) xor v[k]; end if — k is
+    /// read after the recursive call returns: if the calls shared their cells it would read 0 there and give v[0] xor v[0]...). Both give the parity of
+    /// cnt: 1, 1, 0, 1 for 0001, 0010, 0011, 0100.
+    /// </summary>
+    [Fact]
+    public async Task Functions_with_a_local_a_loop_and_recursion()
+    {
+        var runtime = Tl.NewRuntime();
+        IrSignal clk = Tl.Signal("clk", 0), cnt = Tl.Signal("cnt", 1, width: 4, initial: "0000"), par = Tl.Signal("par", 2), rpar = Tl.Signal("rpar", 3);
+
+        IrSignal v = Tl.Formal("v", 4), p = Tl.Variable("p"), i = Tl.LoopParameter("i");
+        var parity = new IrRoutine("parity", isFunction: true, [new IrFormal(v, IrPortMode.In)], [new IrLocal(p, Tl.Expr("0", 31, Tl.Const("0")))], 30);
+        parity.Body =
+        [
+            IrLoop.For(i, Tl.Expr("0", 32, Tl.Integer(0)), Tl.Expr("3", 32, Tl.Integer(3)), ascending: true,
+            [
+                IrAssign.Simple(new IrSignalTarget(p),
+                    IrExpr.Compile("p xor v[i]", 33, self => new IrEvalBinary(Tl.Xor.Instance, Tl.Read(p),
+                        new IrEvalBinary(Tl.Index.Instance, Tl.Read(v), Tl.ReadInteger(i), self), self)), variable: true, 33),
+            ], 32),
+            IrReturn.Of(Tl.Expr("p", 35, Tl.Read(p)), 35),
+        ];
+
+        IrSignal rv = Tl.Formal("v", 4), k = Tl.IntegerFormal("k");
+        var rparity = new IrRoutine("rparity", isFunction: true, [new IrFormal(rv, IrPortMode.In), new IrFormal(k, IrPortMode.In)], [], 40);
+        rparity.Body =
+        [
+            new IrIf
+            {
+                SourceLine = 41,
+                Branches =
+                [
+                    new IrBranch(Tl.Binary("k = 0", 41, Tl.Eq.Instance, Tl.ReadInteger(k), Tl.Integer(0)), false, 41,
+                        [IrReturn.Of(IrExpr.Compile("v[0]", 42, self => new IrEvalBinary(Tl.Index.Instance, Tl.Read(rv), Tl.Integer(0), self)), 42)]),
+                    new IrBranch(null, true, 43,
+                    [
+                        IrReturn.Of(IrExpr.Compile("rparity(v, k - 1) xor v[k]", 44, self => new IrEvalBinary(Tl.Xor.Instance,
+                            new IrEvalOperand(new IrRoutineCall(rparity, [Tl.Read(rv), new IrEvalBinary(Tl.Sub.Instance, Tl.ReadInteger(k), Tl.Integer(1), self)], Tl.Bit, 44)),
+                            new IrEvalBinary(Tl.Index.Instance, Tl.Read(rv), Tl.ReadInteger(k), self),
+                            self)), 44),
+                    ]),
+                ],
+            },
+        ];
+
+        IrAssign Bit(IrSignal s, string bit, int line) => IrAssign.Simple(new IrSignalTarget(s), Tl.Expr(bit, line, Tl.Const(bit)), false, line);
+        var design = new IrDesign
+        {
+            Name = "tl_functions", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk, cnt, par, rpar],
+            Processes =
+            [
+                Tl.Process("clock", 3, Bit(clk, "1", 4), IrWait.ForTime(5_000_000, 5), Bit(clk, "0", 6), IrWait.ForTime(5_000_000, 7)),
+                Tl.Process("count", 9,
+                    IrWait.UntilTrue(Tl.Rising(clk, 10), 10),
+                    IrAssign.Simple(new IrSignalTarget(cnt), Tl.Binary("cnt + 0001", 11, Tl.Add.Instance, Tl.Read(cnt), Tl.Const("0001")), false, 11)),
+                Tl.Process("derive", 13,
+                    IrWait.OnAny([cnt], 14),
+                    IrAssign.Simple(new IrSignalTarget(par), Tl.Expr("parity(cnt)", 15, new IrEvalOperand(new IrRoutineCall(parity, [Tl.Read(cnt)], Tl.Bit, 15))), false, 15),
+                    IrAssign.Simple(new IrSignalTarget(rpar), Tl.Expr("rparity(cnt, 3)", 16,
+                        new IrEvalOperand(new IrRoutineCall(rparity, [Tl.Read(cnt), Tl.Integer(3)], Tl.Bit, 16))), false, 16)),
+            ],
+        };
+
+        var run = await Simulate(design, durationFs: 30_000_000);
+
+        SameText("""
+            $version
+               Kmila
+            $end
+            $timescale
+               1ps
+            $end
+            $scope module tl_functions $end
+            $var reg 1 ! clk $end
+            $var reg 4 " cnt[3:0] $end
+            $var reg 1 # par $end
+            $var reg 1 $ rpar $end
+            $upscope $end
+            $enddefinitions $end
+            $dumpvars
+            1!
+            b0001 "
+            1#
+            1$
+            $end
+            #5000
+            0!
+            #10000
+            1!
+            b0010 "
+            #15000
+            0!
+            #20000
+            1!
+            b0011 "
+            0#
+            0$
+            #25000
+            0!
+            #30000
+            1!
+            b0100 "
+            1#
+            1$
+
+            """, run.Vcd, "the VCD of the parity functions");
+    }
 }

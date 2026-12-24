@@ -148,6 +148,17 @@ internal static class Tl
         }
     }
 
+    /// <summary>tl's integer <c>-</c>.</summary>
+    public sealed class Sub : IIrBinaryKernel
+    {
+        public static readonly Sub Instance = new();
+        public IrValue Apply(EvalContext ctx, IrValue l, IrForm lf, IrValue r, IrForm rf, out IrForm form)
+        {
+            form = Int;
+            return IrValue.Integer(l.Int64 - r.Int64);
+        }
+    }
+
     /// <summary><paramref name="left"/> op <paramref name="right"/> as one expression (the binary operator's site).</summary>
     public static IrExpr Binary(string text, int line, IIrBinaryKernel kernel, IrEval left, IrEval right) =>
         IrExpr.Compile(text, line, self => new IrEvalBinary(kernel, left, right, self));
@@ -189,6 +200,19 @@ internal static class Tl
     public static IrSignal Variable(string name) => new()
     {
         Name = name, Kind = IrObjectKind.Variable, Type = IrTypeKind.Logic, Width = 1, DeclaredType = new IrType("tl_bit", Resolved: false),
+    };
+
+    /// <summary>A formal of a tl routine: one bit or a vector of <paramref name="width"/> bits.</summary>
+    public static IrSignal Formal(string name, int width = 1) => new()
+    {
+        Name = name, Kind = IrObjectKind.Parameter, Type = width == 1 ? IrTypeKind.Logic : IrTypeKind.LogicVector, Width = width,
+        Range = width == 1 ? null : new IrRange(width - 1, 0, Downto: true), DeclaredType = new IrType("tl_bits", Resolved: false),
+    };
+
+    /// <summary>An integer formal of a tl routine.</summary>
+    public static IrSignal IntegerFormal(string name) => new()
+    {
+        Name = name, Kind = IrObjectKind.Parameter, Type = IrTypeKind.Integer, Width = 32, DeclaredType = new IrType("integer", Resolved: false),
     };
 
     /// <summary>The integer parameter of a tl for loop.</summary>
