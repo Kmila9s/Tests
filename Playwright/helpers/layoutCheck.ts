@@ -16,6 +16,8 @@ import { Page } from '@playwright/test';
  *     by what is actually touched: a stretched link by its card, a checkbox or
  *     radio together with its label (inline links inside running text are
  *     exempt, as WCAG 2.5.8 allows);
+ *   - a single-line <select> whose chosen option does not fit its box (UI2-I6: the text was cut to a
+ *     few letters), measured with the select's own font;
  *   - the shell: the document is never taller than the window (the scroller
  *     is `main.app-shell__main`), no part of a `KPageBar` spills out of it,
  *     the bar reaches both edges of `main`, and no `<article>` exists
@@ -125,6 +127,19 @@ export async function layoutProblems(page: Page): Promise<string[]> {
         if (bar && !bar.contains(el) && scrollLeft(el) >= r.bottom - bar.getBoundingClientRect().top) return;
         problems.push(`${describe(el)} está tapado por ${describe(hit)} en (${Math.round(cx)}, ${Math.round(cy)}).`);
       }
+    });
+
+    const measure = doc.createElement('canvas').getContext('2d')!;
+    doc.querySelectorAll('select').forEach((el) => {
+      const sel = el as HTMLSelectElement;
+      if (sel.multiple || sel.size > 1 || foreign(el) || !shown(el) || inert(el)) return;
+      const cs = win.getComputedStyle(sel);
+      measure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const text = (sel.selectedOptions[0]?.textContent ?? '').trim();
+      const need = measure.measureText(text).width;
+      const room = sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (need > room + 1)
+        problems.push(`${describe(el)} corta su opción «${text}»: necesita ${Math.round(need)} px y tiene ${Math.round(room)} px.`);
     });
 
     if (W <= TOUCH_MAX) {
