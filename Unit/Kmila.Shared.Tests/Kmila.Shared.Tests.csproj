@@ -75,6 +75,9 @@
     <Content Include="Fixtures/V332/*.*">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Include="Fixtures/V333/*.*">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="Fixtures/Elaboration/**/*.*">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
