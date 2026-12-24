@@ -51,9 +51,9 @@ public class IrNeutralityTests
         // naming rule of the language, in the handoff's «Pendientes»). Since v3.3.3 N1 a record target's
         // field width is the IR's field node's (IrField.Width), no longer the VHDL record layout's (FieldSlot, RecordLayout).
         "Interpreter.Synthesis.BodySynthesizer → Interpreter.Vhdl.Models.VectorIndexing",
-        // The std_logic states of a constant's bits (v3.3.3 N5: the design's logic system). Since v3.3.3 N4 result widths and
-        // folded integers are the language's (IrRuntime.Operators), integer constants the IR's (IrConst.Integer, IrCodec.TryInteger).
-        "Interpreter.Synthesis.ExprSynthesizer → Interpreter.Vhdl.Models.StdLogic",
+        // Since v3.3.3 N4 result widths and folded integers are the language's (IrRuntime.Operators), integer constants the IR's
+        // (IrConst.Integer, IrCodec.TryInteger); since v3.3.3 N5 the logic states of a constant's bits the design's logic system
+        // (SynthesisContext.Logic = IrDesign.Logic).
     };
 
     [Fact]
