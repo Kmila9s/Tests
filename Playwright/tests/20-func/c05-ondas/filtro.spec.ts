@@ -34,6 +34,7 @@ test('closing a gate\'s panel keeps its trace filter; dragging the canvas keeps 
 
   const styles = await (async () => {
     await page.getByTestId('schem-style').click();
+    await expect(page.getByTestId('schem-style-item').first(), 'the style menu should open').toBeVisible();
     const all = await page.getByTestId('schem-style-item').evaluateAll((items) => items.map((i) => i.getAttribute('data-style')!));
     await page.keyboard.press('Escape');
     return all;

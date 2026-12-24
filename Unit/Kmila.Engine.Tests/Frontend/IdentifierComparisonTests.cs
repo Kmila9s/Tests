@@ -34,6 +34,8 @@ public class IdentifierComparisonTests
         // Shared: file names, settings, catalog ids, keywords of stimulus options, clock-name heuristics, the VHDL block codec
         // (VhdlBlockBuilder/Emitter, GateAnimationChecker), value text (WaveformComparer.Same), and the files ui2-b changed
         // (ReplayState, ReplayBuilder, ExecutionTimeline, PracticeEvaluator: UI queue P20) plus WaveformData (the UI's).
+        // ColorContrast (UI2-I4): CSS colour text (#hex, rgb(), hsl()) is case-insensitive by CSS; it is no name.
+        ["App/Kmila/Kmila.Shared/Services/ColorContrast.cs"] = 1,
         ["App/Kmila/Kmila.Shared/Services/StimulusOptions.cs"] = 1,
         ["App/Kmila/Kmila.Shared/Services/FeedbackHelper.cs"] = 1,
         ["App/Kmila/Kmila.Shared/Services/ReplayBuilder.cs"] = 4,
