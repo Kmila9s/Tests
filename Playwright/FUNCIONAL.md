@@ -40,12 +40,9 @@ KEEP_FUNC_HOME=1 zsh run-func.sh                               # conservar datos
 
 ## Pruebas marcadas `test.fail()` (fallas del motor en su cola)
 
-| Prueba | Entrada | Qué espera |
-|---|---|---|
-| `c06-visual` «paused at a tick, the transport shows that tick» | M8 | pausado en el tick 50, el transporte dice «tick 50» (hoy «tick 49»: `VisualRunCoordinator` pausa antes de correr el tick) |
-| `c10-integracion` «I1 · a testbench in its own file, run as the active file» | M9 | correr el testbench como archivo activo da las ondas del motor (hoy la instancia del diseño no se elabora y `s` queda en su valor inicial; GHDL da `s=1` en 0) |
+Ninguna en `20-func`: M8 y M9 quedaron hechas y sus `test.fail()` se quitaron (P15). Fuera de la suite, `14-ui2b/compile-gate.spec.ts` conserva el suyo por decisión del usuario (desde v3.2.7 un `use` desconocido ya no detiene la corrida, regla 26).
 
-Cuando la entrada quede hecha, la prueba empieza a «pasar inesperadamente» y la UI le quita el `test.fail()`.
+Cuando una entrada nueva del motor se marque con `test.fail()`, se anota aquí; al quedar hecha, la prueba empieza a «pasar inesperadamente» y la UI le quita el `test.fail()`.
 
 Lo que la suite no cubre, con su motivo:
 
