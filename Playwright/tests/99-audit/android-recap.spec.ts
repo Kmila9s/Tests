@@ -5,7 +5,7 @@ import * as path from 'path';
 
 const OUT = '/Users/miku/Documents/Kmila-9s/Documentacion/TT2/images/gallery';
 const BASE = 'https://0.0.0.1';
-const PKG = 'kmila.kmila';
+const PKG = 'mx.com.kmila';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 test('android recap routes', async () => {

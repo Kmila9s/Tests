@@ -4,7 +4,7 @@
  * captura la pantalla del dispositivo con device.screenshot() (nativa, con
  * barra de estado → prueba de ejecución nativa real).
  *
- * Requisitos: emulador booteado con la app kmila.kmila instalada.
+ * Requisitos: emulador booteado con la app mx.com.kmila instalada.
  * Ejecutar: npx playwright test tests/99-audit/android-gallery.spec.ts --project=chromium-desktop
  */
 import { test, _android as android } from '@playwright/test';
@@ -15,7 +15,7 @@ import { RunBar } from '../../pageobjects/RunBar';
 
 const OUT = '/Users/miku/Documents/Kmila-9s/Documentacion/TT2/images/gallery';
 const BASE = 'https://0.0.0.1';
-const PKG = 'kmila.kmila';
+const PKG = 'mx.com.kmila';
 const PROJ = 'ZZ-TT2-Gallery';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
