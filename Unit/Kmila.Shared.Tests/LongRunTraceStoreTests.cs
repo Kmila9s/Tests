@@ -146,17 +146,17 @@ public class LongRunTraceStoreTests
                 for (int k = 0; k < 40; k++)
                 {
                     long ns = (long)(rnd.NextDouble() * endNs);
-                    Assert.Equal(refSig.ValueAtNs(ns), sig.ValueAtNs(ns));
+                    Assert.Equal(refSig.ValueAtFs(WaveformData.EndOfNs(ns)), sig.ValueAtFs(WaveformData.EndOfNs(ns)));
                 }
                 // Windows that start before the in-memory window (archive path), at
                 // several zoom levels incl. fully zoomed out (decimation).
                 foreach (int width in new[] { 50, 400, 100000 })
                 {
                     long a = 0, b = endNs;
-                    AssertSameWindow(refSig.GetWindow(a, b, width), sig.GetWindow(a, b, width));
+                    AssertSameWindow(refSig.GetWindowFs(WaveformData.EndOfNs(a), WaveformData.EndOfNs(b), width), sig.GetWindowFs(WaveformData.EndOfNs(a), WaveformData.EndOfNs(b), width));
                     long mid = endNs / 3;
-                    AssertSameWindow(refSig.GetWindow(mid, mid + endNs / 50, width),
-                                     sig.GetWindow(mid, mid + endNs / 50, width));
+                    long midFs = WaveformData.EndOfNs(mid), toFs = WaveformData.EndOfNs(mid + endNs / 50);
+                    AssertSameWindow(refSig.GetWindowFs(midFs, toFs, width), sig.GetWindowFs(midFs, toFs, width));
                 }
             }
         }
@@ -188,7 +188,7 @@ public class LongRunTraceStoreTests
             {
                 t += rnd.Next(1, 40);
                 double? v = rnd.Next(10) == 0 ? null : rnd.Next(0, 16);
-                list.Add(new WaveformTransition(t, v, v?.ToString()));
+                list.Add(WaveformTransition.AtFs(WaveformData.StartOfNs(t), v, v?.ToString()));
             }
             var mem = new WaveformSignal { Name = "s", Transitions = list };
             var arc = new WaveformSignal { Name = "s", Archive = new ListArchive(list) };
@@ -196,7 +196,7 @@ public class LongRunTraceStoreTests
             {
                 long a = rnd.Next(-20, (int)Math.Min(int.MaxValue, t));
                 long b = a + rnd.Next(1, (int)Math.Max(2, t));
-                AssertSameWindow(mem.GetWindow(a, b, width), arc.GetWindow(a, b, width));
+                AssertSameWindow(mem.GetWindowFs(WaveformData.EndOfNs(a), WaveformData.EndOfNs(b), width), arc.GetWindowFs(WaveformData.EndOfNs(a), WaveformData.EndOfNs(b), width));
             }
         }
     }
@@ -206,14 +206,14 @@ public class LongRunTraceStoreTests
         private readonly List<WaveformTransition> _l;
         public ListArchive(List<WaveformTransition> l) { _l = l; }
         public long Count => _l.Count;
-        public WaveformTransition? LastAtOrBefore(long ns)
+        public WaveformTransition? LastAtOrBeforeFs(long fs)
         {
             WaveformTransition? r = null;
-            foreach (var x in _l) { if (x.TimeNs <= ns) r = x; else break; }
+            foreach (var x in _l) { if (x.TimeFs <= fs) r = x; else break; }
             return r;
         }
-        public IEnumerable<WaveformTransition> ReadRange(long fromNs, long toNs)
-            => _l.Where(x => x.TimeNs >= fromNs && x.TimeNs <= toNs);
+        public IEnumerable<WaveformTransition> ReadRangeFs(long fromFs, long toFs)
+            => _l.Where(x => x.TimeFs >= fromFs && x.TimeFs <= toFs);
     }
 
     // 5 — short runs never touch disk; dispose deletes the file.
@@ -233,7 +233,7 @@ public class LongRunTraceStoreTests
             Assert.True(File.Exists(longRun.Trace!.FilePath), "expected (File.Exists(longRun.Trace!.FilePath)) to hold in LongRunTraceStoreTests");
             longRun.Trace.Dispose();
             Assert.False(File.Exists(longRun.Trace.FilePath), "expected (File.Exists(longRun.Trace.FilePath)) to be false in LongRunTraceStoreTests");
-            Assert.All(longRun.Waveform.Signals, s => Assert.Null(s.ValueAtNs(-1).Value));
+            Assert.All(longRun.Waveform.Signals, s => Assert.Null(s.ValueAtFs(WaveformData.EndOfNs(-1)).Value));
         }
         finally
         {

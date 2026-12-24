@@ -72,13 +72,13 @@ public class HomeAndProjectsTests
         Name = "q",
         DataType = "std_logic",
         PortType = "OUT",
-        Transitions = times.Select((t, i) => new WaveformTransition(t, i % 2, null)).ToList(),
+        Transitions = times.Select((t, i) => WaveformTransition.AtFs(WaveformData.StartOfNs(t), i % 2, null)).ToList(),
     };
 
     [Fact]
     public void A_slice_enters_with_the_level_at_its_start_and_keeps_the_changes_inside()
     {
-        var w = WaveTraceGeometry.Slice(Bit(0, 10, 20, 30, 40), 15, 30);
+        var w = WaveTraceGeometry.SliceFs(Bit(0, 10, 20, 30, 40), WaveformData.StartOfNs(15), WaveformData.StartOfNs(30));
         Assert.True(w is not null, "a signal that changes has a slice");
         var got = (w!.Value.Entry.TimeNs, w.Value.HaveEntry, string.Join(",", w.Value.Points.Select(p => p.TimeNs)));
         Assert.True(got == (10L, true, "20,30"),
@@ -88,11 +88,11 @@ public class HomeAndProjectsTests
     [Fact]
     public void A_slice_before_the_first_change_has_no_known_entry()
     {
-        var w = WaveTraceGeometry.Slice(Bit(10, 20), 0, 100)!.Value;
+        var w = WaveTraceGeometry.SliceFs(Bit(10, 20), 0, WaveformData.StartOfNs(100))!.Value;
         var got = (w.Entry.TimeNs, w.HaveEntry, string.Join(",", w.Points.Select(p => p.TimeNs)));
         Assert.True(got == (10L, false, "10,20"),
             $"a window that starts before the first change takes that change as the entry without claiming it (a bus then writes no value at the left edge); got entry {got.Item1}, known {got.Item2}, changes [{got.Item3}]");
-        Assert.True(WaveTraceGeometry.Slice(new WaveformSignal { Name = "never" }, 0, 100) is null,
+        Assert.True(WaveTraceGeometry.SliceFs(new WaveformSignal { Name = "never" }, 0, WaveformData.StartOfNs(100)) is null,
             "a signal with no changes at all has no slice (nothing to draw)");
     }
 

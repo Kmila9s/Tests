@@ -77,7 +77,7 @@ public class WaveformEnumRowTests
     public async Task Each_value_reads_as_its_literal_as_written(string name, long ns, string literal)
     {
         var row = await Row(name);
-        var t = row.ValueAtNs(ns);
+        var t = row.ValueAtFs(WaveformData.EndOfNs(ns));
         Assert.True(t.Label == literal,
             $"{name} at {ns} ns: expected the label «{literal}» (the literal as declared, not upper-cased); got «{t.Label ?? "null"}»");
         Assert.True(t.Value is null,
@@ -91,8 +91,8 @@ public class WaveformEnumRowTests
         var back = WaveformData.FromJson(wf.ToJson())
             ?? throw new Xunit.Sdk.XunitException("the waveform did not read back from its own JSON");
         var row = back.Signals.Single(s => s.Name == "four");
-        Assert.True(row.DataType == "enum" && row.Literals is { Length: 4 } && row.ValueAtNs(15).Label == "run",
+        Assert.True(row.DataType == "enum" && row.Literals is { Length: 4 } && row.ValueAtFs(WaveformData.EndOfNs(15)).Label == "run",
             $"after a save and load «four» should be an enum lane with 4 literals reading «run» at 15 ns; got {row.DataType}, " +
-            $"literals [{string.Join(", ", row.Literals ?? [])}], label «{row.ValueAtNs(15).Label}»");
+            $"literals [{string.Join(", ", row.Literals ?? [])}], label «{row.ValueAtFs(WaveformData.EndOfNs(15)).Label}»");
     }
 }

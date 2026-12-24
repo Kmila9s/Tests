@@ -107,7 +107,7 @@ public class RecordTests
         Assert.Equal(0b10, ValueAt(wf, "s", 10));
         Assert.Equal(0b0011, ValueAt(wf, "co.d", 25));
         Assert.Equal(1, ValueAt(wf, "y", 25));
-        Assert.Equal("m_off", wf.Signals.Single(s => s.Name == "co.mode").ValueAtNs(10).Label);
+        Assert.Equal("m_off", wf.Signals.Single(s => s.Name == "co.mode").ValueAtFs(WaveformData.EndOfNs(10)).Label);
     }
 
     [Fact]

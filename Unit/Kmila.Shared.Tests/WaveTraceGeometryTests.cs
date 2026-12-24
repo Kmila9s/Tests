@@ -21,7 +21,7 @@ public class WaveTraceGeometryTests
         Name = name,
         DataType = "std_logic",
         PortType = "IN",
-        Transitions = changes.Select(c => new WaveformTransition(c.T, c.V, null)).ToList(),
+        Transitions = changes.Select(c => WaveformTransition.AtFs(WaveformData.StartOfNs(c.T), c.V, null)).ToList(),
     };
 
     private static WaveformSignal Bus(string name, params (long T, double? V, string Label)[] changes) => new()
@@ -30,7 +30,7 @@ public class WaveTraceGeometryTests
         DataType = "std_logic_vector",
         BitWidth = 4,
         PortType = "OUT",
-        Transitions = changes.Select(c => new WaveformTransition(c.T, c.V, c.Label)).ToList(),
+        Transitions = changes.Select(c => WaveformTransition.AtFs(WaveformData.StartOfNs(c.T), c.V, c.Label)).ToList(),
     };
 
     /// <summary>Draws the whole run [0, endNs] in a 400×40 box, as the viewer does (entry = first change).</summary>
@@ -39,7 +39,7 @@ public class WaveTraceGeometryTests
         var sb = new StringBuilder();
         var entry = s.Transitions[0];
         var inside = s.Transitions.Where(t => t.TimeNs > 0 && t.TimeNs <= endNs).ToList();
-        WaveTraceGeometry.AppendTrace(sb, style, s, entry, haveEntry: entry.TimeNs <= 0, inside, 0, endNs,
+        WaveTraceGeometry.AppendTraceFs(sb, style, s, entry, haveEntry: entry.TimeNs <= 0, inside, 0, WaveformData.StartOfNs(endNs),
             new TraceBox(0, 0, width, height), Paint, t => t.Label);
         return sb.ToString();
     }
@@ -106,7 +106,7 @@ public class WaveTraceGeometryTests
         DataType = "enum",
         BitWidth = 2,
         PortType = "INTERNAL",
-        Transitions = changes.Select(c => new WaveformTransition(c.T, null, c.Literal)).ToList(),
+        Transitions = changes.Select(c => WaveformTransition.AtFs(WaveformData.StartOfNs(c.T), null, c.Literal)).ToList(),
     };
 
     [Theory]
@@ -205,11 +205,11 @@ public class WaveTraceGeometryTests
             Signals = { Bus("q", (0, 0, "0x0"), (10, 9, "0x9")) },
         };
 
-        var kmila = WaveformExporter.BuildSvg(data, 0, 40, 400, includeClock: true, title: "t");
+        var kmila = WaveformExporter.BuildSvgFs(data, 0, WaveformData.StartOfNs(40), 400, includeClock: true, title: "t");
         AssertHas(kmila, ">0x9</text>", "by default the export writes the stored label");
         Assert.True(Count(kmila, "fill-opacity=\"0.12\"") == 0, $"by default the export uses Kmila's style; SVG: {kmila}");
 
-        var classic = WaveformExporter.BuildSvg(data, 0, 40, 400, includeClock: true, title: "t",
+        var classic = WaveformExporter.BuildSvgFs(data, 0, WaveformData.StartOfNs(40), 400, includeClock: true, title: "t",
             style: WaveStyle.Classic, label: (_, t) => t.Value is { } v ? ((int)v).ToString(CultureInfo.InvariantCulture) : null);
         Assert.True(Count(classic, "fill-opacity=\"0.12\"") == 2,
             $"classic export: one hexagon per value; found {Count(classic, "fill-opacity=\"0.12\"")}; SVG: {classic}");

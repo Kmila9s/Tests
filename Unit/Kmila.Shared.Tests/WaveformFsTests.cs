@@ -11,7 +11,8 @@ namespace Kmila.Shared.Tests;
 /// UI2-B4 (queue P2): the waveform keeps every instant in femtoseconds, as the engine runs. Before,
 /// the viewer floored each instant to a whole nanosecond and kept the last value of each ns, so an
 /// <c>after 3 ps</c> was drawn at the start of its ns and a glitch inside one ns disappeared. The
-/// API in ns stays for compatibility (rule 34 of the handoff) with the meaning it had.
+/// API in ns that stayed for compatibility went at v3.4.0 (UI2-H5); the cases below check the fs
+/// paths at instants inside one nanosecond.
 /// </summary>
 public class WaveformFsTests
 {
@@ -76,8 +77,8 @@ public class WaveformFsTests
         // The grade samples whole ns: the value once every event of that ns has happened,
         // which is what the viewer kept when it collapsed each ns to its last value.
         var a = await Row("a");
-        Assert.True(a.ValueAtNs(1).Value == 1.0, $"«a» at ns 1 (after its 3 ps event) should be 1; transitions: {Times(a)}");
-        Assert.True(a.ValueAtNs(5).Value == 0.0, $"«a» at the end of ns 5 (after the glitch) should be 0; transitions: {Times(a)}");
+        Assert.True(a.ValueAtFs(WaveformData.EndOfNs(1)).Value == 1.0, $"«a» at ns 1 (after its 3 ps event) should be 1; transitions: {Times(a)}");
+        Assert.True(a.ValueAtFs(WaveformData.EndOfNs(5)).Value == 0.0, $"«a» at the end of ns 5 (after the glitch) should be 0; transitions: {Times(a)}");
         Assert.True(a.ValueAtFs(5 * FsPerNs + 300 * FsPerPs).Value == 1.0,
             $"«a» at 5.3 ns, inside the glitch, should be 1 now that the instants are kept; transitions: {Times(a)}");
         Assert.True(a.ValueAtFs(FsPerNs + 2 * FsPerPs).Value == 0.0,
@@ -148,21 +149,69 @@ public class WaveformFsTests
     }
 
     [Fact]
-    public void The_ns_compatibility_means_what_it_meant()
+    public void TimeNs_is_the_nanosecond_that_holds_the_instant()
     {
-        var ns = new WaveformTransition(5, 1, "x", 7, "1");
-        var fs = WaveformTransition.AtFs(5 * FsPerNs, 1, "x", 7, "1");
-        Assert.True(ns == fs, $"new WaveformTransition(5 ns, …) should be the transition at {5 * FsPerNs} fs; got {ns} vs {fs}");
+        // The JSON writes it beside TimeFs for the versions before UI2-B4 (rule 36).
         Assert.True(WaveformTransition.AtFs(6 * FsPerNs - 1, null, null).TimeNs == 5 && WaveformTransition.AtFs(-1, null, null).TimeNs == -1,
             "TimeNs is the nanosecond that holds the instant, rounded toward minus infinity");
+    }
 
-        // An archive written in ns (as the existing tests write theirs) answers the fs queries exactly.
-        var archive = new NsArchive([new WaveformTransition(5, 1, null), new WaveformTransition(6, 0, null), new WaveformTransition(9, 1, null)]);
-        ITransitionArchive view = archive;
-        Assert.True(view.LastAtOrBeforeFs(5 * FsPerNs + 500 * FsPerPs)?.TimeNs == 5 && view.LastAtOrBeforeFs(5 * FsPerNs - 1) is null,
-            "an ns archive: at 5.5 ns the transition of ns 5 is in effect; just before 5 ns there is none");
-        var range = view.ReadRangeFs(5 * FsPerNs + 1, 9 * FsPerNs).Select(t => t.TimeNs).ToList();
-        Assert.True(range.SequenceEqual([6L, 9L]), $"an ns archive read over (5 ns, 9 ns] in fs should give ns 6 and 9; got {string.Join(", ", range)}");
+    /// <summary>A signal with three changes inside nanosecond 5 (300 ps, 700 ps) and one at 9 ns.</summary>
+    private static List<WaveformTransition> SubNs() =>
+    [
+        WaveformTransition.AtFs(5 * FsPerNs, 0, null),
+        WaveformTransition.AtFs(5 * FsPerNs + 300 * FsPerPs, 1, null),
+        WaveformTransition.AtFs(5 * FsPerNs + 700 * FsPerPs, 0, null),
+        WaveformTransition.AtFs(9 * FsPerNs, 1, null),
+    ];
+
+    [Fact]
+    public void An_archive_answers_like_the_list_inside_one_nanosecond()
+    {
+        var mem = new WaveformSignal { Name = "s", DataType = "std_logic", Transitions = SubNs() };
+        var arc = new WaveformSignal { Name = "s", DataType = "std_logic", Archive = new FsArchive(SubNs()) };
+        foreach (long ps in new long[] { 4999, 5000, 5100, 5300, 5500, 5700, 5900, 8999, 9000, 9500 })
+        {
+            long fs = ps * FsPerPs;
+            Assert.True(mem.TransitionAtOrBeforeFs(fs) == arc.TransitionAtOrBeforeFs(fs),
+                $"at {ps} ps the archive should give the list's transition: list {mem.TransitionAtOrBeforeFs(fs)}, archive {arc.TransitionAtOrBeforeFs(fs)}");
+        }
+        foreach (var (fromPs, toPs, width) in new[] { (5000L, 6000L, 400), (5200L, 5800L, 4), (0L, 10000L, 1), (5301L, 5699L, 50) })
+        {
+            var (m, r) = (mem.GetWindowFs(fromPs * FsPerPs, toPs * FsPerPs, width), arc.GetWindowFs(fromPs * FsPerPs, toPs * FsPerPs, width));
+            Assert.True(m.HaveEntry == r.HaveEntry && m.Entry == r.Entry && m.Points.SequenceEqual(r.Points),
+                $"window ({fromPs} ps, {toPs} ps] at {width} points: list entry {m.Entry} known {m.HaveEntry} [{string.Join(", ", m.Points.Select(p => p.TimeFs))}], " +
+                $"archive entry {r.Entry} known {r.HaveEntry} [{string.Join(", ", r.Points.Select(p => p.TimeFs))}]");
+        }
+    }
+
+    [Fact]
+    public void A_slice_inside_one_nanosecond_keeps_its_changes()
+    {
+        var s = new WaveformSignal { Name = "s", DataType = "std_logic", Transitions = SubNs() };
+        var w = WaveTraceGeometry.SliceFs(s, 5 * FsPerNs + 200 * FsPerPs, 5 * FsPerNs + 800 * FsPerPs)
+            ?? throw new Xunit.Sdk.XunitException("a signal that changes has a slice");
+        var got = (w.Entry.TimeFs, w.HaveEntry, string.Join(",", w.Points.Select(p => p.TimeFs)));
+        var want = (5 * FsPerNs, true, $"{5 * FsPerNs + 300 * FsPerPs},{5 * FsPerNs + 700 * FsPerPs}");
+        Assert.True(got == want,
+            $"over [5.2 ns, 5.8 ns] the trace enters with the change of 5 ns and draws 5.3 and 5.7 ns; got entry {got.Item1} known {got.Item2} [{got.Item3}], expected {want}");
+    }
+
+    [Fact]
+    public void A_glitch_inside_one_nanosecond_is_drawn_where_it_happens()
+    {
+        // 0 → 1 at 250 ps → 0 at 500 ps over a 1 ns view of 400 units: the same path as 10/20 ns over 40 ns.
+        var s = new WaveformSignal
+        {
+            Name = "g", DataType = "std_logic",
+            Transitions = [WaveformTransition.AtFs(0, 0, null), WaveformTransition.AtFs(250 * FsPerPs, 1, null), WaveformTransition.AtFs(500 * FsPerPs, 0, null)],
+        };
+        var sb = new StringBuilder();
+        WaveTraceGeometry.AppendTraceFs(sb, WaveStyle.Kmila, s, s.Transitions[0], true, s.Transitions.Skip(1).ToList(), 0, FsPerNs,
+            new TraceBox(0, 0, 400, 40), new TracePaint("#3c82f6", "#111111", "#f59e0b", "#dc2626"), _ => null);
+        string svg = sb.ToString();
+        Assert.True(svg.Contains("d=\"M 0 36 L 100 36 L 100 4 L 200 4 L 200 36 L 400 36 \"", StringComparison.Ordinal),
+            $"the glitch should rise at x 100 (250 ps) and fall at x 200 (500 ps); SVG: {svg}");
     }
 
     [Theory]
@@ -193,16 +242,16 @@ public class WaveformFsTests
             $"a 2 ns view in 4 divisions should tick every 500 ps; got {string.Join(", ", deep)}");
     }
 
-    /// <summary>An on-disk history written in ns only, like the archives of the existing tests.</summary>
-    private sealed class NsArchive(List<WaveformTransition> items) : ITransitionArchive
+    /// <summary>An on-disk history in fs, as <see cref="ITransitionArchive"/> is since v3.4.0.</summary>
+    private sealed class FsArchive(List<WaveformTransition> items) : ITransitionArchive
     {
         public long Count => items.Count;
-        public WaveformTransition? LastAtOrBefore(long ns)
+        public WaveformTransition? LastAtOrBeforeFs(long fs)
         {
             WaveformTransition? found = null;
-            foreach (var t in items) if (t.TimeNs <= ns) found = t;
+            foreach (var t in items) if (t.TimeFs <= fs) found = t;
             return found;
         }
-        public IEnumerable<WaveformTransition> ReadRange(long fromNs, long toNs) => items.Where(t => t.TimeNs >= fromNs && t.TimeNs <= toNs);
+        public IEnumerable<WaveformTransition> ReadRangeFs(long fromFs, long toFs) => items.Where(t => t.TimeFs >= fromFs && t.TimeFs <= toFs);
     }
 }
