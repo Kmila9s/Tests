@@ -12,7 +12,7 @@ Qué se cuenta:
 - los atributos `style="…"` de los `.razor`, también los interpolados (`@(ancho)px`);
 - las cadenas de C# de los `.razor` (en `@code`, en `@{ }` y en las expresiones `@(…)`) y de los `.cs`: `"12px"`, `$"{x}px"` y una cadena que empieza con `px` (`.Append(x).Append("px;")`).
 
-No cuentan `0px`, `1px` ni `-1px`, ni lo que esté en comentarios (`/* */`, `@* *@`, `//`) o dentro de `url(…)`. Se excluyen `bin/`, `obj/`, `wwwroot/lib`, `wwwroot/bootstrap` y el contenido de lecciones (`Learn`, `Concepts`, `anatomia`, `api-docs`, `Practice`, `Templates`).
+No cuentan `0px`, `1px` ni `-1px`, ni lo que esté en comentarios (`/* */`, `@* *@`, `//`) o dentro de `url(…)`. Se excluyen `bin/`, `obj/`, `wwwroot/lib` y el contenido de lecciones (`Learn`, `Concepts`, `anatomia`, `api-docs`, `Practice`, `Templates`).
 
 ```sh
 node Tests/ui/fixed_sizes.mjs                       # comprueba contra la línea base
