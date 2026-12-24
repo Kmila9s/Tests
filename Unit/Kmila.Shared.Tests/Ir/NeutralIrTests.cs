@@ -59,9 +59,9 @@ public sealed class NeutralIrTests
             [
                 Tl.Process("clock", 3,
                     IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("0", 4, Tl.Const("0")), variable: false, 4),
-                    IrWait.For(5_000_000, 5),
+                    IrWait.ForTime(5_000_000, 5),
                     IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("1", 6, Tl.Const("1")), variable: false, 6),
-                    IrWait.For(5_000_000, 7)),
+                    IrWait.ForTime(5_000_000, 7)),
                 Tl.Process("hello", 9,
                     Tl.Report("tl runs on the core", 10),
                     IrWait.Indefinite(11)),
@@ -114,13 +114,13 @@ public sealed class NeutralIrTests
             Name = "tl_wired", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [y, w, e],
             Processes =
             [
-                Tl.Process("one", 3, Drive(y, "1", 4), IrWait.For(10_000_000, 5), Drive(y, "X", 6), IrWait.For(10_000_000, 7),
+                Tl.Process("one", 3, Drive(y, "1", 4), IrWait.ForTime(10_000_000, 5), Drive(y, "X", 6), IrWait.ForTime(10_000_000, 7),
                     Drive(y, "Z", 8), IrWait.Indefinite(9)),
-                Tl.Process("other", 11, Drive(y, "0", 12), IrWait.For(5_000_000, 13), Drive(y, "1", 14), IrWait.Indefinite(15)),
+                Tl.Process("other", 11, Drive(y, "0", 12), IrWait.ForTime(5_000_000, 13), Drive(y, "1", 14), IrWait.Indefinite(15)),
                 Tl.Process("sample", 17,
                     IrAssign.Simple(new IrSignalTarget(w), Tl.Binary("y and 1", 18, Tl.And.Instance, Tl.Read(y), Tl.Const("1")), false, 18),
                     IrAssign.Simple(new IrSignalTarget(e), Tl.Binary("y = 0", 19, Tl.Eq.Instance, Tl.Read(y), Tl.Const("0")), false, 19),
-                    IrWait.For(5_000_000, 20)),
+                    IrWait.ForTime(5_000_000, 20)),
             ],
         };
 
@@ -159,5 +159,75 @@ public sealed class NeutralIrTests
             1!
 
             """, run.Vcd, "the VCD of y resolved by wired-AND");
+    }
+
+    /// <summary>
+    /// N2.c: a 4-bit counter on tl's rising edge (<c>wait until rising(clk); cnt &lt;= cnt + 0001;</c>) and a process that
+    /// waits on cnt (<c>wait on cnt; three &lt;= cnt = 0011;</c>). The clock starts at X and its first assignment is 1: X→1
+    /// is a rising edge in tl (not in IEEE 1164), so the counter counts at 0 already. Edges at 0, 10, 20 and 30 ns.
+    /// </summary>
+    [Fact]
+    public async Task A_counter_on_the_language_s_own_edge()
+    {
+        var runtime = Tl.NewRuntime();
+        IrSignal clk = Tl.Signal("clk", 0), cnt = Tl.Signal("cnt", 1, width: 4, initial: "0000"), three = Tl.Signal("three", 2);
+        var design = new IrDesign
+        {
+            Name = "tl_counter", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk, cnt, three],
+            Processes =
+            [
+                Tl.Process("clock", 3,
+                    IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("1", 4, Tl.Const("1")), false, 4),
+                    IrWait.ForTime(5_000_000, 5),
+                    IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("0", 6, Tl.Const("0")), false, 6),
+                    IrWait.ForTime(5_000_000, 7)),
+                Tl.Process("count", 9,
+                    IrWait.UntilTrue(Tl.Rising(clk, 10), 10),
+                    IrAssign.Simple(new IrSignalTarget(cnt), Tl.Binary("cnt + 0001", 11, Tl.Add.Instance, Tl.Read(cnt), Tl.Const("0001")), false, 11)),
+                Tl.Process("watch", 13,
+                    IrWait.OnAny([cnt], 14),
+                    IrAssign.Simple(new IrSignalTarget(three), Tl.Binary("cnt = 0011", 15, Tl.Eq.Instance, Tl.Read(cnt), Tl.Const("0011")), false, 15)),
+            ],
+        };
+
+        var run = await Simulate(design, durationFs: 30_000_000);
+
+        SameText("""
+            $version
+               Kmila
+            $end
+            $timescale
+               1ps
+            $end
+            $scope module tl_counter $end
+            $var reg 1 ! clk $end
+            $var reg 4 " cnt[3:0] $end
+            $var reg 1 # three $end
+            $upscope $end
+            $enddefinitions $end
+            $dumpvars
+            1!
+            b0001 "
+            0#
+            $end
+            #5000
+            0!
+            #10000
+            1!
+            b0010 "
+            #15000
+            0!
+            #20000
+            1!
+            b0011 "
+            1#
+            #25000
+            0!
+            #30000
+            1!
+            b0100 "
+            0#
+
+            """, run.Vcd, "the VCD of the counter on tl's edge");
     }
 }

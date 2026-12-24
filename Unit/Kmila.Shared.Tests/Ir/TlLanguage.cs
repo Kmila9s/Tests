@@ -10,7 +10,7 @@ namespace Kmila.Shared.Tests.Ir;
 /// <summary>
 /// «tl», a toy language that is not VHDL (v3.3.3 N3, spec of PLAN_2026-12-20_v331 section Z): built only from what the core
 /// exports, without access to its internals. Four states {0, 1, X, Z} resolved by wired-AND (not IEEE 1164), its own edge
-/// rule (only 0→1 rises; X→1 does not), its own kernels and operator rules, case-sensitive names. If the engine still used
+/// rule (any change into 1 rises, X→1 and Z→1 too, where IEEE 1164 needs a 0 before), its own kernels and operator rules, case-sensitive names. If the engine still used
 /// a VHDL rule anywhere (std_logic's resolution, its edges, numeric_std's widths), a run of a tl design would show it.
 /// </summary>
 internal static class Tl
@@ -27,8 +27,9 @@ internal static class Tl
         public override char Resolve(char a, char b) =>
             a == 'Z' ? b : b == 'Z' ? a : a == '0' || b == '0' ? '0' : a == '1' && b == '1' ? '1' : 'X';
 
-        public override bool IsRising(char from, char to) => from == '0' && to == '1';
-        public override bool IsFalling(char from, char to) => from == '1' && to == '0';
+        /// <summary>tl's edge: any change into 1 rises (X→1 too, which is no rising_edge in IEEE 1164), any change into 0 falls.</summary>
+        public override bool IsRising(char from, char to) => from != '1' && to == '1';
+        public override bool IsFalling(char from, char to) => from != '0' && to == '0';
     }
 
     /// <summary>tl's operator rules: a comparison is one bit; anything else as wide as its wider operand (not numeric_std).</summary>
@@ -124,6 +125,13 @@ internal static class Tl
     /// <summary><paramref name="left"/> op <paramref name="right"/> as one expression (the binary operator's site).</summary>
     public static IrExpr Binary(string text, int line, IIrBinaryKernel kernel, IrEval left, IrEval right) =>
         IrExpr.Compile(text, line, self => new IrEvalBinary(kernel, left, right, self));
+
+    /// <summary>The bit tl's conditions read: <c>1</c> holds.</summary>
+    public static bool Truth(IrValue v) => v.Kind == IrValueKind.Boolean ? v.Bool : v.Kind == IrValueKind.Logic && v.LogicChar == '1';
+
+    /// <summary><c>rising(s)</c>: a rising edge of <paramref name="s"/> now by tl's rule, as a condition.</summary>
+    public static IrExpr Rising(IrSignal s, int line) =>
+        IrExpr.Compile($"rising({s.Name})", line, _ => new IrEvalOperand(new IrEdgeRead(s, rising: true, Bit)), Truth);
 
     /// <summary>An expression whose tree does not need its site (no binary operator).</summary>
     public static IrExpr Expr(string text, int line, IrEval tree) => IrExpr.Compile(text, line, _ => tree);
