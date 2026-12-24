@@ -1,0 +1,100 @@
+#pragma warning disable KMILA_IR_PRELIMINARY // v3.3.3 N3: this test exists to use the core's preliminary API to build IR
+using Interpreter.Engine;
+using Interpreter.Engine.Models;
+using Interpreter.Ir;
+using Interpreter.Ir.Statements;
+
+namespace Kmila.Shared.Tests.Ir;
+
+/// <summary>
+/// v3.3.3 N2/N3: a design of «tl» (<see cref="Tl"/>), a language that is not VHDL, built by hand with the core's public API
+/// only (this project has no access to the core's internals) and run by the engine. The expected VCDs and messages are
+/// written by hand from tl's rules, line by line: what a second front-end gets from the core is exactly what it asked for.
+/// </summary>
+public sealed class NeutralIrTests
+{
+    private sealed record Run(string Vcd, IReadOnlyList<string> Messages);
+
+    // Runs design for durationFs (the declared values at the start) and returns its VCD without the $date block (the
+    // wall clock) and the messages as GHDL writes them, in the file "tl.tl".
+    private static async Task<Run> Simulate(IrDesign design, ulong durationFs)
+    {
+        var messages = new List<string>();
+        using var runner = new SimulationRunner();
+        runner.OnReport += messages.Add;
+        await runner.RunAsync(new SimulationConfig { Design = design, DurationFs = durationFs, SourceName = "tl.tl" });
+        Assert.True(runner.Failure is null && runner.Error is null,
+            $"the tl design \"{design.Name}\" did not run: {runner.Error ?? runner.Failure?.ToString()}");
+        string vcd = runner.Engine!.History.ExportToVcd(design.Name).Replace("\r\n", "\n", StringComparison.Ordinal);
+        int afterDate = vcd.IndexOf("$version", StringComparison.Ordinal);
+        Assert.True(vcd.StartsWith("$date\n", StringComparison.Ordinal) && afterDate > 0, $"the VCD does not start with its $date block:\n{vcd}");
+        return new Run(vcd[afterDate..], messages);
+    }
+
+    private static void SameText(string expected, string actual, string what)
+    {
+        if (expected == actual) return;
+        var e = expected.Split('\n');
+        var a = actual.Split('\n');
+        int line = 0;
+        while (line < e.Length && line < a.Length && e[line] == a[line]) line++;
+        Assert.Fail($"{what}: first difference at line {line + 1}: expected \"{(line < e.Length ? e[line] : "<end>")}\", " +
+                    $"got \"{(line < a.Length ? a[line] : "<end>")}\"\n--- expected ---\n{expected}\n--- got ---\n{actual}");
+    }
+
+    /// <summary>
+    /// N2.a: a clock by delays (<c>clk &lt;= 0; wait for 5 ns; clk &lt;= 1; wait for 5 ns;</c>, the process starting again
+    /// at the top) and a process that reports once and waits for ever. clk starts at tl's unknown state (X: tl has no U),
+    /// written x; the time scale is 1 ps.
+    /// </summary>
+    [Fact]
+    public async Task A_clock_by_delays_and_a_report()
+    {
+        var runtime = Tl.NewRuntime();
+        var clk = Tl.Signal("clk");
+        var design = new IrDesign
+        {
+            Name = "tl_clock", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk],
+            Processes =
+            [
+                Tl.Process("clock", 3,
+                    IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("0", 4, Tl.Const("0")), variable: false, 4),
+                    IrWait.For(5_000_000, 5),
+                    IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("1", 6, Tl.Const("1")), variable: false, 6),
+                    IrWait.For(5_000_000, 7)),
+                Tl.Process("hello", 9,
+                    Tl.Report("tl runs on the core", 10),
+                    IrWait.Indefinite(11)),
+            ],
+        };
+
+        var run = await Simulate(design, durationFs: 20_000_000);
+
+        SameText("""
+            $version
+               Kmila
+            $end
+            $timescale
+               1ps
+            $end
+            $scope module tl_clock $end
+            $var reg 1 ! clk $end
+            $upscope $end
+            $enddefinitions $end
+            $dumpvars
+            0!
+            $end
+            #5000
+            1!
+            #10000
+            0!
+            #15000
+            1!
+            #20000
+            0!
+
+            """, run.Vcd, "the VCD of the tl clock");
+        Assert.True(run.Messages is ["tl.tl:10:@0ms:(note): tl runs on the core"],
+            $"the report of the tl design: expected [\"tl.tl:10:@0ms:(note): tl runs on the core\"], got [{string.Join(", ", run.Messages.Select(m => $"\"{m}\""))}]");
+    }
+}
