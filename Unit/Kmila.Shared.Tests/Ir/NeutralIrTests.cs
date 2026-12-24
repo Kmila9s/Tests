@@ -429,4 +429,153 @@ public sealed class NeutralIrTests
 
             """, run.Vcd, "the VCD of the parity functions");
     }
+
+    /// <summary>
+    /// N2.f: procedures with out, inout and a signal assignment. On every change of the counter:
+    /// <c>halves(cnt, h, l)</c> (out: h := v[3] xor v[2]; l := v[1] xor v[0]), <c>t := h; toggle(t)</c> (inout: b := b xor 1),
+    /// <c>hi &lt;= h; lo &lt;= l; nh &lt;= t;</c> and <c>mark(l)</c>, whose body assigns the signal flag (driven by the calling
+    /// process). For 0001, 0010, 0011, 0100: hi 0 0 0 1, lo 1 1 0 0, nh 1 1 1 0, flag = lo.
+    /// </summary>
+    [Fact]
+    public async Task Procedures_copy_out_and_drive_signals()
+    {
+        var runtime = Tl.NewRuntime();
+        IrSignal clk = Tl.Signal("clk", 0), cnt = Tl.Signal("cnt", 1, width: 4, initial: "0000"),
+            hi = Tl.Signal("hi", 2), lo = Tl.Signal("lo", 3), nh = Tl.Signal("nh", 4), flag = Tl.Signal("flag", 5);
+        IrSignal h = Tl.Variable("h"), l = Tl.Variable("l"), t = Tl.Variable("t");
+        IrEval Bit(IrSignal v, int i, IrExpr self) => new IrEvalBinary(Tl.Index.Instance, Tl.Read(v), Tl.Integer(i), self);
+
+        IrSignal v = Tl.Formal("v", 4), oh = Tl.Formal("hi"), ol = Tl.Formal("lo");
+        var halves = new IrRoutine("halves", isFunction: false,
+            [new IrFormal(v, IrPortMode.In), new IrFormal(oh, IrPortMode.Out), new IrFormal(ol, IrPortMode.Out)], [], 30)
+        {
+            Body =
+            [
+                IrAssign.Simple(new IrSignalTarget(oh), IrExpr.Compile("v[3] xor v[2]", 31, self => new IrEvalBinary(Tl.Xor.Instance, Bit(v, 3, self), Bit(v, 2, self), self)), true, 31),
+                IrAssign.Simple(new IrSignalTarget(ol), IrExpr.Compile("v[1] xor v[0]", 32, self => new IrEvalBinary(Tl.Xor.Instance, Bit(v, 1, self), Bit(v, 0, self), self)), true, 32),
+            ],
+        };
+        IrSignal b = Tl.Formal("b");
+        var toggle = new IrRoutine("toggle", isFunction: false, [new IrFormal(b, IrPortMode.InOut)], [], 35)
+        {
+            Body = [IrAssign.Simple(new IrSignalTarget(b), Tl.Binary("b xor 1", 36, Tl.Xor.Instance, Tl.Read(b), Tl.Const("1")), true, 36)],
+        };
+        IrSignal m = Tl.Formal("m");
+        var mark = new IrRoutine("mark", isFunction: false, [new IrFormal(m, IrPortMode.In)], [], 38)
+        {
+            Body = [IrAssign.Simple(new IrSignalTarget(flag), Tl.Expr("m", 39, Tl.Read(m)), false, 39)],
+        };
+
+        IrAssign Drive(IrSignal s, string bit, int line) => IrAssign.Simple(new IrSignalTarget(s), Tl.Expr(bit, line, Tl.Const(bit)), false, line);
+        var design = new IrDesign
+        {
+            Name = "tl_procedures", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk, cnt, hi, lo, nh, flag],
+            Processes =
+            [
+                Tl.Process("clock", 3, Drive(clk, "1", 4), IrWait.ForTime(5_000_000, 5), Drive(clk, "0", 6), IrWait.ForTime(5_000_000, 7)),
+                Tl.Process("count", 9,
+                    IrWait.UntilTrue(Tl.Rising(clk, 10), 10),
+                    IrAssign.Simple(new IrSignalTarget(cnt), Tl.Binary("cnt + 0001", 11, Tl.Add.Instance, Tl.Read(cnt), Tl.Const("0001")), false, 11)),
+                Tl.Process("derive", 13, [h, l, t],
+                    IrWait.OnAny([cnt], 14),
+                    IrCall.Of(halves, [new IrIn(Tl.Expr("cnt", 15, Tl.Read(cnt))), new IrOut(h), new IrOut(l)], 15),
+                    IrAssign.Simple(new IrSignalTarget(t), Tl.Expr("h", 16, Tl.Read(h)), true, 16),
+                    IrCall.Of(toggle, [new IrInOut(t)], 17),
+                    IrAssign.Simple(new IrSignalTarget(hi), Tl.Expr("h", 18, Tl.Read(h)), false, 18),
+                    IrAssign.Simple(new IrSignalTarget(lo), Tl.Expr("l", 19, Tl.Read(l)), false, 19),
+                    IrAssign.Simple(new IrSignalTarget(nh), Tl.Expr("t", 20, Tl.Read(t)), false, 20),
+                    IrCall.Of(mark, [new IrIn(Tl.Expr("l", 21, Tl.Read(l)))], 21)),
+            ],
+        };
+
+        var run = await Simulate(design, durationFs: 30_000_000);
+
+        SameText("""
+            $version
+               Kmila
+            $end
+            $timescale
+               1ps
+            $end
+            $scope module tl_procedures $end
+            $var reg 1 ! clk $end
+            $var reg 4 " cnt[3:0] $end
+            $var reg 1 # hi $end
+            $var reg 1 $ lo $end
+            $var reg 1 % nh $end
+            $var reg 1 & flag $end
+            $upscope $end
+            $enddefinitions $end
+            $dumpvars
+            1!
+            b0001 "
+            0#
+            1$
+            1%
+            1&
+            $end
+            #5000
+            0!
+            #10000
+            1!
+            b0010 "
+            #15000
+            0!
+            #20000
+            1!
+            b0011 "
+            0$
+            0&
+            #25000
+            0!
+            #30000
+            1!
+            b0100 "
+            1#
+            0%
+
+            """, run.Vcd, "the VCD of the procedures");
+    }
+
+    /// <summary>Built wrong, the core's API says what and where: an out formal given a signal (the core copies out to variables only, for now).</summary>
+    [Fact]
+    public void An_out_argument_that_is_a_signal_is_refused_with_its_place()
+    {
+        IrSignal y = Tl.Signal("y", 0), o = Tl.Formal("o");
+        var set = new IrRoutine("set", isFunction: false, [new IrFormal(o, IrPortMode.Out)], [], 7);
+        var e = Assert.Throws<ArgumentException>(() => IrCall.Of(set, [new IrOut(y)], 12));
+        Assert.True(e.Message.Contains("argument 1 of the call to \"set\" at line 12 gives the signal \"y\" to the Out formal \"o\"", StringComparison.Ordinal)
+                    && e.Message.Contains("v3.3.4", StringComparison.Ordinal),
+            $"the refusal of a signal given to an out formal should name the call, its line, the signal, the formal and when it comes; got: {e.Message}");
+    }
+
+    /// <summary>A call with the wrong count of arguments names the routine, the call's line and both counts.</summary>
+    [Fact]
+    public void A_call_with_the_wrong_count_of_arguments_is_refused()
+    {
+        var f = new IrRoutine("f", isFunction: true, [new IrFormal(Tl.Formal("a"), IrPortMode.In)], [], 3);
+        var e = Assert.Throws<ArgumentException>(() => new IrRoutineCall(f, [], Tl.Bit, 9));
+        Assert.True(e.Message.StartsWith("the call to \"f\" at line 9 has 0 argument(s); \"f\" (line 3) has 1 formal(s)", StringComparison.Ordinal),
+            $"the refusal of a call with the wrong count should name the routine, the lines and both counts; got: {e.Message}");
+    }
+
+    /// <summary>
+    /// Describing an expression built with IrExpr.Compile (as synthesis and the flow diagrams do) is not there yet: it fails
+    /// saying which expression, where, and when it comes, not with a null or a crash.
+    /// </summary>
+    [Fact]
+    public void Describing_a_built_expression_says_it_comes_with_the_second_language()
+    {
+        var runtime = Tl.NewRuntime();
+        IrSignal i = Tl.LoopParameter("i");
+        var loop = IrLoop.For(i, Tl.Expr("0", 5, Tl.Integer(0)), Tl.Expr("3", 5, Tl.Integer(3)), ascending: true, [], 5);
+        var design = runtime.Seal(new IrDesign
+        {
+            Name = "tl_describe", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [],
+            Processes = [Tl.Process("p", 4, loop, IrWait.Indefinite(6))],
+        });
+        var e = Assert.Throws<NotSupportedException>(() => loop.First);
+        Assert.True(e.Message == "the expression \"0\" (line 5) was built with IrExpr.Compile: describing it (synthesis, resources, flow diagrams) comes with the second language in v3.3.4",
+            $"describing a built expression of the design \"{design.Name}\" should name it, its line and when it comes; got: {e.Message}");
+    }
 }
