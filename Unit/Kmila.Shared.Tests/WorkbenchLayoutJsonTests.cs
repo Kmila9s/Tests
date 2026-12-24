@@ -68,4 +68,22 @@ public class WorkbenchLayoutJsonTests
             $"the canvas should show the circuit beside, with the share pulled into range; got beside={layout.Canvas.Beside}, split={layout.Canvas.Split}");
         Assert.False(WorkbenchOps.IsShown(layout, EditorView.Visual, WbPanelIds.Design, Registry), "the tree should stay hidden in Visual");
     }
+
+    // UI2-I7: Code and Blocks became one «Editor» view in the bar, but the stored arrangements keep their
+    // "blocks" entries (rule 36: user data is only ever added to); they are read as before.
+    [Fact]
+    public void A_layout_saved_with_blocks_before_the_editor_view_is_read_the_same()
+    {
+        const string json = """
+            { "version": 1, "hidden": { "blocks": ["inspector"], "code": ["output"] }, "canvas": { "beside": "blocks", "split": 0.5 } }
+            """;
+        var (layout, problem) = WorkbenchLayoutJson.Read(json, Registry);
+        Assert.True(problem is null, $"a layout with «blocks» entries should still be readable; got {problem}");
+        Assert.True(layout!.Canvas.Beside == EditorView.Blocks,
+            $"«beside: blocks» should still mean Blocks beside the main view; got {layout.Canvas.Beside}");
+        Assert.False(WorkbenchOps.IsShown(layout, EditorView.Blocks, WbPanelIds.Inspector, Registry),
+            "the inspector hidden in Blocks should stay hidden there");
+        Assert.True(WorkbenchOps.IsShown(layout, EditorView.Code, WbPanelIds.Inspector, Registry),
+            "and Code keeps its own arrangement (the inspector shown)");
+    }
 }

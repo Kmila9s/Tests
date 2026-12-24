@@ -248,7 +248,7 @@ test('the schematic changes mode and style, keeps a note, and exports', async ({
   expect(svg.bytes.length, `«${svg.name}» should not be empty`).toBeGreaterThan(100);
 
   // The note is saved with the project: it is there after leaving and coming back.
-  await page.getByTestId('view-code').click();
+  await page.getByTestId('view-editor').click();
   await page.getByTestId('view-circuit').click();
   await expect(page.getByTestId('schem-note').filter({ hasText: 'nota c5' }), 'the note should be kept').toBeVisible({ timeout: wait(20_000) });
   await page.getByTestId('schem-note').filter({ hasText: 'nota c5' }).dblclick();
