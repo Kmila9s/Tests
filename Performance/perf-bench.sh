@@ -20,7 +20,7 @@ set -euo pipefail
 
 # ---------- defaults ----------------------------------------------------------
 
-PKG="kmila.kmila"
+PKG="mx.com.kmila"
 ACT="$PKG/crc6400a01a20fa44baf6.MainActivity"
 
 THRESHOLD_COLDSTART_MS="${KMILA_PERF_COLDSTART_MS:-3000}"

@@ -52,7 +52,7 @@ Tests/Performance/perf-bench.sh
 
 # Reinstall first for a true cold start, write JSON for trend tracking:
 Tests/Performance/perf-bench.sh \
-  --install App/Kmila/Kmila/bin/Debug/net9.0-android35.0/kmila.kmila-Signed.apk \
+  --install App/Kmila/Kmila/bin/Debug/net10.0-android36.0/mx.com.kmila-Signed.apk \
   --json /tmp/perf.json
 
 # No FPGA seeded — skip Axis 2 (sim), still report + gate the other three:
@@ -88,7 +88,7 @@ attached) and the APK already buildable. Glue layer:
     profile: pixel_5           # 1080×2400, matches the bake-in coords
     script: |
       Tests/Performance/perf-bench.sh \
-        --install App/Kmila/Kmila/bin/Debug/net9.0-android35.0/kmila.kmila-Signed.apk \
+        --install App/Kmila/Kmila/bin/Debug/net10.0-android36.0/mx.com.kmila-Signed.apk \
         --skip-sim \
         --json $GITHUB_STEP_SUMMARY/perf.json
 ```
@@ -97,7 +97,7 @@ Critical bits worth surfacing to whoever wires this in:
 
 - `EmbedAssembliesIntoApk=true` + `AndroidFastDeploymentType=None` are
   **required**. Without them MAUI Fast Deployment caches stale DLLs under
-  `/data/data/kmila.kmila/files/.__override__/` between runs and the
+  `/data/data/mx.com.kmila/files/.__override__/` between runs and the
   benchmark measures the old build (this bit us on 2026-06-16 — see the
   manual perf walk).
 - `--skip-sim` is the safe default for unattended CI until you wire FPGA
