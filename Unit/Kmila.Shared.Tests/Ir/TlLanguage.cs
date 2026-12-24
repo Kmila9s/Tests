@@ -116,9 +116,9 @@ internal static class Tl
             string a = StatesOf(l), b = StatesOf(r);
             int width = Math.Max(a.Length, b.Length);
             form = Bits(width);
-            if ((a + b).Any(c => c is not ('0' or '1'))) return OfStates(new string('X', width));
-            long sum = (Convert.ToInt64(a, 2) + Convert.ToInt64(b, 2)) & ((1L << width) - 1);
-            return OfStates(Convert.ToString(sum, 2).PadLeft(width, '0'));
+            if (!LogicVector.TryToInteger(a, signed: false, out var x) || !LogicVector.TryToInteger(b, signed: false, out var y))
+                return OfStates(new string('X', width));
+            return OfStates(LogicVector.FromInteger(x + y, width));
         }
     }
 
@@ -158,6 +158,22 @@ internal static class Tl
             return IrValue.Integer(l.Int64 - r.Int64);
         }
     }
+
+    /// <summary><c>s &lt;= bits</c> (or <c>s := bits</c> for a variable) at <paramref name="line"/>.</summary>
+    public static IrAssign Drive(IrSignal s, string bits, int line, bool variable = false) =>
+        IrAssign.Simple(new IrSignalTarget(s), Expr(bits, line, Const(bits)), variable, line);
+
+    /// <summary>
+    /// The clock and counter several designs share: <c>clk</c> starts at 1 and toggles every 5 ns (lines 3–7); on its
+    /// rising edge <c>cnt &lt;= cnt + 0001</c> (lines 9–11).
+    /// </summary>
+    public static IrProcess[] ClockAndCounter(IrSignal clk, IrSignal cnt) =>
+    [
+        Process("clock", 3, Drive(clk, "1", 4), IrWait.ForTime(5_000_000, 5), Drive(clk, "0", 6), IrWait.ForTime(5_000_000, 7)),
+        Process("count", 9,
+            IrWait.UntilTrue(Rising(clk, 10), 10),
+            IrAssign.Simple(new IrSignalTarget(cnt), Binary("cnt + 0001", 11, Add.Instance, Read(cnt), Const("0001")), false, 11)),
+    ];
 
     /// <summary><paramref name="left"/> op <paramref name="right"/> as one expression (the binary operator's site).</summary>
     public static IrExpr Binary(string text, int line, IIrBinaryKernel kernel, IrEval left, IrEval right) =>

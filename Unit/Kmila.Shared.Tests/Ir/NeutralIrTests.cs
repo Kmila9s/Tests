@@ -4,6 +4,7 @@ using Interpreter.Engine.Models;
 using Interpreter.Ir;
 using Interpreter.Ir.Expressions;
 using Interpreter.Ir.Statements;
+using Kmila.TestKit;
 
 namespace Kmila.Shared.Tests.Ir;
 
@@ -27,9 +28,8 @@ public sealed class NeutralIrTests
         Assert.True(runner.Failure is null && runner.Error is null,
             $"the tl design \"{design.Name}\" did not run: {runner.Error ?? runner.Failure?.ToString()}");
         string vcd = runner.Engine!.History.ExportToVcd(design.Name).Replace("\r\n", "\n", StringComparison.Ordinal);
-        int afterDate = vcd.IndexOf("$version", StringComparison.Ordinal);
-        Assert.True(vcd.StartsWith("$date\n", StringComparison.Ordinal) && afterDate > 0, $"the VCD does not start with its $date block:\n{vcd}");
-        return new Run(vcd[afterDate..], messages);
+        Assert.True(vcd.StartsWith("$date\n", StringComparison.Ordinal), $"the VCD does not start with its $date block:\n{vcd}");
+        return new Run(GoldenHashes.WithoutDate(vcd), messages);
     }
 
     private static void SameText(string expected, string actual, string what)
@@ -58,11 +58,7 @@ public sealed class NeutralIrTests
             Name = "tl_clock", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk],
             Processes =
             [
-                Tl.Process("clock", 3,
-                    IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("0", 4, Tl.Const("0")), variable: false, 4),
-                    IrWait.ForTime(5_000_000, 5),
-                    IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("1", 6, Tl.Const("1")), variable: false, 6),
-                    IrWait.ForTime(5_000_000, 7)),
+                Tl.Process("clock", 3, Tl.Drive(clk, "0", 4), IrWait.ForTime(5_000_000, 5), Tl.Drive(clk, "1", 6), IrWait.ForTime(5_000_000, 7)),
                 Tl.Process("hello", 9,
                     Tl.Report("tl runs on the core", 10),
                     IrWait.Indefinite(11)),
@@ -109,15 +105,14 @@ public sealed class NeutralIrTests
     {
         var runtime = Tl.NewRuntime();
         IrSignal y = Tl.Signal("y", 0), w = Tl.Signal("w", 1), e = Tl.Signal("e", 2);
-        IrAssign Drive(IrSignal s, string bits, int line) => IrAssign.Simple(new IrSignalTarget(s), Tl.Expr(bits, line, Tl.Const(bits)), false, line);
         var design = new IrDesign
         {
             Name = "tl_wired", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [y, w, e],
             Processes =
             [
-                Tl.Process("one", 3, Drive(y, "1", 4), IrWait.ForTime(10_000_000, 5), Drive(y, "X", 6), IrWait.ForTime(10_000_000, 7),
-                    Drive(y, "Z", 8), IrWait.Indefinite(9)),
-                Tl.Process("other", 11, Drive(y, "0", 12), IrWait.ForTime(5_000_000, 13), Drive(y, "1", 14), IrWait.Indefinite(15)),
+                Tl.Process("one", 3, Tl.Drive(y, "1", 4), IrWait.ForTime(10_000_000, 5), Tl.Drive(y, "X", 6), IrWait.ForTime(10_000_000, 7),
+                    Tl.Drive(y, "Z", 8), IrWait.Indefinite(9)),
+                Tl.Process("other", 11, Tl.Drive(y, "0", 12), IrWait.ForTime(5_000_000, 13), Tl.Drive(y, "1", 14), IrWait.Indefinite(15)),
                 Tl.Process("sample", 17,
                     IrAssign.Simple(new IrSignalTarget(w), Tl.Binary("y and 1", 18, Tl.And.Instance, Tl.Read(y), Tl.Const("1")), false, 18),
                     IrAssign.Simple(new IrSignalTarget(e), Tl.Binary("y = 0", 19, Tl.Eq.Instance, Tl.Read(y), Tl.Const("0")), false, 19),
@@ -177,14 +172,7 @@ public sealed class NeutralIrTests
             Name = "tl_counter", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk, cnt, three],
             Processes =
             [
-                Tl.Process("clock", 3,
-                    IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("1", 4, Tl.Const("1")), false, 4),
-                    IrWait.ForTime(5_000_000, 5),
-                    IrAssign.Simple(new IrSignalTarget(clk), Tl.Expr("0", 6, Tl.Const("0")), false, 6),
-                    IrWait.ForTime(5_000_000, 7)),
-                Tl.Process("count", 9,
-                    IrWait.UntilTrue(Tl.Rising(clk, 10), 10),
-                    IrAssign.Simple(new IrSignalTarget(cnt), Tl.Binary("cnt + 0001", 11, Tl.Add.Instance, Tl.Read(cnt), Tl.Const("0001")), false, 11)),
+                .. Tl.ClockAndCounter(clk, cnt),
                 Tl.Process("watch", 13,
                     IrWait.OnAny([cnt], 14),
                     IrAssign.Simple(new IrSignalTarget(three), Tl.Binary("cnt = 0011", 15, Tl.Eq.Instance, Tl.Read(cnt), Tl.Const("0011")), false, 15)),
@@ -244,19 +232,15 @@ public sealed class NeutralIrTests
         var runtime = Tl.NewRuntime();
         IrSignal clk = Tl.Signal("clk", 0), cnt = Tl.Signal("cnt", 1, width: 4, initial: "0000"), par = Tl.Signal("par", 2), pow = Tl.Signal("pow", 3);
         IrSignal p = Tl.Variable("p"), i = Tl.LoopParameter("i");
-        IrAssign Bit(IrSignal s, string bit, int line) => IrAssign.Simple(new IrSignalTarget(s), Tl.Expr(bit, line, Tl.Const(bit)), false, line);
         var design = new IrDesign
         {
             Name = "tl_loop_case", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk, cnt, par, pow],
             Processes =
             [
-                Tl.Process("clock", 3, Bit(clk, "1", 4), IrWait.ForTime(5_000_000, 5), Bit(clk, "0", 6), IrWait.ForTime(5_000_000, 7)),
-                Tl.Process("count", 9,
-                    IrWait.UntilTrue(Tl.Rising(clk, 10), 10),
-                    IrAssign.Simple(new IrSignalTarget(cnt), Tl.Binary("cnt + 0001", 11, Tl.Add.Instance, Tl.Read(cnt), Tl.Const("0001")), false, 11)),
+                .. Tl.ClockAndCounter(clk, cnt),
                 Tl.Process("derive", 13, [p],
                     IrWait.OnAny([cnt], 14),
-                    IrAssign.Simple(new IrSignalTarget(p), Tl.Expr("0", 15, Tl.Const("0")), variable: true, 15),
+                    Tl.Drive(p, "0", 15, variable: true),
                     IrLoop.For(i, Tl.Expr("0", 16, Tl.Integer(0)), Tl.Expr("3", 16, Tl.Integer(3)), ascending: true,
                     [
                         IrAssign.Simple(new IrSignalTarget(p),
@@ -268,8 +252,8 @@ public sealed class NeutralIrTests
                     IrCase.Of(Tl.Expr("cnt", 20, Tl.Read(cnt)),
                     [
                         new IrCaseArm([.. new[] { "0001", "0010", "0100", "1000" }.Select(b => IrValue.Vector(LogicVector.Parse(b)))], false, 21,
-                            [Bit(pow, "1", 21)]),
-                        new IrCaseArm([], IsOthers: true, 22, [Bit(pow, "0", 22)]),
+                            [Tl.Drive(pow, "1", 21)]),
+                        new IrCaseArm([], IsOthers: true, 22, [Tl.Drive(pow, "0", 22)]),
                     ], 20)),
             ],
         };
@@ -367,16 +351,12 @@ public sealed class NeutralIrTests
             },
         ];
 
-        IrAssign Bit(IrSignal s, string bit, int line) => IrAssign.Simple(new IrSignalTarget(s), Tl.Expr(bit, line, Tl.Const(bit)), false, line);
         var design = new IrDesign
         {
             Name = "tl_functions", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk, cnt, par, rpar],
             Processes =
             [
-                Tl.Process("clock", 3, Bit(clk, "1", 4), IrWait.ForTime(5_000_000, 5), Bit(clk, "0", 6), IrWait.ForTime(5_000_000, 7)),
-                Tl.Process("count", 9,
-                    IrWait.UntilTrue(Tl.Rising(clk, 10), 10),
-                    IrAssign.Simple(new IrSignalTarget(cnt), Tl.Binary("cnt + 0001", 11, Tl.Add.Instance, Tl.Read(cnt), Tl.Const("0001")), false, 11)),
+                .. Tl.ClockAndCounter(clk, cnt),
                 Tl.Process("derive", 13,
                     IrWait.OnAny([cnt], 14),
                     IrAssign.Simple(new IrSignalTarget(par), Tl.Expr("parity(cnt)", 15, new IrEvalOperand(new IrRoutineCall(parity, [Tl.Read(cnt)], Tl.Bit, 15))), false, 15),
@@ -466,16 +446,12 @@ public sealed class NeutralIrTests
             Body = [IrAssign.Simple(new IrSignalTarget(flag), Tl.Expr("m", 39, Tl.Read(m)), false, 39)],
         };
 
-        IrAssign Drive(IrSignal s, string bit, int line) => IrAssign.Simple(new IrSignalTarget(s), Tl.Expr(bit, line, Tl.Const(bit)), false, line);
         var design = new IrDesign
         {
             Name = "tl_procedures", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [clk, cnt, hi, lo, nh, flag],
             Processes =
             [
-                Tl.Process("clock", 3, Drive(clk, "1", 4), IrWait.ForTime(5_000_000, 5), Drive(clk, "0", 6), IrWait.ForTime(5_000_000, 7)),
-                Tl.Process("count", 9,
-                    IrWait.UntilTrue(Tl.Rising(clk, 10), 10),
-                    IrAssign.Simple(new IrSignalTarget(cnt), Tl.Binary("cnt + 0001", 11, Tl.Add.Instance, Tl.Read(cnt), Tl.Const("0001")), false, 11)),
+                .. Tl.ClockAndCounter(clk, cnt),
                 Tl.Process("derive", 13, [h, l, t],
                     IrWait.OnAny([cnt], 14),
                     IrCall.Of(halves, [new IrIn(Tl.Expr("cnt", 15, Tl.Read(cnt))), new IrOut(h), new IrOut(l)], 15),
