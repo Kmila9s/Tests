@@ -12,7 +12,7 @@ public sealed class SubtypeBoundTests
 {
     private static Task<HeadlessRunResult> RunAsync(string name, int ns = 5) =>
         EngineHarness.RunFilesAsync(
-            new Dictionary<string, string> { [name + ".vhd"] = File.ReadAllText(TestDesigns.FixturePath("V333", "bounds", name + ".vhd")) }, name, ns);
+            new Dictionary<string, string> { [name + ".vhd"] = TestDesigns.Fixture("V333", "bounds", name + ".vhd") }, name, ns);
 
     [Theory]
     [InlineData("elem", 8, "\"s(1)\" takes 0 to 9, assigned 12")]

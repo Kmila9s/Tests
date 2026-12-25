@@ -16,7 +16,7 @@ public sealed class ImplicitSourceTests
 
     // The first 2 µs of GHDL's 11 µs (some 200 bytes through the loop): enough to tell the blocks ran, a fifth of the run.
     private const int WindowNs = 2_000;
-    private static string Fixture(string name) => File.ReadAllText(TestDesigns.FixturePath("V333", "kmila_hw", name));
+    private static string Fixture(string name) => TestDesigns.Fixture("V333", "kmila_hw", name);
 
     private static readonly ImplicitSource[] Board =
     [
@@ -31,19 +31,9 @@ public sealed class ImplicitSourceTests
     private static async Task<HeadlessRunResult> RunAsync(IReadOnlyDictionary<string, string> files, string entry,
         IReadOnlyList<ImplicitSource> implicitSources, string what, bool allowError = false)
     {
-        var store = new SandboxProjectStore();
-        var project = store.Create("implicit-sources", retain: false);
-        try
-        {
-            foreach (var (name, text) in files) project.WriteFile(name, text);
-            var run = await HeadlessSimulator.RunProjectAsync(project.Path, new HeadlessRunOptions
-            {
-                EntryPoint = entry, TotalNs = WindowNs, SystemClockMhz = 50, ImplicitSources = implicitSources,
-            });
-            Assert.True(allowError || run.EngineError is null, $"{what}: the run must not fail: {run.EngineError}");
-            return run;
-        }
-        finally { store.Delete(project.Id); }
+        var run = await EngineHarness.RunFilesAsync(files, entry, WindowNs, implicitSources: implicitSources);
+        Assert.True(allowError || run.EngineError is null, $"{what}: the run must not fail: {run.EngineError}");
+        return run;
     }
 
     private static void AssertLikeGhdl(HeadlessRunResult run, string what)

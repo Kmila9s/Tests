@@ -14,21 +14,15 @@ public sealed class DeepHierarchyTests
     private static async Task<HeadlessRunResult> RunAsync(string fixture, string top)
     {
         var run = await EngineHarness.RunFilesAsync(
-            new Dictionary<string, string> { [fixture] = File.ReadAllText(TestDesigns.FixturePath("V333", fixture)) }, top, 1);
+            new Dictionary<string, string> { [fixture] = TestDesigns.Fixture("V333", fixture) }, top, 1);
         Assert.True(run.EngineError is null, $"{fixture}: the run must not fail: {run.EngineError}");
         return run;
     }
 
     /// <summary>The header's scopes and variables (<c>type width name</c>), one per line, without identifiers.</summary>
-    private static List<string> Header(string vcd) =>
-        [.. vcd.Split('\n').Select(l => l.Trim()).TakeWhile(l => !l.StartsWith("$enddefinitions", StringComparison.Ordinal))
-            .Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            .Where(f => f.Length > 0 && f[0] is "$scope" or "$upscope" or "$var")
-            .Select(f => f[0] switch { "$scope" => $"scope {f[2]}", "$upscope" => "upscope", _ => $"{f[1]} {f[2]} {f[4]}" })];
-
     private static void AssertHeader(string[] ghdl, HeadlessRunResult run, string top, string what)
     {
-        var got = Header(run.History.ExportToVcd(top));
+        var got = EngineHarness.VcdHeader(run.History.ExportToVcd(top));
         Assert.True(ghdl.SequenceEqual(got),
             $"{what}: the header must be GHDL's (identifiers and library scopes aside).\nGHDL:\n  {string.Join("\n  ", ghdl)}\nKmila:\n  {string.Join("\n  ", got)}");
     }
