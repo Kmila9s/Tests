@@ -10,9 +10,9 @@ namespace Kmila.Shared.Tests.Engine;
 /// </summary>
 public sealed class SubtypeBoundTests
 {
-    private static Task<HeadlessRunResult> RunAsync(string name) =>
+    private static Task<HeadlessRunResult> RunAsync(string name, int ns = 5) =>
         EngineHarness.RunFilesAsync(
-            new Dictionary<string, string> { [name + ".vhd"] = File.ReadAllText(TestDesigns.FixturePath("V333", "bounds", name + ".vhd")) }, name, 5);
+            new Dictionary<string, string> { [name + ".vhd"] = File.ReadAllText(TestDesigns.FixturePath("V333", "bounds", name + ".vhd")) }, name, ns);
 
     [Theory]
     [InlineData("elem", 8, "\"s(1)\" takes 0 to 9, assigned 12")]
@@ -25,6 +25,30 @@ public sealed class SubtypeBoundTests
         string error = run.EngineError ?? "(the run did not fail)";
         Assert.True(error.Contains("bound check failure: " + what, StringComparison.Ordinal) && error.Contains($"{name}.vhd:{line}:", StringComparison.Ordinal),
             $"{name}.vhd: GHDL 6 stops with «bound check failure at {name}.vhd:{line}» at 1 ns; Kmila must say bound check failure: {what} at line {line}; it said: {error}");
+    }
+
+    /// <summary>
+    /// A subtype of time (<c>time range 0 ns to 10 ns</c>) and std.standard's <c>delay_length</c> are times (before, both were
+    /// dropped and their objects read as opaque 32-bit vectors): GHDL 6's reports, textio line, <c>wait for d</c> and its stop
+    /// at line 22, when 20 ns goes outside the range, at 7 ns.
+    /// </summary>
+    [Fact]
+    public async Task A_subtype_of_time_is_a_time_with_its_range_as_GHDL_reads_it()
+    {
+        var run = await RunAsync("timesub", 20);
+        string log = string.Join("\n", run.Log);
+        string[] expected =
+        [
+            "timesub.vhd:15:@2ns:(report note): t=7000000 fs d=5000000 fs sum=12000000 fs img=7000000 fs",
+            "7 ns 10 ns",
+            "timesub.vhd:21:@7ns:(report note): waited 7000000 fs",
+        ];
+        foreach (string line in expected)
+            Assert.True(log.Contains(line, StringComparison.Ordinal), $"GHDL 6 writes «{line}» for timesub.vhd; Kmila's log:\n{log}");
+        string error = run.EngineError ?? "(the run did not fail)";
+        Assert.True(error.Contains("timesub.vhd:22:@7ns", StringComparison.Ordinal)
+                    && error.Contains("bound check failure: \"t\" takes 0 fs to 10000000 fs, assigned 20000000 fs", StringComparison.Ordinal),
+            $"GHDL 6 stops with «bound check failure at timesub.vhd:22» at 7 ns; Kmila said: {error}");
     }
 
     [Fact]
