@@ -1,0 +1,25 @@
+$date
+  Thu Dec 24 13:00:38 2026
+$end
+$version
+  GHDL v0
+$end
+$timescale
+  1 fs
+$end
+$scope module standard $end
+$upscope $end
+$scope module negzero $end
+$var real 64 ! r $end
+$var real 64 " s $end
+$var real 64 # t $end
+$upscope $end
+$enddefinitions $end
+#0
+r1.0 !
+r1.0 "
+r1.0 #
+#1000000
+r-0.0 !
+r-0.0 "
+r0.0 #

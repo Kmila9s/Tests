@@ -40,7 +40,7 @@ internal static class EngineHarness
     /// </summary>
     public static async Task<HeadlessRunResult> RunFilesAsync(IReadOnlyDictionary<string, string> files, string entry,
         int totalNs, IReadOnlyList<string>? order = null, bool entryIsExplicit = true, StimulusOptions? stimulus = null,
-        bool strict = false, params PortMomentConfiguration[] moments)
+        bool strict = false, IReadOnlyList<Kmila.Frontend.ImplicitSource>? implicitSources = null, params PortMomentConfiguration[] moments)
     {
         var store = new SandboxProjectStore();
         var project = store.Create("engine-harness", retain: false);
@@ -57,10 +57,18 @@ internal static class EngineHarness
                 PortMoments = [.. moments],
                 Stimulus = stimulus,
                 Strict = strict,
+                ImplicitSources = implicitSources ?? [],
             });
         }
         finally { store.Delete(project.Id); }
     }
+
+    /// <summary>A VCD's header as GHDL's is compared: its scopes, upscopes and variables (type, width, name), in order.</summary>
+    public static List<string> VcdHeader(string vcd) =>
+        [.. vcd.Split('\n').Select(l => l.Trim()).TakeWhile(l => !l.StartsWith("$enddefinitions", StringComparison.Ordinal))
+            .Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Where(f => f.Length > 0 && f[0] is "$scope" or "$upscope" or "$var")
+            .Select(f => f[0] switch { "$scope" => $"scope {f[2]}", "$upscope" => "upscope", _ => $"{f[1]} {f[2]} {f[4]}" })];
 
     /// <summary><see cref="RunAsync"/> for 100 ns, as a waveform.</summary>
     public static async Task<WaveformData> SimulateAsync(string vhdl, string entry, params PortMomentConfiguration[] moments)
