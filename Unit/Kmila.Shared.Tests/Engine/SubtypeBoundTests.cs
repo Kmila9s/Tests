@@ -51,6 +51,17 @@ public sealed class SubtypeBoundTests
             $"GHDL 6 stops with «bound check failure at timesub.vhd:22» at 7 ns; Kmila said: {error}");
     }
 
+    /// <summary>A function that returns a subtype of time (<c>short</c>, <c>delay_length</c>) returns a time: GHDL 6's reports.</summary>
+    [Fact]
+    public async Task A_function_returning_a_subtype_of_time_returns_a_time()
+    {
+        var run = await RunAsync("timefn", 20);
+        string log = string.Join("\n", run.Log);
+        Assert.True(run.EngineError is null, $"timefn.vhd runs to the end in GHDL 6; Kmila failed: {run.EngineError}");
+        foreach (string line in new[] { "timefn.vhd:16:@2ns:(report note): a 6000000 fs 3000000 fs 2000000 fs", "timefn.vhd:18:@5ns:(report note): b 5000000 fs" })
+            Assert.True(log.Contains(line, StringComparison.Ordinal), $"GHDL 6 writes «{line}» for timefn.vhd; Kmila's log:\n{log}");
+    }
+
     [Fact]
     public async Task An_object_of_an_enumeration_subtype_holds_its_literals()
     {
