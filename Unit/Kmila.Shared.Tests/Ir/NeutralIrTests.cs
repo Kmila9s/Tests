@@ -554,4 +554,39 @@ public sealed class NeutralIrTests
         Assert.True(e.Message == "the expression \"0\" (line 5) was built with IrExpr.Compile: describing it (synthesis, resources, flow diagrams) comes with the second language in v3.3.4",
             $"describing a built expression of the design \"{design.Name}\" should name it, its line and when it comes; got: {e.Message}");
     }
+
+    /// <summary>
+    /// N6 (rule 25): a real signal that holds something that is not a number can only be dumped as 0.0; the run says so once
+    /// per signal, with the signal, the value and the line, instead of writing 0.0 in silence. a starts so; b gets one at
+    /// 5 ns from the assignment at line 7 (and again at 10 ns, without a second warning).
+    /// </summary>
+    [Fact]
+    public async Task A_real_signal_that_holds_no_number_is_warned_once()
+    {
+        var runtime = Tl.NewRuntime();
+        IrSignal Real(string name, int order, string initial) => new()
+        {
+            Place = new IrPlace([], name, order), Name = name, Kind = IrObjectKind.Signal, Type = IrTypeKind.Real, Width = 64,
+            DeclaredType = new IrType("real", Resolved: false), InitialValue = initial, HasInitializer = true,
+        };
+        IrSignal a = Real("a", 0, "abc"), b = Real("b", 1, "1.5");
+        var real = new Tl.Form(IrTypeKind.Real, 64);
+        IrAssign Text(string text, int line) =>
+            IrAssign.Simple(new IrSignalTarget(b), Tl.Expr(text, line, new IrEvalOperand(new IrConstant(IrValues.Of(text, IrTypeKind.Real), real))), false, line);
+        var design = new IrDesign
+        {
+            Name = "tl_reals", Language = "tl", Logic = Tl.Logic.Instance, Runtime = runtime, Ports = [], Signals = [a, b],
+            Processes = [Tl.Process("p", 5, IrWait.ForTime(5_000_000, 6), Text("xyz", 7), IrWait.ForTime(5_000_000, 8), Text("uvw", 9), IrWait.Indefinite(10))],
+        };
+
+        var run = await Simulate(design, durationFs: 20_000_000);
+
+        string[] expected =
+        [
+            "tl.tl:@0ms:(warning): the real signal \"a\" holds \"abc\" (Text), which is not a number: its VCD column writes 0.0 while it holds it (internal: the front-end gave a real signal a value of another type)",
+            "tl.tl:7:@5ns:(warning): the real signal \"b\" holds \"xyz\" (Text), which is not a number: its VCD column writes 0.0 while it holds it (internal: the front-end gave a real signal a value of another type)",
+        ];
+        Assert.True(run.Messages.SequenceEqual(expected),
+            $"the warnings of the reals that hold no number:\n--- expected ---\n{string.Join('\n', expected)}\n--- got ---\n{string.Join('\n', run.Messages)}");
+    }
 }

@@ -20,12 +20,6 @@ public sealed class VcdScopeTests
     }
 
     /// <summary>The header's scopes and variables (<c>type width name</c>), one per line, without identifiers.</summary>
-    private static List<string> Header(string vcd) =>
-        [.. vcd.Split('\n').Select(l => l.Trim()).TakeWhile(l => !l.StartsWith("$enddefinitions", StringComparison.Ordinal))
-            .Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            .Where(f => f.Length > 0 && f[0] is "$scope" or "$upscope" or "$var")
-            .Select(f => f[0] switch { "$scope" => $"scope {f[2]}", "$upscope" => "upscope", _ => $"{f[1]} {f[2]} {f[4]}" })];
-
     [Fact]
     public async Task The_dump_has_GHDLs_scopes_names_types_and_order()
     {
@@ -37,7 +31,7 @@ public sealed class VcdScopeTests
             "scope g(1)", "scope u", "reg 1 x", "reg 1 y", "reg 1 io", "reg 1 inner", "upscope", "upscope",
             "upscope", "upscope",
         ];
-        var got = Header(await NestedVcdAsync());
+        var got = EngineHarness.VcdHeader(await NestedVcdAsync());
         Assert.True(ghdl.SequenceEqual(got),
             $"the header must be GHDL's (identifiers and library scopes aside).\nGHDL:\n  {string.Join("\n  ", ghdl)}\nKmila:\n  {string.Join("\n  ", got)}");
     }
@@ -74,7 +68,7 @@ public sealed class VcdScopeTests
         var run = await EngineHarness.RunFilesAsync(
             new Dictionary<string, string> { ["scopes_nested.vhd"] = File.ReadAllText(TestDesigns.FixturePath("V332", "scopes_nested.vhd")) },
             "scopes_top", 5);
-        var got = Header(run.History.ExportToVcd("scopes_top", ["m0.c", "M0__G__1__U__INNER"]));
+        var got = EngineHarness.VcdHeader(run.History.ExportToVcd("scopes_top", ["m0.c", "M0__G__1__U__INNER"]));
         string[] want = ["scope scopes_top", "scope m0", "reg 2 c[1:0]", "scope g(1)", "scope u", "reg 1 inner", "upscope", "upscope", "upscope", "upscope"];
         Assert.True(want.SequenceEqual(got),
             $"filtered by a path and by a flat name (case ignored, as VHDL), the dump keeps those two and the scopes that hold them.\nwant:\n  {string.Join("\n  ", want)}\ngot:\n  {string.Join("\n  ", got)}");

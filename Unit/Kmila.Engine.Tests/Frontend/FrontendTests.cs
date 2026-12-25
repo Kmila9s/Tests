@@ -318,7 +318,7 @@ public sealed class FrontendTests : IDisposable
               port (a : in std_logic; y : out std_logic);
             end entity;
             architecture rtl of skipdemo is
-              subtype small_t is time range 0 ns to 10 ns;
+              subtype small_t is character range 'a' to 'z';
               signal s : std_logic;
             begin
               s <= a;
