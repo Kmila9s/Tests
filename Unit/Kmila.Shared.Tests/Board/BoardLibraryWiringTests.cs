@@ -4,6 +4,7 @@ using Kmila.Shared.Services;
 using Kmila.Shared.Services.Api;
 using Kmila.Shared.Services.Board;
 using Kmila.Shared.Services.Vcd;
+using Kmila.CLI.Services;
 
 namespace Kmila.Shared.Tests.Board;
 
@@ -13,6 +14,8 @@ namespace Kmila.Shared.Tests.Board;
 /// without the two files, run through the editor's build (<see cref="ProgramBuilder"/>) and the HTTP API's
 /// (<see cref="HeadlessSimulator"/>): with a board the UART loops its bytes back and <c>good</c> counts them; without one
 /// nothing implicit is analysed. The engine's own behaviour (like GHDL, a project's copy wins) is ImplicitSourceTests'.
+/// M18 in the App (2026-12-25): without a board, the same loads and <c>kmila check</c> say how to get <c>kmila_hw</c>
+/// (<see cref="BoardUnitHints"/>); the engine's side is UnknownWorkUnitTests'.
 /// </summary>
 public sealed class BoardLibraryWiringTests
 {
@@ -89,7 +92,7 @@ public sealed class BoardLibraryWiringTests
         Assert.True(good == 0, $"without a board kmila_uart is not loaded, so nothing loops back and good stays 0; it ended at {good}");
     }
 
-    private static async Task<HeadlessRunResult> ApiRunAsync(IBoardHost? board)
+    private static async Task<HeadlessRunResult> ApiRunAsync(IBoardHost? board, string entry = "uart_probe_tb")
     {
         var store = new SandboxProjectStore();
         var project = store.Create("p26", retain: false);
@@ -97,7 +100,7 @@ public sealed class BoardLibraryWiringTests
         {
             foreach (var f in Design) project.WriteFile(f, Fixture(f));
             var sim = new HeadlessSimulator(store, board);
-            return await sim.RunRequestAsync(new SimulateRequest { ProjectId = project.Id, EntryPoint = "uart_probe_tb", Duration = (int)RunNs, SystemClockMhz = 100 });
+            return await sim.RunRequestAsync(new SimulateRequest { ProjectId = project.Id, EntryPoint = entry, Duration = (int)RunNs, SystemClockMhz = 100 });
         }
         finally { store.Delete(project.Id); }
     }
@@ -119,5 +122,41 @@ public sealed class BoardLibraryWiringTests
         var run = await ApiRunAsync(null);
         Assert.True(!run.Log.Any(l => l.StartsWith("[implicit]", StringComparison.Ordinal)),
             $"without a board no implicit source is analysed; its log:\n  {string.Join("\n  ", run.Log)}");
+    }
+
+    private static string FixturePath(string name) => TestDesigns.FixturePath("V333", "kmila_hw", name);
+
+    private static string Shown(CheckReport report) =>
+        string.Join("\n", report.Files.SelectMany(f => f.Diagnostics.Select(d => $"  {Path.GetFileName(f.File)}:{d.Line}:{d.StartColumn} [{d.Code} {d.Severity}] {d.Message}")));
+
+    [Fact]
+    public void Without_a_board_kmila_check_says_how_to_get_kmila_hw_at_its_use()
+    {
+        var report = CheckService.Check([FixturePath("uart_probe.vhd")], BoardUnitHints.For(null));
+        var use = report.Files.SelectMany(f => f.Diagnostics).FirstOrDefault(d => d.Code == "GHDL-UNKNOWN-UNIT" && d.Subject == "kmila_hw");
+        Assert.True(use is { Line: 6, StartColumn: 10 } && use.Message.EndsWith(". " + BoardUnitHints.MissingPackageAdvice, StringComparison.Ordinal),
+            $"without a board, the use of kmila_hw (uart_probe.vhd:6:10) is GHDL's unknown unit followed by how to get it; the check reported:\n{Shown(report)}");
+    }
+
+    [Fact]
+    public void With_a_board_there_is_nothing_to_advise_and_kmila_check_accepts_the_design()
+    {
+        var board = LibraryOnlyBoard.Create();
+        Assert.True(BoardUnitHints.For(board).Count == 0,
+            $"with a board its library goes with every load, so there is no advice; got {string.Join(", ", BoardUnitHints.For(board).Keys)}");
+        var report = CheckService.Check([FixturePath("uart_probe.vhd")], BoardUnitHints.For(board), board);
+        Assert.True(!report.Files.SelectMany(f => f.Diagnostics).Any(d => d.Severity == Parser.Models.DiagnosticSeverity.Error),
+            $"with the board's library GHDL 6 accepts uart_probe.vhd (UnknownWorkUnitTests); the check reported:\n{Shown(report)}");
+    }
+
+    [Fact]
+    public async Task Without_a_board_the_HTTP_API_run_goes_on_and_warns_how_to_get_kmila_hw()
+    {
+        // The run's notices are its entry unit's, so the entry is uart_probe, whose file has the use.
+        var run = await ApiRunAsync(null, "uart_probe");
+        var use = run.Notices.FirstOrDefault(d => d.Subject == "kmila_hw");
+        Assert.True(use is { Severity: Parser.Models.DiagnosticSeverity.Warning } && use.Message.EndsWith(". " + BoardUnitHints.MissingPackageAdvice, StringComparison.Ordinal),
+            $"without a board the run goes on (rule 26) with a warning at the use of kmila_hw that says how to get it; error: {run.EngineError ?? "none"}; notices:\n  "
+            + string.Join("\n  ", run.Notices.Select(d => $"{d.Line}:{d.StartColumn} [{d.Code} {d.Severity}] {d.Message}")));
     }
 }
