@@ -90,6 +90,22 @@ public class UnknownWorkUnitTests
     }
 
     [Fact]
+    public void Analysing_with_the_sources_the_host_carries_finds_their_units()
+    {
+        // M19: AnalyzeEach (kmila check with a board) analyses the implicit sources with the files, as LoadDesign does.
+        ImplicitSource[] board =
+        [
+            new("kmila_hw.vhd", File.ReadAllText(Hw("kmila_hw.vhd")), "kmila_hw of the test"),
+            new("kmila_hw_models.vhd", File.ReadAllText(Hw("kmila_hw_models.vhd")), "kmila_hw of the test"),
+        ];
+        var file = Hw("uart_probe.vhd");
+        var (analysed, unit) = Frontends.ForSources([file]).AnalyzeEach([file], board).Single();
+        var shown = string.Join("\n", unit.Diagnostics.Select(d => d.Format("uart_probe.vhd")));
+        Assert.True(analysed == file && unit.Error is null && !unit.Diagnostics.Any(d => d.Code is "GHDL-UNKNOWN-UNIT" or "SCAN-INCOMPLETE"),
+            $"with kmila_hw carried by the host, uart_probe.vhd must analyse without «not found» nor scan warnings (only it returned), got {analysed}:\n{shown}");
+    }
+
+    [Fact]
     public void A_text_parsed_without_its_project_does_not_check_work()
     {
         // Its other files are unknown: the package may be in one of them (DesignLoad.DeclaredUnits is null).
