@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { ConfirmDialog } from './ConfirmDialog';
+import { wait } from '../fixtures/funcTime';
 
 /**
  * ProjectsPage — /projects (Kmila.Shared/Pages/ProjectsView.razor) and the
@@ -75,7 +76,7 @@ export class ProjectsPage {
       typeof optsOrDescription === 'string' ? { description: optsOrDescription } : optsOrDescription;
     const templateId = opts.templateId ?? 'empty';
     await this.page.goto('/projects/create');
-    await expect(this.modalNameInput).toBeVisible({ timeout: 15_000 });
+    await expect(this.modalNameInput).toBeVisible({ timeout: wait(15_000) });
 
     // Pick the requested template (Empty is preselected, but selecting again is idempotent).
     await this.templateCard(templateId).click();
@@ -89,10 +90,12 @@ export class ProjectsPage {
     await this.modalSubmit.click();
 
     // The drawer navigates straight to the new project's editor on success.
-    await this.page.waitForURL(/\/editor\/.+/, { timeout: 15_000 });
+    // Creating a project is the slowest write of the suite on the homelab's .4 (SD card): these waits scale with
+    // KMILA_FUNC_TIME_FACTOR like the rest (user decision 2026-12-25); on the Mac the factor is 1.
+    await this.page.waitForURL(/\/editor\/.+/, { timeout: wait(15_000) });
 
     await this.page.goto('/projects');
-    await expect(this.cardByName(name)).toBeVisible({ timeout: 10_000 });
+    await expect(this.cardByName(name)).toBeVisible({ timeout: wait(10_000) });
   }
 
   /**

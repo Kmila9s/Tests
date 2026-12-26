@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { ConfirmDialog } from './ConfirmDialog';
+import { wait } from '../fixtures/funcTime';
 
 /**
  * FilesCard — the project file tree inside the Editor.
@@ -83,11 +84,13 @@ export class FilesCard {
     await this.createExtSelect.selectOption(ext);
     await this.createSubmit.click();
     const fullName = `${baseName}.${ext}`;
-    await expect(this.fileRowByName(fullName)).toBeVisible({ timeout: 10_000 });
+    // Creating a file writes the project: on the homelab's .4 (SD card) it can take longer than on the Mac, so these
+    // waits scale with KMILA_FUNC_TIME_FACTOR like the rest (user decision 2026-12-25); on the Mac the factor is 1.
+    await expect(this.fileRowByName(fullName)).toBeVisible({ timeout: wait(10_000) });
     // Wait for the modal to actually fade out — without this the modal-
     // backdrop intercepts subsequent clicks (e.g. opening the file).
-    await expect(this.createNameInput).toBeHidden({ timeout: 10_000 });
-    await expect(this.page.locator('.modal.show')).toHaveCount(0, { timeout: 10_000 });
+    await expect(this.createNameInput).toBeHidden({ timeout: wait(10_000) });
+    await expect(this.page.locator('.modal.show')).toHaveCount(0, { timeout: wait(10_000) });
     return fullName;
   }
 
@@ -97,7 +100,7 @@ export class FilesCard {
     await expect(editingInput).toBeVisible();
     await editingInput.fill(name);
     await editingInput.press('Enter');
-    await expect(this.folderRowByName(name)).toBeVisible({ timeout: 10_000 });
+    await expect(this.folderRowByName(name)).toBeVisible({ timeout: wait(10_000) });
   }
 
   async openFileKebab(fileName: string) {
