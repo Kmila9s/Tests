@@ -119,3 +119,32 @@ test('a change outside Kmila can be reviewed and taken at phone size', async ({ 
   await use.click();
   await expect(page.getByTestId('external-banner'), 'nothing left to decide').toBeHidden({ timeout: wait(10_000) });
 });
+
+// KDiffEditor (2026-12-25, user decision): BlazorMonaco's diff editor awaits the browser before it creates the
+// editor, like the code editor (KCodeEditor, c03 salir.spec). Moving from one change to the next disposes the first
+// diff; done before Monaco created it, the ObjectDisposedException used to end the circuit. The fixture fails the test
+// on any browser error, and the server log budget on any unexpected warning, so the rounds check both.
+test('moving between two changes while their diffs open keeps the App answering', async ({ page }) => {
+  const ctx = await designReady(page, 'f1-quick');
+  const second = await ctx.editor.files.createFile('hb', 'vhdl');
+  await ctx.editor.files.openFile(second);
+  await ctx.monaco.waitForReady();
+  await ctx.monaco.setValue(HALF_ADDER);
+  await ctx.monaco.saveWithShortcut();
+  await expect(page.getByTestId('editor-save'), `«${second}» should be saved`).toBeHidden({ timeout: wait(5_000) });
+  const folder = projectFolder(ctx.name);
+  for (const file of [ctx.file, second]) fs.writeFileSync(path.join(folder, file), EDIT + HALF_ADDER);
+  await backToWindow(page);
+
+  await openReview(page);
+  const heads = [ctx.file, second].map((file) => change(page, file).locator('.ext-item__head'));
+  for (let round = 1; round <= 12; round++)
+    for (const head of heads) await head.click();
+
+  const item = change(page, ctx.file);
+  await heads[0].click();
+  await expect(item.getByTestId('external-diff'), 'after the rounds, a diff still opens: the App answers')
+    .toBeVisible({ timeout: wait(10_000) });
+  await item.getByTestId('external-use-disk').click();
+  await expect(change(page, ctx.file), 'and still takes a choice: the change leaves the list').toHaveCount(0, { timeout: wait(10_000) });
+});
