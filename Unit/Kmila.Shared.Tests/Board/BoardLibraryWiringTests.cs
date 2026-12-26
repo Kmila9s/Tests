@@ -1,0 +1,123 @@
+using System.Reflection;
+using Kmila.Frontend;
+using Kmila.Shared.Services;
+using Kmila.Shared.Services.Api;
+using Kmila.Shared.Services.Board;
+using Kmila.Shared.Services.Vcd;
+
+namespace Kmila.Shared.Tests.Board;
+
+/// <summary>
+/// P26 (v3.3.3 N6, M16 in the App): where the host registers a board, its blocks library goes with the App's loads as
+/// implicit sources. <c>uart_probe</c> (<c>use work.kmila_hw.all</c>, an instance of <c>kmila_uart</c>) and its testbench,
+/// without the two files, run through the editor's build (<see cref="ProgramBuilder"/>) and the HTTP API's
+/// (<see cref="HeadlessSimulator"/>): with a board the UART loops its bytes back and <c>good</c> counts them; without one
+/// nothing implicit is analysed. The engine's own behaviour (like GHDL, a project's copy wins) is ImplicitSourceTests'.
+/// </summary>
+public sealed class BoardLibraryWiringTests
+{
+    private const string Origin = "the board's built-in kmila_hw, KmilaHardware (test)";
+    private const long RunNs = 2_000;
+    private static readonly string[] Design = ["uart_probe.vhd", "uart_probe_tb.vhd"];
+
+    // The fixture's text (TestDesigns.Fixture reads it).
+    private static string Fixture(string name) => TestDesigns.Fixture("V333", "kmila_hw", name);
+
+    /// <summary>A board host that only has the library (the rest is not needed to load a design).</summary>
+    public class LibraryOnlyBoard : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? method, object?[]? args) => method?.Name switch
+        {
+            nameof(IBoardHost.ImplicitSources) => (IReadOnlyList<ImplicitSource>)
+            [
+                new("kmila_hw.vhd", Fixture("kmila_hw.vhd"), Origin),
+                new("kmila_hw_models.vhd", Fixture("kmila_hw_models.vhd"), Origin),
+            ],
+            _ => throw new NotSupportedException($"the test board only has its library; {method?.Name} was called"),
+        };
+
+        public static IBoardHost Create() => DispatchProxy.Create<IBoardHost, LibraryOnlyBoard>();
+    }
+
+    private static string NewProject()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "kmila-p26-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        foreach (var f in Design) File.WriteAllText(Path.Combine(dir, f), Fixture(f));
+        return dir;
+    }
+
+    private static long LastGood(string vcd, string what)
+    {
+        var doc = VcdReader.Parse(vcd);
+        var good = doc.Signals.FirstOrDefault(s => s.Path is "uart_probe_tb.good" or "uart_probe_tb/good" || s.DisplayPath.EndsWith("uart_probe_tb.good", StringComparison.Ordinal))
+            ?? doc.Signals.FirstOrDefault(s => s.Name.StartsWith("good", StringComparison.Ordinal))
+            ?? throw new Xunit.Sdk.XunitException($"{what}: the run's VCD has no 'good' of uart_probe_tb; it has {string.Join(", ", doc.Signals.Select(s => s.DisplayPath))}");
+        string last = good.Transitions.Count == 0 ? "" : good.Transitions[^1].Value;
+        return last.Length > 0 && last.All(c => c is '0' or '1') ? Convert.ToInt64(last, 2) : 0;
+    }
+
+    private static async Task<(string Vcd, string? Error)> BuildAsync(IBoardHost? board)
+    {
+        string dir = NewProject();
+        try
+        {
+            using var builder = new ProgramBuilder(board: board);
+            string? buildError = null;
+            builder.OnBuildError += (msg, det) => buildError ??= string.IsNullOrEmpty(det) ? msg : $"{msg}: {det}";
+            await builder.RunTestbenchAsync(dir, "uart_probe_tb.vhd", RunNs, 100);
+            string? error = buildError ?? builder.LastRunError;
+            return (builder.SimulationHistory?.ExportToVcd("uart_probe_tb") ?? "", error);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public async Task The_editor_build_runs_a_board_design_without_the_copied_files()
+    {
+        var (vcd, error) = await BuildAsync(LibraryOnlyBoard.Create());
+        Assert.True(error is null, $"with the board's library the testbench must build and run; it failed: {error}");
+        long good = LastGood(vcd, "with the board");
+        Assert.True(good > 0, $"with the board's library kmila_uart loops its bytes back, so good counts some in {RunNs} ns; it ended at {good}");
+    }
+
+    [Fact]
+    public async Task Without_a_board_the_editor_build_gets_nothing_implicit()
+    {
+        var (vcd, _) = await BuildAsync(null);
+        long good = vcd.Length == 0 ? 0 : LastGood(vcd, "without a board");
+        Assert.True(good == 0, $"without a board kmila_uart is not loaded, so nothing loops back and good stays 0; it ended at {good}");
+    }
+
+    private static async Task<HeadlessRunResult> ApiRunAsync(IBoardHost? board)
+    {
+        var store = new SandboxProjectStore();
+        var project = store.Create("p26", retain: false);
+        try
+        {
+            foreach (var f in Design) project.WriteFile(f, Fixture(f));
+            var sim = new HeadlessSimulator(store, board);
+            return await sim.RunRequestAsync(new SimulateRequest { ProjectId = project.Id, EntryPoint = "uart_probe_tb", Duration = (int)RunNs, SystemClockMhz = 100 });
+        }
+        finally { store.Delete(project.Id); }
+    }
+
+    [Fact]
+    public async Task The_HTTP_API_carries_the_board_library_and_names_its_origin()
+    {
+        var run = await ApiRunAsync(LibraryOnlyBoard.Create());
+        Assert.True(run.EngineError is null, $"with the board's library the API run must not fail: {run.EngineError}");
+        Assert.True(run.Log.Any(l => l == $"[implicit] kmila_hw.vhd of {Origin}: analysed in work"),
+            $"the load says it analysed kmila_hw.vhd of {Origin}; its log:\n  {string.Join("\n  ", run.Log)}");
+        long good = LastGood(run.History.ExportToVcd("uart_probe_tb"), "API with the board");
+        Assert.True(good > 0, $"through the API with the board, good counts the looped bytes; it ended at {good}");
+    }
+
+    [Fact]
+    public async Task Without_a_board_the_HTTP_API_analyses_nothing_implicit()
+    {
+        var run = await ApiRunAsync(null);
+        Assert.True(!run.Log.Any(l => l.StartsWith("[implicit]", StringComparison.Ordinal)),
+            $"without a board no implicit source is analysed; its log:\n  {string.Join("\n  ", run.Log)}");
+    }
+}
