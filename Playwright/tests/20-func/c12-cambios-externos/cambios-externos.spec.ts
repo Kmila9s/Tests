@@ -126,14 +126,14 @@ test('a change outside Kmila can be reviewed and taken at phone size', async ({ 
 // on any browser error, and the server log budget on any unexpected warning, so the rounds check both.
 test('moving between two changes while their diffs open keeps the App answering', async ({ page }) => {
   const ctx = await designReady(page, 'f1-quick');
+  // The second file is only created: saving it from the editor too would add a second save racing the write below.
   const second = await ctx.editor.files.createFile('hb', 'vhdl');
-  await ctx.editor.files.openFile(second);
-  await ctx.monaco.waitForReady();
-  await ctx.monaco.setValue(HALF_ADDER);
-  await ctx.monaco.saveWithShortcut();
-  await expect(page.getByTestId('editor-save'), `«${second}» should be saved`).toBeHidden({ timeout: wait(5_000) });
   const folder = projectFolder(ctx.name);
-  for (const file of [ctx.file, second]) fs.writeFileSync(path.join(folder, file), EDIT + HALF_ADDER);
+  const created = fs.readFileSync(path.join(folder, second), 'utf8');
+  await expect.poll(() => fs.readFileSync(path.join(folder, ctx.file), 'utf8'), { message: `«${ctx.file}» saved on disk before it is changed outside`, timeout: wait(10_000) })
+    .toBe(HALF_ADDER);
+  fs.writeFileSync(path.join(folder, ctx.file), EDIT + HALF_ADDER);
+  fs.writeFileSync(path.join(folder, second), EDIT + created);
   await backToWindow(page);
 
   await openReview(page);
