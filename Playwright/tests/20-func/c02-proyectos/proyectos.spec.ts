@@ -200,6 +200,8 @@ test('⋯ › Remove asks first: cancel keeps the project, confirm removes it', 
   const name = unique('c2-remove');
   await projects.createProject(name);
   await projects.goto();
+  // removeProject does nothing when the row is not there yet, and the list loads after the page.
+  await expect(projects.cardByName(name), 'the new project is listed').toBeVisible({ timeout: wait(10_000) });
   await projects.removeProject(name, 'no');
   await projects.removeProject(name, 'yes');
   await expect(projects.cardByName(name)).toHaveCount(0);

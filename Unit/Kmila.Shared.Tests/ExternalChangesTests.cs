@@ -96,6 +96,54 @@ public sealed class ExternalChangesTests : IDisposable
         Assert.Equal("-- saved v3", File.ReadAllText(path));
     }
 
+    // Ctrl+S and then ⌘B: the build saves again while the first save is still on its way. A second session (another
+    // tab, an agent) has its own repository over the same files, so it is tried both ways.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Saves_that_overlap_are_not_taken_for_a_change_made_outside_Kmila(bool otherSession)
+    {
+        var (_, file, path) = await NewProjectAsync();
+        var second = otherSession ? new ProjectFiles(NullLogger<ProjectFiles>.Instance, _db) : _files;
+        for (int round = 0; round < 60; round++)
+        {
+            var text = $"-- round {round}\n" + new string('x', 20_000);
+            ProjectFile Copy() => new() { Id = file.Id, FileName = file.FileName, DirectoryPath = "", Project = file.Project, Content = text };
+            var results = await Task.WhenAll(Task.Run(() => _files.SaveAsync(Copy())), Task.Run(() => second.SaveAsync(Copy())));
+            Assert.True(results.All(r => r.Ok),
+                $"round {round}: both saves of the same text should work; got {string.Join(" | ", results.Select(r => r.Ok ? "ok" : $"stopped: {r.Stopped?.State}"))}; {_files.LastError}{second.LastError}");
+            Assert.Equal(text, File.ReadAllText(path));
+        }
+    }
+
+    [Fact]
+    public async Task A_check_during_Kmilas_own_writes_finds_no_change_made_outside_it()
+    {
+        var (project, file, _) = await NewProjectAsync();
+        var other = new ProjectFiles(NullLogger<ProjectFiles>.Instance, _db);
+        var writes = Task.Run(async () =>
+        {
+            for (int i = 0; i < 60; i++)
+            {
+                file.Content = $"-- v{i}\n" + new string('y', 20_000);
+                Assert.True(await _files.UpdateAsync(file), $"save {i} should work: {_files.LastError}");
+                var extra = new ProjectFile { Project = project, DirectoryPath = "", FileName = $"extra{i}.vhd", Content = "-- extra" };
+                Assert.True(await _files.CreateAsync(extra), $"creating extra{i}.vhd should work: {_files.LastError}");
+                Assert.True(await _files.RenameAsync(extra, $"renamed{i}.vhd"), $"renaming extra{i}.vhd should work: {_files.LastError}");
+                Assert.True(await _files.RemoveAsync(extra), $"removing renamed{i}.vhd should work: {_files.LastError}");
+            }
+        });
+        int checks = 0;
+        do
+        {
+            var found = await other.ScanExternalChangesAsync(project);
+            checks++;
+            Assert.True(found.Count == 0,
+                $"check {checks}: only Kmila wrote, yet it reports {string.Join(", ", found.Select(c => $"{c.RelativePath} {c.State}"))}");
+        } while (!writes.IsCompleted);
+        await writes;
+    }
+
     [Fact]
     public async Task Keeping_Kmilas_version_writes_it_and_the_next_save_works()
     {
