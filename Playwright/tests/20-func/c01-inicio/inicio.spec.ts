@@ -20,6 +20,8 @@ test('first use: with no projects, Inicio offers create, an example and learning
   await expect(home.examplesDrawer, '«Open an example» should open the examples drawer').toBeVisible();
   const cards = home.examplesDrawer.locator('button.examples-gallery-card[data-example-id]');
   await expect.poll(() => cards.count(), { message: 'the examples drawer should list the built-in examples' }).toBeGreaterThan(3);
+  // The drawer listens to the keyboard once it has taken the focus.
+  await expect(home.examplesDrawer.locator(':focus'), 'the open drawer takes the focus').toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(home.examplesDrawer, 'Esc should close the examples drawer').toBeHidden();
 
