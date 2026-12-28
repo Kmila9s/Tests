@@ -79,6 +79,8 @@ export async function designReady(page: Page, prefix: string, fileName = 'ha', s
   await ctx.editor.files.openFile(file);
   await ctx.monaco.waitForReady();
   await ctx.monaco.setValue(source);
+  // Seen first: on a slow connection «Save» has not shown yet, and «hidden» below would pass before the save (2026-12-28).
+  await expect(page.getByTestId('editor-save'), `the edit should mark «${file}» as changed`).toBeVisible({ timeout: wait(5_000) });
   await ctx.monaco.saveWithShortcut();
   await expect(page.getByTestId('editor-save'), `«${file}» should be saved`).toBeHidden({ timeout: wait(5_000) });
   await pickFpga(page, ctx);

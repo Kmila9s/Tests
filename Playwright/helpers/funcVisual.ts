@@ -27,6 +27,7 @@ export async function lampOnVisualPage(page: Page, prefix: string) {
   await ctx.editor.files.openFile('main.vhd');
   await ctx.monaco.waitForReady();
   await ctx.monaco.setValue(LAMP);
+  await expect(page.getByTestId('editor-save'), 'the edit should mark main.vhd as changed').toBeVisible({ timeout: wait(5_000) });
   await ctx.monaco.saveWithShortcut();
   await expect(page.getByTestId('editor-save'), 'main.vhd should be saved').toBeHidden({ timeout: wait(5_000) });
   const id = page.url().match(/\/editor\/(\d+)/)?.[1];

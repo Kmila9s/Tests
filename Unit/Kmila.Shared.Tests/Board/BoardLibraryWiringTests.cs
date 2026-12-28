@@ -159,4 +159,41 @@ public sealed class BoardLibraryWiringTests
             $"without a board the run goes on (rule 26) with a warning at the use of kmila_hw that says how to get it; error: {run.EngineError ?? "none"}; notices:\n  "
             + string.Join("\n  ", run.Notices.Select(d => $"{d.Line}:{d.StartColumn} [{d.Code} {d.Severity}] {d.Message}")));
     }
+
+    /// <summary>
+    /// The Visual view's load (<see cref="ProgramBuilder.LoadAsync"/>) is the build's: the board's library goes with it, and the
+    /// host's library services are asked for what the project imports, as for a build. It changes nothing of the builder.
+    /// </summary>
+    [Fact]
+    public async Task The_visual_load_carries_the_board_and_the_project_libraries_and_leaves_the_builder_as_it_was()
+    {
+        string dir = NewProject();
+        try
+        {
+            var asked = new AskedLibraries();
+            using var builder = new ProgramBuilder(new HdlLibraries(asked), board: LibraryOnlyBoard.Create());
+            var design = await builder.LoadAsync(dir, Path.Combine(dir, "uart_probe.vhd"));
+            design.ThrowIfFailed();
+            var errors = design.Diagnostics.Where(d => d.Severity == Parser.Models.DiagnosticSeverity.Error || d.Code == "GHDL-UNKNOWN-UNIT").ToList();
+            Assert.True(design.TopUnit?.Name == "uart_probe" && errors.Count == 0,
+                $"with a board, uart_probe loads with kmila_hw found; got top {design.TopUnit?.Name ?? "none"} and {string.Join("; ", errors.Select(d => d.Format("uart_probe.vhd")))}");
+            Assert.True(asked.Sources is { } s && Design.All(f => s.Any(p => Path.GetFileName(p) == f)),
+                $"the host's libraries are prepared for every source of the project ({string.Join(", ", Design)}); asked for {(asked.Sources is null ? "none" : string.Join(", ", asked.Sources.Select(Path.GetFileName)))}");
+            Assert.True(builder.Design is null && builder.Hierarchy is null && !builder.IsBuilding,
+                $"a load for the Visual view is not a build; the builder has design {builder.Design?.TopUnit?.Name ?? "none"}, building {builder.IsBuilding}");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    /// <summary>A library service that compiles nothing and remembers what it was asked for.</summary>
+    private sealed class AskedLibraries : IHdlLibraryService
+    {
+        public IReadOnlyList<string>? Sources { get; private set; }
+        public HdlLanguage Language => HdlLanguages.Vhdl;
+        public Task<PreparedLibraries?> PrepareAsync(IReadOnlyList<string> sources, CancellationToken cancellationToken = default)
+        {
+            Sources = sources;
+            return Task.FromResult<PreparedLibraries?>(null);
+        }
+    }
 }
