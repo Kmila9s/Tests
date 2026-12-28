@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import base from './playwright.config';
-import { FUNC_URL } from './fixtures/funcServer';
+import { FUNC_SUFFIX, FUNC_URL } from './fixtures/funcServer';
 import { wait } from './fixtures/funcTime';
 
 /**
@@ -14,7 +14,7 @@ import { wait } from './fixtures/funcTime';
 export default defineConfig({
   ...base,
   testDir: './tests/20-func',
-  outputDir: './test-results/func',
+  outputDir: `./test-results/func${FUNC_SUFFIX}`,
   globalSetup: require.resolve('./fixtures/funcGlobalSetup'),
   globalTeardown: require.resolve('./fixtures/funcGlobalTeardown'),
   webServer: undefined,
@@ -24,7 +24,7 @@ export default defineConfig({
   // KMILA_FUNC_TIME_FACTOR (fixtures/funcTime.ts) scales every default wait on a slower machine.
   timeout: wait(120_000),
   expect: { ...base.expect, timeout: wait(base.expect?.timeout ?? 5_000) },
-  reporter: [['list'], ['html', { open: 'never', outputFolder: process.env.KMILA_FUNC_REPORT ?? 'playwright-report/func' }]],
+  reporter: [['list'], ['html', { open: 'never', outputFolder: process.env.KMILA_FUNC_REPORT ?? `playwright-report/func${FUNC_SUFFIX}` }]],
   // In the CI (homelab) a failure keeps its trace without screenshots and no video: the report of a run with a few
   // failures went over the instance's artifact limit (413, job 4159, 2026-12-19). On the Mac, as base.
   use: {

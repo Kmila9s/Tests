@@ -301,7 +301,11 @@ test('I5 · every example opens, builds and runs without an error', async ({ pag
     const ended = await expect.poll(async () => (await ctx.output.rows.allInnerTexts()).some((r) => done.test(r)) || (await ctx.output.dangerRows.count()) > 0,
       { timeout: wait(90_000) }).toBe(true).then(() => true, () => false);
     const danger = await ctx.output.dangerRows.allInnerTexts();
-    if (!ended) failures.push(`«${id}»: the run did not end within ${waitText(90_000)}`);
+    if (!ended) {
+      // What it was doing: a run that never started, one still going (Stop on show) or one that ended without saying so.
+      const last = (await ctx.output.rows.allInnerTexts()).slice(-3).map((r) => r.replace(/\s+/g, ' ')).join(' | ');
+      failures.push(`«${id}»: the run did not end within ${waitText(90_000)}; Stop is ${await ctx.run.stopBtn.count() ? '' : 'not '}on show; last lines of the log: ${last || 'none'}`);
+    }
     else if (danger.length) failures.push(`«${id}»: ${danger.map((d) => d.replace(/\s+/g, ' ')).join(' | ')}`);
     else {
       await editor.openDockTab('Waveforms');

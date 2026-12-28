@@ -10,6 +10,7 @@ KEEP_FUNC_HOME=1 zsh run-func.sh                               # conservar datos
 ```
 
 - **Instancia propia por corrida:** Kmila.Web en `:5301` (`KMILA_FUNC_PORT`) con un HOME vacío en `$TMPDIR/kmila-pw-func-*`. Sus datos van a `<HOME>/KmilaData` por `KMILA_DATA_DIR` (P13, regla 36): la suite falla si aparece una base en `<HOME>/Library/Application Support/KmilaData`. Nunca usa la instancia de `:5299` ni sus datos, ni la base real del usuario.
+- **Dos partes a la vez** (2026-12-28): con otro `KMILA_FUNC_PORT`, la corrida guarda aparte su estado (`.func-state-<puerto>.json`) y sus resultados (`test-results/func-<puerto>`), y tiene su propia instancia limpia. La puerta en la Mac se reparte en dos mitades por carpetas; el CI sigue con una sola corrida.
 - **Al terminar** solo detiene ese puerto. Borra el HOME si la corrida pasó; si falló, lo conserva con `kmila-web.log`.
 - **No entra a `run-all.sh`** (decisión del usuario del 2026-12-11). Desde el 2026-12-13 (regla 38) también corre en el CI, en el homelab.
 - **Presupuesto de errores** (`fixtures/func.ts`): un error de página, un `console.error`, una petición fallida o una respuesta 5xx hacen fallar la prueba. Las excepciones están listadas con su motivo.

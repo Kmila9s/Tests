@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, wait } from '../../../fixtures/func';
 import { readState, dataRoot } from '../../../fixtures/funcServer';
 import { HALF_ADDER, designReady } from '../../../helpers/funcEditor';
+import { slowConnection } from '../../../helpers/slowConnection';
 
 /**
  * UI2-F1 · changes outside Kmila (user decision 2026-12-21): like git, a file that differs between the disk and
@@ -147,4 +148,46 @@ test('moving between two changes while their diffs open keeps the App answering'
     .toBeVisible({ timeout: wait(10_000) });
   await item.getByTestId('external-use-disk').click();
   await expect(change(page, ctx.file), 'and still takes a choice: the change leaves the list').toHaveCount(0, { timeout: wait(10_000) });
+});
+
+// 2026-12-28, found by the second run of the gate: the diff left while its texts were on their way to Monaco. The
+// server then showed them in an editor already disposed («InstantiationService has been disposed») and the circuit
+// ended. On a slow connection each step of opening a diff takes two messages, so the pauses below leave it at every one.
+test('a diff left at any step of its opening leaves nothing behind in the browser', async ({ page }) => {
+  await slowConnection(page, 60);
+  const ctx = await designReady(page, 'f1-left');
+  const second = await ctx.editor.files.createFile('hb', 'vhdl');
+  const folder = projectFolder(ctx.name);
+  const created = fs.readFileSync(path.join(folder, second), 'utf8');
+  await expect.poll(() => fs.readFileSync(path.join(folder, ctx.file), 'utf8'), { message: `«${ctx.file}» saved on disk before it is changed outside`, timeout: wait(10_000) })
+    .toBe(HALF_ADDER);
+  fs.writeFileSync(path.join(folder, ctx.file), EDIT + HALF_ADDER);
+  fs.writeFileSync(path.join(folder, second), EDIT + created);
+  await backToWindow(page);
+
+  await openReview(page);
+  const heads = [ctx.file, second].map((file) => change(page, file).locator('.ext-item__head'));
+  for (let step = 0; step < 16; step++) {
+    await heads[step % 2].click({ timeout: wait(10_000) });
+    await page.waitForTimeout(step * 60);
+  }
+
+  // A diff editor holds two code editors, which Monaco drops from getEditors() when it is disposed. Its getDiffEditors()
+  // and BlazorMonaco's own list keep the disposed ones too, so they say nothing here.
+  const left = () => page.evaluate(() => {
+    type Monaco = { editor: { getModels(): { uri: { toString(): string } }[]; getEditors(): { getContainerDomNode(): HTMLElement }[] } };
+    const { editor } = (window as unknown as { monaco: Monaco }).monaco;
+    return {
+      texts: editor.getModels().filter((m) => m.uri.toString().startsWith('kmila-ext:')).length,
+      sides: editor.getEditors().filter((e) => e.getContainerDomNode().closest('.ext-diff')).length,
+    };
+  });
+  await expect(change(page, second).getByTestId('external-diff'), 'the last diff opens: the App answers').toBeVisible({ timeout: wait(10_000) });
+  await expect.poll(left, { message: 'only the open diff stays in Monaco: its two texts and its two sides', timeout: wait(10_000) }).toEqual({ texts: 2, sides: 2 });
+  // Each choice takes its change off the list, and the other one opens its diff.
+  for (const file of [second, ctx.file]) {
+    await change(page, file).getByTestId('external-use-disk').click({ timeout: wait(10_000) });
+    await expect(change(page, file), `«${file}» leaves the list with its choice`).toHaveCount(0, { timeout: wait(10_000) });
+  }
+  await expect.poll(left, { message: 'with nothing left to decide, nothing of the review stays in Monaco', timeout: wait(10_000) }).toEqual({ texts: 0, sides: 0 });
 });

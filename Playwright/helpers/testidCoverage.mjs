@@ -68,7 +68,7 @@ const report = [
   ...missing.map((m) => `  ${m}`),
 ].join('\n');
 console.log(report.split('\n').slice(0, 2).join('\n'));
-const outDir = path.join(pw, 'test-results/func');
+const outDir = path.join(pw, `test-results/func${process.env.KMILA_FUNC_SUFFIX ?? ''}`);
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'testid-coverage.txt'), report + '\n');
 console.log(`[func] full list: ${path.relative(process.cwd(), path.join(outDir, 'testid-coverage.txt'))}`);

@@ -3,6 +3,7 @@ import * as path from 'path';
 import type { Page } from '@playwright/test';
 import { test, expect, wait } from '../../../fixtures/func';
 import { readState, dataRoot } from '../../../fixtures/funcServer';
+import { slowConnection } from '../../../helpers/slowConnection';
 import { COUNTER, HALF_ADDER, designReady, type EditorCtx } from '../../../helpers/funcEditor';
 
 /**
@@ -12,14 +13,6 @@ import { COUNTER, HALF_ADDER, designReady, type EditorCtx } from '../../../helpe
  */
 
 const LAG = 150;
-
-async function slowConnection(page: Page) {
-  await page.routeWebSocket(/_blazor/, (ws) => {
-    const server = ws.connectToServer();
-    ws.onMessage((m) => { setTimeout(() => server.send(m), LAG); });
-    server.onMessage((m) => { setTimeout(() => ws.send(m), LAG); });
-  });
-}
 
 function onDisk(ctx: EditorCtx, file: string): string {
   const root = path.join(dataRoot(readState().home), 'Projects');
@@ -32,7 +25,7 @@ const tab = (page: Page, file: string) => page.locator('.editor-tab', { hasText:
 const row = (ctx: EditorCtx, file: string) => ctx.editor.files.fileRowByName(file).locator('.file-row__name');
 
 test('a save keeps to its file when another tab opens before it ends', async ({ page }) => {
-  await slowConnection(page);
+  await slowConnection(page, LAG);
   const ctx = await designReady(page, 'c3-lag');
   await expect.poll(() => fs.readFileSync(onDisk(ctx, ctx.file), 'utf8'), { message: `«${ctx.file}» saved on disk`, timeout: wait(10_000) }).toBe(HALF_ADDER);
   const notes = await ctx.editor.files.createFile('notes', 'txt');
@@ -52,7 +45,7 @@ test('a save keeps to its file when another tab opens before it ends', async ({ 
 });
 
 test('an edit marks its own file as changed when another tab opens at once', async ({ page }) => {
-  await slowConnection(page);
+  await slowConnection(page, LAG);
   const ctx = await designReady(page, 'c3-mark');
   const notes = await ctx.editor.files.createFile('notes', 'txt');
   await ctx.editor.files.openFile(notes);
@@ -66,7 +59,7 @@ test('an edit marks its own file as changed when another tab opens at once', asy
 });
 
 test('what is typed while a save is on its way stays unsaved', async ({ page }) => {
-  await slowConnection(page);
+  await slowConnection(page, LAG);
   const ctx = await designReady(page, 'c3-type');
   const notes = await ctx.editor.files.createFile('notes', 'txt');
   await ctx.editor.files.openFile(notes);

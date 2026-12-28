@@ -92,7 +92,7 @@ if (unexpected.length) out.push('  Fix the App, or, when the entry is what a tes
 const text = out.join('\n');
 console.log(text);
 const here = path.dirname(fileURLToPath(import.meta.url));
-const report = path.resolve(here, '..', 'test-results', 'func', 'server-log-budget.txt');
+const report = path.resolve(here, '..', 'test-results', `func${process.env.KMILA_FUNC_SUFFIX ?? ''}`, 'server-log-budget.txt');
 fs.mkdirSync(path.dirname(report), { recursive: true });
 fs.writeFileSync(report, text + '\n');
 process.exit(unexpected.length ? 1 : 0);

@@ -16,10 +16,12 @@ import { wait } from './funcTime';
  */
 export const FUNC_PORT = Number(process.env.KMILA_FUNC_PORT ?? 5301);
 export const FUNC_URL = `http://127.0.0.1:${FUNC_PORT}`;
+/** What tells the files of a run on another port apart (`-5302`), so two parts of the suite can run at once; empty on :5301. */
+export const FUNC_SUFFIX = FUNC_PORT === 5301 ? '' : `-${FUNC_PORT}`;
 
 const ROOT = path.resolve(__dirname, '../../..');
 const WEB_PROJECT = path.join(ROOT, 'App/Kmila/Kmila.Web');
-const STATE_FILE = path.join(__dirname, '..', '.func-state.json');
+const STATE_FILE = path.join(__dirname, '..', `.func-state${FUNC_SUFFIX}.json`);
 
 export interface FuncState {
   home: string;
