@@ -50,8 +50,10 @@ async function setAgents(page: Page, on: boolean): Promise<string | null> {
   await expect(page.getByTestId('settings-agents-url'), 'the address of /mcp is shown').toContainText('/mcp');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: FUNC_URL });
   await page.getByTestId('settings-agents-token-copy').click();
-  const token = await page.evaluate(() => navigator.clipboard.readText());
-  expect(token.length, 'the token was generated and copied').toBeGreaterThan(20);
+  // The click goes to the server and comes back to write the clipboard: on a loaded machine that is after the first read.
+  let token = '';
+  await expect.poll(async () => (token = await page.evaluate(() => navigator.clipboard.readText())).length,
+    { message: 'the token was generated and copied', timeout: wait(5_000) }).toBeGreaterThan(20);
   return token;
 }
 
@@ -117,6 +119,7 @@ test('an agent reads, writes and runs a project; its change waits for the user, 
     expect(stopped.status, `a stopped agent is refused: ${stopped.text}`).toBe(503);
     expect(stopped.text, 'and told why').toContain('stopped');
     await page.getByTestId('agent-band-resume').click();
+    await expect(page.getByTestId('agent-band-stop'), 'resumed, the band offers Stop again').toBeVisible({ timeout: wait(5_000) });
     expect((await mcp(request, token, 'tools/list')).status, 'Resume lets it go on').toBe(200);
   } finally {
     // The instance is shared with the other tests: leave agents off (and the band hidden) as they were.
