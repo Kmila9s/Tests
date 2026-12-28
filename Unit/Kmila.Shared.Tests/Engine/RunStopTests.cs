@@ -35,24 +35,11 @@ public sealed class RunStopTests
     [Fact]
     public async Task The_wall_clock_limit_stops_a_loop_that_never_waits()
     {
-        var store = new SandboxProjectStore();
-        var project = store.Create("run-stop", retain: false);
-        try
-        {
-            project.WriteFile("l.vhd", LongLoop);
-            var clock = Stopwatch.StartNew();
-            var run = await HeadlessSimulator.RunProjectAsync(project.Path, new HeadlessRunOptions
-            {
-                EntryPoint = "top",
-                EntryIsExplicit = true,
-                TotalNs = 10,
-                WallTimeoutMs = 1000,
-            });
-            clock.Stop();
-            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20),
-                $"a 1 s wall-clock limit must stop the loop of two billion iterations within seconds; it took {clock.Elapsed.TotalSeconds:F1} s " +
-                $"(engine error: {run.EngineError ?? "none"})");
-        }
-        finally { store.Delete(project.Id); }
+        var clock = Stopwatch.StartNew();
+        var run = await EngineHarness.RunFilesAsync(new Dictionary<string, string> { ["l.vhd"] = LongLoop }, "top", 10, wallTimeoutMs: 1000);
+        clock.Stop();
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20),
+            $"a 1 s wall-clock limit must stop the loop of two billion iterations within seconds; it took {clock.Elapsed.TotalSeconds:F1} s " +
+            $"(engine error: {run.EngineError ?? "none"})");
     }
 }

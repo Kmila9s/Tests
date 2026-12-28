@@ -36,11 +36,12 @@ internal static class EngineHarness
     /// <summary>
     /// Simulates a multi-file project: <paramref name="files"/> (relative path →
     /// text) written to a sandbox, analysed in <paramref name="order"/> when given
-    /// (else sorted by path), top unit <paramref name="entry"/>.
+    /// (else sorted by path), top unit <paramref name="entry"/>; <paramref name="wallTimeoutMs"/> is the host's wall-clock cut.
     /// </summary>
     public static async Task<HeadlessRunResult> RunFilesAsync(IReadOnlyDictionary<string, string> files, string entry,
         int totalNs, IReadOnlyList<string>? order = null, bool entryIsExplicit = true, StimulusOptions? stimulus = null,
-        bool strict = false, IReadOnlyList<Kmila.Frontend.ImplicitSource>? implicitSources = null, params PortMomentConfiguration[] moments)
+        bool strict = false, IReadOnlyList<Kmila.Frontend.ImplicitSource>? implicitSources = null, int? wallTimeoutMs = null,
+        params PortMomentConfiguration[] moments)
     {
         var store = new SandboxProjectStore();
         var project = store.Create("engine-harness", retain: false);
@@ -58,6 +59,7 @@ internal static class EngineHarness
                 Stimulus = stimulus,
                 Strict = strict,
                 ImplicitSources = implicitSources ?? [],
+                WallTimeoutMs = wallTimeoutMs,
             });
         }
         finally { store.Delete(project.Id); }
