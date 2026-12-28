@@ -13,6 +13,11 @@ This document is the canonical plan for the E2E suite. New scenarios get added h
 > (e.g. `11-visual/` has ~15 specs vs. the ~2 listed here). Do not
 > treat the coverage matrix as an authoritative catalog — grep
 > `tests/**/*.spec.ts` for the real inventory.
+>
+> **UI2-C (2026-12-13):** the functional and integration suite of the UI lives in `tests/20-func`
+> (run with `run-func.sh`, a fresh instance on :5301 with its own HOME). Its coverage matrix,
+> screen by screen with the test that covers each function, is `FUNCIONAL.md`; that one is
+> authoritative, this document's matrix below stays aspirational.
 
 ---
 

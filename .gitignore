@@ -13,3 +13,7 @@ artifacts/
 
 # OS
 .DS_Store
+
+# UI2-C functional suite: state of the running instance
+Playwright/.func-state*.json
+Playwright/node_modules

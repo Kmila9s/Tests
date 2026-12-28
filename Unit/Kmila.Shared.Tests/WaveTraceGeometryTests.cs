@@ -21,7 +21,7 @@ public class WaveTraceGeometryTests
         Name = name,
         DataType = "std_logic",
         PortType = "IN",
-        Transitions = changes.Select(c => new WaveformTransition(c.T, c.V, null)).ToList(),
+        Transitions = changes.Select(c => WaveformTransition.AtFs(WaveformData.StartOfNs(c.T), c.V, null)).ToList(),
     };
 
     private static WaveformSignal Bus(string name, params (long T, double? V, string Label)[] changes) => new()
@@ -30,7 +30,7 @@ public class WaveTraceGeometryTests
         DataType = "std_logic_vector",
         BitWidth = 4,
         PortType = "OUT",
-        Transitions = changes.Select(c => new WaveformTransition(c.T, c.V, c.Label)).ToList(),
+        Transitions = changes.Select(c => WaveformTransition.AtFs(WaveformData.StartOfNs(c.T), c.V, c.Label)).ToList(),
     };
 
     /// <summary>Draws the whole run [0, endNs] in a 400×40 box, as the viewer does (entry = first change).</summary>
@@ -39,7 +39,7 @@ public class WaveTraceGeometryTests
         var sb = new StringBuilder();
         var entry = s.Transitions[0];
         var inside = s.Transitions.Where(t => t.TimeNs > 0 && t.TimeNs <= endNs).ToList();
-        WaveTraceGeometry.AppendTrace(sb, style, s, entry, haveEntry: entry.TimeNs <= 0, inside, 0, endNs,
+        WaveTraceGeometry.AppendTraceFs(sb, style, s, entry, haveEntry: entry.TimeNs <= 0, inside, 0, WaveformData.StartOfNs(endNs),
             new TraceBox(0, 0, width, height), Paint, t => t.Label);
         return sb.ToString();
     }
@@ -98,6 +98,43 @@ public class WaveTraceGeometryTests
             "first hexagon: 0..100 with a chamfer of min(4, width/3) = 4, top and bottom at 19 % of the 40-unit height");
         AssertHas(svg, ">0x0</text>", "the value is written inside its hexagon");
         AssertHas(svg, ">0x1</text>", "the second value is written inside its hexagon");
+    }
+
+    private static WaveformSignal Enum(string name, params (long T, string Literal)[] changes) => new()
+    {
+        Name = name,
+        DataType = "enum",
+        BitWidth = 2,
+        PortType = "INTERNAL",
+        Transitions = changes.Select(c => WaveformTransition.AtFs(WaveformData.StartOfNs(c.T), null, c.Literal)).ToList(),
+    };
+
+    [Theory]
+    [InlineData(WaveStyle.Kmila)]
+    [InlineData(WaveStyle.Classic)]
+    public void An_enumeration_is_drawn_as_a_lane_with_its_literals_never_as_undefined(WaveStyle style)
+    {
+        // UI2-B3: an enumeration has no chart number; its literal says its value.
+        var svg = Draw(style, Enum("state", (0, "idle"), (10, "run")));
+        AssertHas(svg, ">idle</text>", $"{style}: the first literal is written as declared");
+        AssertHas(svg, ">run</text>", $"{style}: the second literal is written as declared");
+        Assert.True(!svg.Contains("#dc2626", StringComparison.Ordinal) && !svg.Contains("#f59e0b", StringComparison.Ordinal),
+            $"{style}: a value with a literal is known, so nothing is drawn in the Error or Unknown colour; SVG: {svg}");
+    }
+
+    [Theory]
+    [InlineData(WaveStyle.Kmila)]
+    [InlineData(WaveStyle.Classic)]
+    public void A_literal_wider_than_its_plateau_is_not_written(WaveStyle style)
+    {
+        // UI2-B3: 40 ns over 100 units → 2.5 units per ns. «wait_for_grant» (14 characters) does not
+        // fit in the 25-unit plateau 10..20 ns, so it is not written over its neighbours; «idle»
+        // fits in the 25 units before it (Kmila style needs at least 24) and «run» in the 50 after.
+        var s = Enum("state", (0, "idle"), (10, "wait_for_grant"), (20, "run"));
+        var svg = Draw(style, s, endNs: 40, width: 100);
+        Assert.True(!svg.Contains(">wait_for_grant</text>", StringComparison.Ordinal),
+            $"{style}: a 14-character literal is not written in a 25-unit plateau; SVG: {svg}");
+        AssertHas(svg, ">run</text>", $"{style}: a literal that fits its plateau is still written");
     }
 
     [Fact]
@@ -168,11 +205,11 @@ public class WaveTraceGeometryTests
             Signals = { Bus("q", (0, 0, "0x0"), (10, 9, "0x9")) },
         };
 
-        var kmila = WaveformExporter.BuildSvg(data, 0, 40, 400, includeClock: true, title: "t");
+        var kmila = WaveformExporter.BuildSvgFs(data, 0, WaveformData.StartOfNs(40), 400, includeClock: true, title: "t");
         AssertHas(kmila, ">0x9</text>", "by default the export writes the stored label");
         Assert.True(Count(kmila, "fill-opacity=\"0.12\"") == 0, $"by default the export uses Kmila's style; SVG: {kmila}");
 
-        var classic = WaveformExporter.BuildSvg(data, 0, 40, 400, includeClock: true, title: "t",
+        var classic = WaveformExporter.BuildSvgFs(data, 0, WaveformData.StartOfNs(40), 400, includeClock: true, title: "t",
             style: WaveStyle.Classic, label: (_, t) => t.Value is { } v ? ((int)v).ToString(CultureInfo.InvariantCulture) : null);
         Assert.True(Count(classic, "fill-opacity=\"0.12\"") == 2,
             $"classic export: one hexagon per value; found {Count(classic, "fill-opacity=\"0.12\"")}; SVG: {classic}");

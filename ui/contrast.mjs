@@ -40,6 +40,9 @@ const PAIRS = [
   ...over(['--focus'], ['--canvas', '--panel'], GRAPHIC),
   ...over(['--accent'], ['--canvas', '--panel'], GRAPHIC),
   ...over(['--wv-in', '--wv-out', '--wv-int', '--wv-clk'], ['--canvas'], GRAPHIC),
+  // Diagrama (UI2-I4): celdas sin paleta (--schematic-cell-bg = --surface-2, su texto = --text-strong),
+  // nombres de puertos y de redes sobre el lienzo. Los colores calculados los mide ColorContrastTests.
+  ...over(['--text-strong', '--text-muted'], ['--surface-2', '--canvas'], TEXT),
 ];
 
 // ─── Lectura de tokens.css ───────────────────────────────────────────────────

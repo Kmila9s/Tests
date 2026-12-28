@@ -28,7 +28,7 @@ import { execFileSync } from 'node:child_process';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE_PATH = path.join(SCRIPT_DIR, 'fixed_sizes_baseline.json');
 const SHARED_REL = 'App/Kmila/Kmila.Shared';
-const EXCLUDED_PREFIXES = ['lib', 'bootstrap', 'Learn', 'Concepts', 'anatomia', 'api-docs', 'Practice', 'Templates']
+const EXCLUDED_PREFIXES = ['lib', 'Learn', 'Concepts', 'anatomia', 'api-docs', 'Practice', 'Templates']
   .map(d => `wwwroot/${d}/`);
 const RULE_HINT = 'cambia esos valores a rem, %, fr, clamp() o cqi (regla 29; excepciones: 0, 1px y var(--tap)); en @media/@container usa em.';
 

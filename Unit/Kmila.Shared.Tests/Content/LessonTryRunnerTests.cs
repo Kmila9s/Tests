@@ -50,6 +50,24 @@ public class LessonTryRunnerTests
     }
 
     [Fact]
+    public async Task A_broken_statement_runs_and_says_where_it_is()
+    {
+        // User decision 2026-12-13: a broken statement still runs (rule 26), but never silently.
+        var (source, config) = await SampleOf("combinational", "03-full-adder");
+        var broken = source.Content.Replace("cout <= t(4);", "cout <= t(4) and ;", StringComparison.Ordinal);
+        Assert.True(broken != source.Content, $"the sample {source.FileName} no longer has «cout <= t(4);» to break");
+        var line = broken.Split('\n').ToList().FindIndex(l => l.Contains("t(4) and ;", StringComparison.Ordinal)) + 1;
+
+        var result = await LessonTryRunner.RunAsync(source.FileName, broken, config, NullLogger.Instance);
+
+        Assert.True(result.Failure == LessonTryFailure.None && result.Waves is { Signals.Count: > 0 },
+            $"a broken statement should still run and give waves (rule 26); got {result.Failure}: {result.Detail}");
+        var notices = result.Notices ?? [];
+        Assert.True(notices.Any(n => n.StartsWith($"{source.FileName}:{line}:", StringComparison.Ordinal)),
+            $"the run should carry a notice at {source.FileName}:{line}; notices: [{string.Join(" | ", notices)}]");
+    }
+
+    [Fact]
     public async Task An_unknown_time_unit_is_named_before_running()
     {
         var (source, _) = await SampleOf("combinational", "03-full-adder");

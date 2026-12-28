@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-06T13:28:09.462Z",
-  "root": "App/Kmila/Kmila.Shared @ v3.2.4-102-g29febca",
+  "generated": "2026-12-24T00:55:31.551Z",
+  "root": "App/Kmila/Kmila.Shared @ v3.3.3-100-g16f7427-dirty",
   "files": {
     "Components/FilesCard.razor": 4,
     "Components/GateAnimator.razor": 2,
@@ -22,8 +22,6 @@
     "Components/VisualRun/VisualCanvas.razor": 4,
     "Components/VisualRun/VisualPanel.razor": 2,
     "Components/WaveformViewer.razor": 10,
-    "Modals/MarkdownModal.razor.css": 6,
-    "wwwroot/app.css": 15,
-    "wwwroot/css/pages.css": 627
+    "wwwroot/app.css": 2
   }
 }

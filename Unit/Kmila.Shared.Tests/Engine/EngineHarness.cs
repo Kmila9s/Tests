@@ -121,5 +121,5 @@ internal static class EngineHarness
 
     /// <summary>Value of <paramref name="signal"/> at <paramref name="ns"/> (bits as a number).</summary>
     public static double? ValueAt(WaveformData wf, string signal, long ns) =>
-        wf.Signals.Single(s => s.Name.Equals(signal, StringComparison.OrdinalIgnoreCase)).ValueAtNs(ns).Value;
+        wf.Signals.Single(s => s.Name.Equals(signal, StringComparison.OrdinalIgnoreCase)).ValueAtFs(WaveformData.EndOfNs(ns)).Value;
 }
