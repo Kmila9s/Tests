@@ -91,7 +91,7 @@ public sealed class LoadLimitsTests
         // of seconds before RegexLimits).
         string design = "entity top is end;\narchitecture a of top is\n" + string.Concat(Enumerable.Repeat("component a is\n", 15000)) +
                         "signal s : bit;\nbegin\n  s <= not s after 1 ns;\nend;\n";
-        var (error, elapsed) = await LoadFailure("regex-limit", design, wallMs: 60_000);
+        var (error, elapsed) = await LoadFailure(design, wallMs: 60_000);
         Assert.True(error.Contains("Kmila stopped reading the design's text", StringComparison.Ordinal),
             $"the load must end with RegexLimits' message; got: {error}");
         Assert.True(elapsed < TimeSpan.FromSeconds(20), $"the time limit must end the load within seconds; it took {elapsed.TotalSeconds:F1} s ({error})");
@@ -109,7 +109,7 @@ public sealed class LoadLimitsTests
             text.Append(System.Globalization.CultureInfo.InvariantCulture,
                 $"entity l{i} is end;\narchitecture a of l{i} is signal q : bit;\nbegin\n  u1 : entity work.l{i + 1};\n  u2 : entity work.l{i + 1};\nend;\n");
         text.Append("entity top is end;\narchitecture a of top is signal t : bit; begin t <= not t after 1 ns; u : entity work.l0; end;\n");
-        var (failure, elapsed) = await LoadException("copies-limit", text.ToString(), wallMs: 2000);
+        var (failure, elapsed) = await LoadException(text.ToString(), wallMs: 2000);
         var stop = Assert.IsType<LoadWallTimeoutException>(failure);
         Assert.True(stop.LimitMs == 2000 && stop.Stage == Kmila.Frontend.LoadStage.Elaborate,
             $"the stop must name the 2000 ms limit and the elaborate stage; got {stop.LimitMs} ms at {stop.Stage?.ToString() ?? "no stage"}: {stop.Message}");
@@ -131,7 +131,7 @@ public sealed class LoadLimitsTests
               end generate;
             end;
             """;
-        var (failure, elapsed) = await LoadException("generate-limit", design, wallMs: 2000);
+        var (failure, elapsed) = await LoadException(design, wallMs: 2000);
         var stop = Assert.IsType<LoadWallTimeoutException>(failure);
         Assert.True(stop.Stage == Kmila.Frontend.LoadStage.Parse,
             $"the generate unrolls while parsing, so the stop must name the parse stage; got {stop.Stage?.ToString() ?? "no stage"}: {stop.Message}");
@@ -152,54 +152,34 @@ public sealed class LoadLimitsTests
               t <= '1';
               u : entity work.child port map (p => s
             """ + new string(' ', 20000) + "and t);\nend;\n";
-        var store = new SandboxProjectStore();
-        var project = store.Create("long-actual", retain: false);
-        try
-        {
-            project.WriteFile("top.vhd", design);
-            var clock = Stopwatch.StartNew();
-            var run = await HeadlessSimulator.RunProjectAsync(project.Path, new HeadlessRunOptions
-            {
-                EntryPoint = "top", EntryIsExplicit = true, TotalNs = 4, WallTimeoutMs = 60_000,
-            });
-            clock.Stop();
-            Assert.True(run.EngineError is null, $"the design is valid VHDL and must run; engine error: {run.EngineError}");
-            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20),
-                $"an actual with 20000 spaces must load in linear time; it took {clock.Elapsed.TotalSeconds:F1} s");
-        }
-        finally { store.Delete(project.Id); }
+        var clock = Stopwatch.StartNew();
+        var run = await EngineHarness.RunFilesAsync(new Dictionary<string, string> { ["top.vhd"] = design }, "top", 4, wallTimeoutMs: 60_000);
+        clock.Stop();
+        Assert.True(run.EngineError is null, $"the design is valid VHDL and must run; engine error: {run.EngineError}");
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20),
+            $"an actual with 20000 spaces must load in linear time; it took {clock.Elapsed.TotalSeconds:F1} s");
     }
 
     /// <summary>The message a load of <paramref name="design"/> fails with, and how long it took to fail.</summary>
-    private static async Task<(string Error, TimeSpan Elapsed)> LoadFailure(string name, string design, int wallMs)
+    private static async Task<(string Error, TimeSpan Elapsed)> LoadFailure(string design, int wallMs)
     {
-        var (failure, elapsed) = await LoadException(name, design, wallMs);
+        var (failure, elapsed) = await LoadException(design, wallMs);
         return (failure is null ? "no failure: the load succeeded"
                 : failure is Kmila.Frontend.DesignLoadException { InnerException: { } inner } ? inner.Message : failure.Message, elapsed);
     }
 
     /// <summary>What a run of <paramref name="design"/> throws (null when it loads), and how long it took.</summary>
-    private static async Task<(Exception? Failure, TimeSpan Elapsed)> LoadException(string name, string design, int wallMs)
+    private static async Task<(Exception? Failure, TimeSpan Elapsed)> LoadException(string design, int wallMs)
     {
-        var store = new SandboxProjectStore();
-        var project = store.Create(name, retain: false);
+        var clock = Stopwatch.StartNew();
         try
         {
-            project.WriteFile("top.vhd", design);
-            var clock = Stopwatch.StartNew();
-            try
-            {
-                await HeadlessSimulator.RunProjectAsync(project.Path, new HeadlessRunOptions
-                {
-                    EntryPoint = "top", EntryIsExplicit = true, TotalNs = 4, WallTimeoutMs = wallMs,
-                });
-                return (null, clock.Elapsed);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                return (ex, clock.Elapsed);
-            }
+            await EngineHarness.RunFilesAsync(new Dictionary<string, string> { ["top.vhd"] = design }, "top", 4, wallTimeoutMs: wallMs);
+            return (null, clock.Elapsed);
         }
-        finally { store.Delete(project.Id); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (ex, clock.Elapsed);
+        }
     }
 }
